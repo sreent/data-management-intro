@@ -20,6 +20,7 @@ import json
 import re
 import shutil
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 import nbformat
@@ -94,6 +95,45 @@ def cell_text(cell):
     return text.rstrip("\n")
 
 
+class _TableParser(HTMLParser):
+    """Collects the text of each <th>/<td>, row by row."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell = [], None, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = ""
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None:
+            self.row.append(self.cell.strip())
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell += data
+
+
+def cell_table(cell):
+    """The last HTML table a cell displayed, which is how Colab shows a %%sql
+    result, as {"header": [...], "rows": [[...], ...]}."""
+    for o in reversed(cell.get("outputs", [])):
+        page = o.get("data", {}).get("text/html", "")
+        if "<table" in page:
+            parser = _TableParser()
+            parser.feed(page)
+            if parser.rows:
+                return {"header": parser.rows[0], "rows": parser.rows[1:]}
+    return None
+
+
 def cmd_run():
     from nbclient import NotebookClient
     nb = nbformat.read(TEST_DIR / "test.ipynb", as_version=4)
@@ -104,10 +144,16 @@ def cmd_run():
     finally:
         nbformat.write(nb, TEST_DIR / "executed.ipynb")
     labels = json.loads((TEST_DIR / "labels.json").read_text())
-    outputs = {label: cell_text(nb.cells[int(i)]) for i, label in labels.items()}
+    outputs = {}
+    for i, label in labels.items():
+        cell = nb.cells[int(i)]
+        outputs[label] = cell_text(cell)
+        table = cell_table(cell)
+        if table:
+            outputs[label + "#table"] = table
     OUTPUTS.write_text(json.dumps(outputs, indent=1, ensure_ascii=False) + "\n")
-    for label, text in outputs.items():
-        print(f"--- {label}\n{text}")
+    for label, value in outputs.items():
+        print(f"--- {label}\n{value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)}")
 
 
 def lint(sid, html):

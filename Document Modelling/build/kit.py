@@ -1,6 +1,20 @@
-"""Helpers shared by the notebook cells and the slides."""
+"""Helpers shared by the notebook cells and the slides, and the registry they fill."""
 import html
 import re
+
+# ---------------------------------------------------------------- registry
+# The part modules (opening.py, part1.py, ...) append to these, in order.
+
+CELLS = []      # notebook cells
+SLIDES = []     # (slide id, function(C, O) returning the slide's <section>)
+SECTIONS = {}   # deck sections: id -> {"description": ..., "start": slide id}
+
+
+def slide_fn(fn):
+    """Register a slide. Its id is the function's name with _ turned into -."""
+    SLIDES.append((fn.__name__.replace("_", "-"), fn))
+    return fn
+
 
 # ---------------------------------------------------------------- notebook
 
@@ -38,15 +52,17 @@ def answer(text):
 
 # ------------------------------------------------------------------ slides
 
-SQL_KW = ("SELECT|FROM|LEFT|JOIN|ON|WHERE|ORDER|BY|AND|ALTER|TABLE|ADD|COLUMN|"
-          "DEFAULT|INTEGER|TEXT|REAL|CREATE|INSERT|INTO|VALUES|PRIMARY|KEY|"
-          "REFERENCES|NOT|NULL|COUNT")
+SQL_KW = ("SELECT|FROM|LEFT|JOIN|ON|WHERE|ORDER|BY|AND|OR|ALTER|TABLE|ADD|COLUMN|"
+          "DEFAULT|INTEGER|INT|TEXT|REAL|VARCHAR|CHAR|DECIMAL|BOOLEAN|TRUE|FALSE|"
+          "CREATE|DROP|IF|EXISTS|INSERT|INTO|VALUES|PRIMARY|FOREIGN|KEY|REFERENCES|"
+          "NOT|NULL|IS|IN|AS|COUNT|UNION|ALL|JSON")
 PY_KW = ("def|for|in|if|is|not|None|return|import|from|try|except|as|and|or|"
          "True|False|while|with|elif|else")
 
+# A notebook magic at the start of a line (%%sql, %sql, %%mongodb) shows as a keyword.
 PATTERNS = {
-    "sql": re.compile(r"(?P<str>'[^']*')|(?P<kw>\b(?:%s)\b)" % SQL_KW),
-    "py": re.compile(r"(?P<com>#.*$)|(?P<str>\"[^\"]*\"|'[^']*')|(?P<kw>\b(?:%s)\b)" % PY_KW),
+    "sql": re.compile(r"(?P<com>--.*$)|(?P<str>'[^']*')|(?P<kw>^%%?\w+|\b(?:%s)\b)" % SQL_KW),
+    "py": re.compile(r"(?P<com>#.*$)|(?P<str>\"[^\"]*\"|'[^']*')|(?P<kw>^%%?\w+|\b(?:%s)\b)" % PY_KW),
     "json": re.compile(r'(?P<kw>"[^"]*"(?=\s*:))|(?P<str>"[^"]*")'),
 }
 
@@ -100,6 +116,24 @@ def panel_out(text, cls="", label="Output"):
     classes = ("out " + cls).strip()
     return (f'<div class="{classes}"><p class="label">{esc(label)}</p>'
             f'<p class="mono">{body}</p></div>')
+
+
+def affected(text):
+    """The last "N rows affected." line that a %%sql cell printed."""
+    found = re.findall(r"^\d+ rows? affected\.$", text, flags=re.M)
+    return found[-1] if found else None
+
+
+def panel_table(table, cls="", label="Output", status=None):
+    """A %%sql result as Colab shows it: the row-count line, then the table.
+    `table` is {"header": [...], "rows": [[...], ...]}, read from the run's HTML."""
+    head = "".join(f"<th>{esc(h)}</th>" for h in table["header"])
+    body = "".join("<tr>" + "".join(f"<td>{esc(v)}</td>" for v in row) + "</tr>"
+                   for row in table["rows"])
+    status_html = f'<p class="mono">{esc(status)}</p>' if status else ""
+    classes = ("out " + cls).strip()
+    return (f'<div class="{classes}"><p class="label">{esc(label)}</p>{status_html}'
+            f'<table class="rt"><tr class="rhead">{head}</tr>{body}</table></div>')
 
 
 def pill(kind, text, icon):
