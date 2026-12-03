@@ -3,7 +3,8 @@ import json
 import re
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc)
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc,
+                 recap, excerpt, compact)
 from part4 import MATCH
 from seed import ADMIN
 
@@ -17,7 +18,7 @@ CHANGES = [
     ("Add a field", "`accessibility`, in Part 2", "reads every field, like Part 1's `SELECT *` job"),
     ("Add a value", "the role `corporate_admin`, in 5.2", "expects a fixed list of values (5.3)"),
     ("Rename a field", "`preferredZones` to `serviceAreas`", "still reads the old name, like the rides team in Part 4"),
-    ("Change a type", "the year saved as text, in `films_v2`", "compares it with numbers, like last week's year query"),
+    ("Change a type", "a film's `year` saved as text, `\"2011\"`", "compares it with numbers, like last week's year query"),
     ("Remove a field", "`preferredZones`, in 5.7", "still reads it"),
 ]
 
@@ -54,13 +55,15 @@ EXPAND = '''
 %%mongodb
 db.users.updateMany(
   {"preferences.preferredZones": {"$exists": true}},
-  [{"$set": {"preferences.serviceAreas": "$preferences.preferredZones",
-             "schemaVersion": 2}}])
+  [{"$set": {
+      "preferences.serviceAreas": "$preferences.preferredZones",
+      "schemaVersion": 2}}])
 db.users.updateMany(
   {"preferences.serviceAreas": {"$exists": true},
    "preferences.preferredZones": {"$exists": false}},
-  [{"$set": {"preferences.preferredZones": "$preferences.serviceAreas",
-             "schemaVersion": 2}}])
+  [{"$set": {
+      "preferences.preferredZones": "$preferences.serviceAreas",
+      "schemaVersion": 2}}])
 '''
 
 LOOK = '''
@@ -120,14 +123,14 @@ Every change to the profile reaches the teams that read it. Some kinds of change
 
 ### Which changes are safe?
 
-''' + _table(("Change", "Today's example", "Breaks a reader that"), CHANGES) + r'''
+''' + _table(("Change", "Example", "Breaks a reader that"), CHANGES) + r'''
 
 Adding a field or a value is safe for a **tolerant reader**: one that reads only the fields it uses, and keeps a default for values it does not know. Renaming a field, changing its type or removing it breaks every reader of that field, so it needs steps.
 '''),
     block("5.1", "5.3", "A new kind of user"),
     step("5.1", "Rebuild the database (Part 5 checkpoint)",
          body="`checkpoint(5)` rebuilds RideLink's data as it stands at the end of Part 4: the plans, Sarah's rides, "
-              "and the 7 users from the seed with Daniel, who signed up in 4.6. It leaves out last week's films. "
+              "and the 7 users from the seed with Daniel, who signed up in 4.3. "
               "Run it if you skipped a cell or your Colab restarted."),
     code("checkpoint(5)", label="5.1"),
     expect("`Checkpoint: start of Part 5`, then `plans: 4 documents`, `rides: 5 documents` and `users: 8 documents`."),
@@ -167,14 +170,14 @@ Adding a field or a value is safe for a **tolerant reader**: one that reads only
     expect("`Matched: 2, Modified: 2` (Ahmad and Priya), then `Matched: 1, Modified: 1` (Daniel)."),
 
     step("5.5", "Look at Daniel's profile",
-         body="Daniel signed up with `serviceAreas` only (4.6). Look at his `preferences` now."),
+         body="Daniel signed up with `serviceAreas` only (4.3). Look at his `preferences` now."),
     code(LOOK, label="5.5"),
     expect('Both `serviceAreas` and `preferredZones`, each `["central", "north"]`, and `"schemaVersion": 2`. '
            "Ahmad and Priya got `serviceAreas` the same way."),
 
     step("5.6", "Step 2, readers switch: run the old and the new query",
          body="Each team that reads the zones now moves to `serviceAreas`, when it is ready. The first query is the "
-              "rides team's query from 4.5, unchanged; the second is the same query with the new name.",
+              "rides team's query from 4.2, unchanged; the second is the same query with the new name.",
          ask="Which drivers will each query find?"),
     code("%%mongodb\n" + MATCH + "\n" + NEW_MATCH, label="5.6"),
     answer("**Both find Ahmad and Daniel.** Every driver now carries both names, so Daniel is back in the rides team's "
@@ -223,9 +226,11 @@ def p5_title(C, O):
     body = '''
 <p class="eyebrow">Part 5 · 20 min</p>
 <h1>How do we change the profile without breaking its readers?</h1>
-<p class="lede">Safe and breaking changes, a new kind of user, and a rename in three steps.</p>'''
+<p class="lede">Safe and breaking changes, a new kind of user, and a rename in three steps.</p>
+''' + recap("Part 4 showed", "A reader’s query is its own assumption about the profile’s shape. When the shape changed, "
+                             "the rides team lost Daniel, with no error. A contract writes the assumptions down.")
     return slide("p5-title", body=body, cls="opener", footer=False, notes="""
-Part 4 ended with the profile team still wanting serviceAreas, and Daniel missing from the rides team’s results. This part makes that change without losing anyone, after first asking which changes are safe at all.""")
+Part 4 ended with the profile team still wanting serviceAreas, and Daniel missing from the rides team’s results. Readers also rely on more than the contract promises: Hyrum’s law. This part makes that change without losing anyone, after first asking which changes are safe at all.""")
 
 
 @slide_fn
@@ -234,29 +239,13 @@ def p5_sort(C, O):
                    for a, b, c in CHANGES)
     body = f'''
 <table class="t">
-<tr class="thead"><th style="width:21%">Change</th><th style="width:36%">Today’s example</th><th style="width:43%">Breaks a reader that</th></tr>
+<tr class="thead"><th style="width:21%">Change</th><th style="width:36%">Example</th><th style="width:43%">Breaks a reader that</th></tr>
 {rows}
 </table>
 <p class="note good fragment">Adding is safe for a tolerant reader: one that reads only the fields it uses, and keeps a default for values it does not know.</p>
 <p class="note bad fragment">Renaming, retyping or removing breaks every reader of that field. It needs steps.</p>'''
     return slide("p5-sort", eyebrow=P5, title="Which changes are safe?", body=body, notes="""
-Every example is one they have seen, or will run in this part. Ask the room to sort the five into safe and breaking before you reveal the two lines. The catch is the first two: adding broke Part 1’s SELECT * job, and 5.3 shows a new value breaking a reader. Safe depends on how the readers are written. This is where Part 4’s tolerant reader gets its name.""")
-
-
-@slide_fn
-def p5_load(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["5.1"], lang="py", cls="w-small")}
-{panel_out(O["5.1"])}
-<div class="grow stack">
-<p class="note">users: the 7 from the seed, and Daniel, who signed up in 4.6.</p>
-<p class="note">Daniel’s zones are still under serviceAreas; Ahmad’s and Priya’s under preferredZones.</p>
-</div>
-</div>'''
-    return slide("p5-load", eyebrow=P5, tags=[CHECKPOINT, turn("5.1", "5.3"), run("5.1")],
-                 title="Back to the end of Part 4", body=body, notes="""
-Your turn: 5.1 to 5.3, about five minutes. 5.1 is for anyone who skipped a cell or whose Colab restarted; running it again does no harm. The films from Part 4 are gone: this part is all RideLink.""")
+Every example but one is something they have seen, or will run in this part; the type change is last week’s year query meeting a year saved as text. Ask the room to sort the five into safe and breaking before you reveal the two lines. The catch is the first two: adding broke Part 1’s SELECT * job, and 5.3 shows a new value breaking a reader. Safe depends on how the readers are written. This is where Part 4’s tolerant reader gets its name.""")
 
 
 @slide_fn
@@ -269,8 +258,10 @@ def p5_admin(C, O):
 <p class="note good">The promotions read asks for role: passenger, so a new role never reaches it.</p>
 </div>
 </div>'''
-    return slide("p5-admin", eyebrow=P5, tags=[run("5.2")],
+    return slide("p5-admin", eyebrow=P5, tags=[CHECKPOINT, turn("5.1", "5.3"), run("5.2")],
                  title="A new kind of user: a corporate admin", body=body, notes="""
+Your turn: 5.1 to 5.3, about five minutes. 5.1 is the Part 5 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Then 5.2, and stop at 5.3’s question.
+
 RideLink starts selling rides to companies: a company’s admin books rides for its staff. Grace Lim is the first, with a new role and a company field. No other profile changed. The second statement is the promotions read from 2.5, unchanged: it still returns the three passengers. Sarah has 2890 points now, after 2.6.""")
 
 
@@ -281,52 +272,35 @@ def p5_home(C, O):
 {panel_code(C["5.3"], lang="py")}
 <div class="grow stack">
 {panel_out(O["5.3"], cls="fragment")}
-<p class="note bad fragment">The strict reader expected a fixed list of roles.</p>
+<p class="note bad fragment">The strict reader expected passenger, driver or merchant, and failed on Grace.</p>
+<p class="note good fragment">The tolerant reader keeps a default for roles it does not know.</p>
+<p class="note fragment">So a contract should say whether a list of values may grow.</p>
 </div>
 </div>'''
     return slide("p5-home", eyebrow=P5, tags=[run("5.3"), ASK],
                  title="Grace’s role is new. What will each reader do?", body=body, notes="""
-The app opens on a home screen chosen by the role. Two ways to write the lookup: square brackets, or .get with a default. Ask what each will print for Grace, then reveal. The strict one fails with a KeyError, which the cell catches and prints. Nothing warned the team that wrote it: Grace’s profile was saved without a complaint.""")
+The app opens on a home screen chosen by the role. Two ways to write the lookup: square brackets, or .get with a default. Ask what each will print for Grace, then reveal. The strict one fails with a KeyError, which the cell catches and prints. Nothing warned the team that wrote it: Grace’s profile was saved without a complaint.
 
-
-@slide_fn
-def p5_role(C, O):
-    body = '''
-<p class="note good">Promotions asks for role: passenger, so Grace never reaches it.</p>
-<p class="note bad">The strict reader expected passenger, driver or merchant, and failed on Grace.</p>
-<p class="note good">The tolerant reader keeps a default for roles it does not know.</p>
-<p class="note">So a contract should say whether a list of values may grow. Part 4: a contract also says what readers may not rely on.</p>'''
-    return slide("p5-role", eyebrow=P5, title="A new value breaks readers that expect a fixed list", body=body, notes="""
-Adding a value looks like an addition, so it looks safe; it is safe only for readers written to expect new values. If the contract says the list of roles may grow, the home screen team knows to keep a default. A validator with a fixed list of roles would reject Grace’s profile outright: Part 6 comes back to that. The 06 lab’s question 3(e) asks the same thing.""")
+Adding a value looks like an addition, so it looks safe; it is safe only for readers written to expect new values. If the contract says the list of roles may grow, the home screen team knows to keep a default: as Part 4 put it, a contract also says what readers may not rely on. A validator with a fixed list of roles would reject Grace’s profile outright: Part 6 comes back to that. The 06 lab’s question 3(e) asks the same thing.""")
 
 
 @slide_fn
 def p5_expand(C, O):
+    daniel = excerpt(compact(O["5.5"], 60), ['"serviceAreas"', '"preferredZones"', '"schemaVersion"'])
     body = f'''
-<p class="lede">The profile team still wants serviceAreas. Step 1: every driver gets both names, with the same zones.</p>
 <div class="cols">
 {panel_code(C["5.4"], lang="mongo")}
 <div class="grow stack">
-{panel_out(O["5.4"])}
-<p class="note">schemaVersion&#160;2 marks a profile that has the new name. No schemaVersion means version 1.</p>
+{panel_out(O["5.4"], label="5.4 · Output")}
+{panel_out(daniel, label="5.5 · Lines to read")}
 </div>
-</div>'''
-    return slide("p5-expand", eyebrow=P5, tags=[turn("5.4", "5.7"), run("5.4")],
+</div>
+<p class="note good">Daniel now has both names, and schemaVersion&#160;2, which marks a profile with the new name. No schemaVersion means version&#160;1.</p>'''
+    return slide("p5-expand", eyebrow=P5, tags=[turn("5.4", "5.7"), run("5.4"), run("5.5")],
                  title="Step 1, expand: give every driver both names", body=body, notes="""
-Your turn: 5.4 to 5.7, about six minutes. The first update copies preferredZones into serviceAreas for Ahmad and Priya; the second copies Daniel’s serviceAreas into preferredZones. The square brackets make each update a pipeline, as in Part 3’s aggregate, so a value starting with a dollar sign is the document’s own field. From now on, the sign-up screen writes both names too.""")
+The profile team still wants serviceAreas. Step 1 gives every driver both names, with the same zones. Your turn: 5.4 to 5.7, about six minutes. The first update copies preferredZones into serviceAreas for Ahmad and Priya; the second copies Daniel’s serviceAreas into preferredZones. The square brackets make each update a pipeline, as in Part 3’s aggregate, so a value starting with a dollar sign is the document’s own field. From now on, the sign-up screen writes both names too.
 
-
-@slide_fn
-def p5_look(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["5.5"], lang="mongo")}
-{panel_docs(O["5.5"], width=60)}
-</div>
-<p class="note good">Daniel now has both names, with the same zones, and schemaVersion&#160;2. Ahmad and Priya got serviceAreas the same way.</p>'''
-    return slide("p5-look", eyebrow=P5, tags=[run("5.5")],
-                 title="Daniel’s profile now carries both names", body=body, notes="""
-Compare with 4.7, where Daniel had serviceAreas only. The new field sits at the end of preferences: MongoDB keeps fields in the order they were added, and no reader should rely on that order.""")
+5.5 looks at Daniel, who signed up in 4.3 with serviceAreas only. The new field sits at the end of preferences: MongoDB keeps fields in the order they were added, and no reader should rely on that order.""")
 
 
 @slide_fn
@@ -343,7 +317,7 @@ def p5_both(C, O):
 <p class="note good fragment">Both find Ahmad and Daniel. The rides team can switch whenever it is ready.</p>'''
     return slide("p5-both", eyebrow=P5, tags=[run("5.6"), ASK],
                  title="Step 2, readers switch: who does each query find?", body=body, notes="""
-The first query is the rides team’s query from 4.5, unchanged; the second uses the new name. Ask which drivers each will find, then reveal. Daniel is back. Point out that Ahmad gained two fields, serviceAreas and schemaVersion, and the old query did not notice: it reads only the fields it names. That is the other half of a tolerant reader.""")
+The first query is the rides team’s query from 4.2, unchanged; the second uses the new name. Ask which drivers each will find, then reveal. Daniel is back. Point out that Ahmad gained two fields, serviceAreas and schemaVersion, and the old query did not notice: it reads only the fields it names. That is the other half of a tolerant reader.""")
 
 
 @slide_fn
@@ -360,35 +334,9 @@ def p5_contract(C, O):
 {panel_docs(chunks[1], width=60, label="New name")}
 </div>
 </div>
-<p class="note warn">A reader still on the old name now finds no drivers. Contract only once every reader has switched.</p>'''
+<p class="note warn">A reader still on the old name now finds no drivers. Contract only once every reader has switched: $rename, in one step, would do this to every reader at once.</p>'''
     return slide("p5-contract", eyebrow=P5, tags=[run("5.7")],
                  title="Step 3, contract: remove the old name", body=body, notes="""
-The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.""")
+The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.
 
-
-@slide_fn
-def p5_steps(C, O):
-    cards = "".join(f'<div class="card"><h3>{esc(step_name)}</h3><p class="body">{_plain(what)}</p></div>'
-                    for step_name, what, _ in STEPS)
-    body = f'''
-<div class="cards">
-{cards}
-</div>
-<p class="note bad">$rename would do it in one step: every reader of preferredZones would lose every driver at once.</p>
-<p class="note good">A reader that ignores fields it does not use never noticed the new ones.</p>'''
-    return slide("p5-steps", eyebrow=P5, title="A rename in three steps: expand, switch, contract", body=body, notes="""
-At no point did a reader break: during expand and the switch, both names work; the contract step waits until nobody reads the old one. The cost is time and a few extra writes, and someone has to know who the readers are, which is Part 4’s contract again. With $rename, it would be Daniel’s case from Part 4, for every driver at once.""")
-
-
-@slide_fn
-def p5_summary(C, O):
-    body = '''
-<div class="cards two">
-<div class="card"><h3>Safe depends on the reader</h3><p class="body">Adding breaks only readers that read every field, or expect a fixed list.</p></div>
-<div class="card"><h3>Tolerant readers</h3><p class="body">Read only the fields they use; keep a default for values they do not know.</p></div>
-<div class="card"><h3>Expand, switch, contract</h3><p class="body">A rename in three steps, none of which breaks a reader.</p></div>
-<div class="card"><h3>schemaVersion</h3><p class="body">Records which shape a profile is in, so a change can pick out the right profiles.</p></div>
-</div>
-<p class="note">Nothing stops an old version of the app from saving preferredZones tomorrow. Part 6: where should the contract be checked?</p>'''
-    return slide("p5-summary", eyebrow=P5, title="What Part 5 showed", body=body, notes="""
-Every safeguard in this part lives in the readers and in the profile team’s discipline; the database checked nothing. Part 6 asks where the contract should be checked: in the API, in the database with a validator, or in the other teams’ tests.""")
+Sum up the three steps: at no point did a reader break. During expand and the switch, both names work; the contract step waits until nobody reads the old one. The cost is time and a few extra writes, and someone has to know who the readers are, which is Part 4’s contract again. The notebook has the three steps as a table.""")

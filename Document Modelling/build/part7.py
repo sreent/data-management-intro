@@ -2,7 +2,8 @@
 from pathlib import Path
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer,
-                 panel_code, panel_out, turn, run, ASK, CHECKPOINT, slide, esc)
+                 panel_code, panel_out, turn, run, ASK, CHECKPOINT, slide, esc, excerpt,
+                 recap)
 from part5 import _plain, _table
 from part6 import _box, _arrow
 from seed import RIDES, USERS, DANIEL, ADMIN, SITI
@@ -43,7 +44,7 @@ RING_PATTERN = "MATCH p = (a:Account)-[:TRANSFERRED_TO*3..6]->(a)"
 _TOPIC10_LAB = (RESOURCES.parent / "Property Graphs" / "10-lab-property-graphs-cypher-traversal.ipynb").read_text()
 assert RING_PATTERN in _TOPIC10_LAB
 
-# The boundaries in Topics 6, 7 and 11: the notebook's table and slide p7-boundaries
+# The boundaries in Topics 6, 7 and 11: the notebook's table, and a line on slide p7-close
 BOUNDARIES = [
     ("6, today", "A service and the teams that read its data", "JSON Schema, which the teams agree on",
      "The teams together, in steps"),
@@ -161,29 +162,16 @@ Next: the 06 lab. Then Topic 7: contracts between companies, written in XML.
 P7 = "Part 7 · Wrong choices, and what’s next"
 
 
-def _excerpt(text, wanted):
-    """The lines of a long %%mongodb output that a slide shows: for each text in `wanted`, the first
-    line after the last one shown that contains it, without its indentation. "..." marks lines left out
-    between two shown lines. The lines are the run's own."""
-    lines = text.split("\n")
-    out, pos = [], 0
-    for want in wanted:
-        i = next(j for j in range(pos, len(lines)) if want in lines[j])
-        if out and i > pos:
-            out.append("...")
-        out.append(lines[i].strip())
-        pos = i + 1
-    return "\n".join(out)
-
-
 @slide_fn
 def p7_title(C, O):
     body = '''
 <p class="eyebrow">Part 7 · 15 min</p>
 <h1>When is a document store the wrong choice?</h1>
-<p class="lede">Settlement, and data whose value is in its relationships. Then the boundaries ahead, one index, and the 06 lab.</p>'''
+<p class="lede">Settlement, and data whose value is in its relationships. Then one index, the 06 lab, and the boundaries ahead.</p>
+''' + recap("Part 6 showed", "Check the data first, then warn, fix and error. The API says why, the database catches "
+                             "every writer, and only the readers’ tests catch the owner’s own changes.")
     return slide("p7-title", body=body, cls="opener", footer=False, notes="""
-Parts 1 to 6 argued for keeping the profile in a document store. This part names two kinds of RideLink data that do not belong there, shows how the boundaries in Topics 7 and 11 grow from today’s, and runs one index, which the 06 lab’s Part 5 uses.""")
+Parts 4 to 6 in one line: write the contract down, change it in steps, and check it where each mistake can be caught. Parts 1 to 6 argued for keeping the profile in a document store. This part names two kinds of RideLink data that do not belong there, runs one index, which the 06 lab’s Part 5 uses, and ends with how the boundaries in Topics 7 and 11 grow from today’s.""")
 
 
 @slide_fn
@@ -231,40 +219,9 @@ This is Topic 10’s data: a network of transfers between bank accounts, with on
 
 
 @slide_fn
-def p7_boundaries(C, O):
-    body = '''
-<div class="cards">
-<div class="card"><p class="label">Topic 6 · today</p><h3>Between teams</h3><p class="body">The profile team and the teams that read its data agree a contract, in JSON Schema, and change it in steps.</p></div>
-<div class="card"><p class="label">Topic 7</p><h3>Between companies</h3><p class="body">RideLink’s e-invoices must match an XSD that a standards body publishes. RideLink cannot change it, so it checks each invoice before sending.</p></div>
-<div class="card"><p class="label">Topic 11</p><h3>Between stores</h3><p class="body">A ride is written to a relational database with its payment, then copied into Sarah’s profile and, at month end, Ahmad’s e-invoice.</p></div>
-</div>
-<p class="note">Today the teams agree on a contract. In Topic 7, RideLink follows someone else’s. In Topic 11, it translates between its own stores.</p>
-<p class="note">Each copy in Topic 11 has a trigger, a delay it can accept, and a plan for when it fails.</p>'''
-    return slide("p7-boundaries", eyebrow=P7, title="Boundaries: between teams, companies and stores",
-                 body=body, notes="""
-The boundary moves outward. Today the profile team and its readers are in one company: they can agree a change and make it in steps, and the readers’ tests run in the owner’s build. In Topic 7 the contract belongs to someone else, so RideLink can only check its own invoices before sending them. Topic 11 is the capstone: it follows one ride through RideLink’s stores. In its design the ride sits in a relational database with its payment, for the settlement slide’s reason; the copy in Sarah’s profile, Part 3’s capped copy, is made a moment later in MongoDB, and is retried if it fails.""")
-
-
-@slide_fn
-def p7_load(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["7.1"], lang="py", cls="w-small")}
-{panel_out(O["7.1"])}
-<div class="grow stack">
-<p class="note">users: the 7 from the seed, Daniel (4.6), Grace (5.2) and Siti (6.2).</p>
-<p class="note">No validator, and no index except the one on _id that every collection has.</p>
-</div>
-</div>'''
-    return slide("p7-load", eyebrow=P7, tags=[CHECKPOINT, turn("7.1", "7.3"), run("7.1")],
-                 title="Back to the end of Part 6", body=body, notes="""
-Your turn: 7.1 to 7.3, about four minutes. 7.1 is for anyone who skipped a cell or whose Colab restarted; running it again does no harm. The checkpoint rebuilds the database, so Part 6’s validator is gone.""")
-
-
-@slide_fn
 def p7_index(C, O):
-    before = _excerpt(O["7.2"], ['"stage"', '"totalDocsExamined"'])
-    after = _excerpt(O["7.3"], ["Created index", '"IXSCAN"', '"totalDocsExamined"'])
+    before = excerpt(O["7.2"], ['"stage"', '"totalDocsExamined"'])
+    after = excerpt(O["7.3"], ["Created index", '"IXSCAN"', '"totalDocsExamined"'])
     body = f'''
 <div class="cols">
 {panel_code(C["7.2"], lang="mongo")}
@@ -275,8 +232,10 @@ def p7_index(C, O):
 {panel_out(after, cls="fragment", label="7.3 · Lines to read")}
 </div>
 <p class="note good fragment">With the index, MongoDB reads 1 profile instead of all 10. The price: every write to users updates the index too.</p>'''
-    return slide("p7-index", eyebrow=P7, tags=[run("7.2"), run("7.3"), ASK],
+    return slide("p7-index", eyebrow=P7, tags=[CHECKPOINT, turn("7.1", "7.3"), run("7.2"), run("7.3"), ASK],
                  title="How many profiles does MongoDB read to find Siti’s?", body=body, notes="""
+Your turn: 7.1 to 7.3, about four minutes. 7.1 is the Part 7 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. It rebuilds the 10 users, the 7 from the seed, Daniel (4.3), Grace (5.2) and Siti (6.2), with no validator, and no index except the one on _id that every collection has: Part 6’s validator is gone. Then stop at 7.2’s question.
+
 Topic 5 asked MySQL the same question with EXPLAIN. The full report is long; the notebook shows all of it, and the slide shows the lines to read. Ask how many profiles MongoDB will read, then reveal: all 10, a collection scan, for one result. 7.3 builds an index on userId and asks again: IXSCAN finds the key in the index, and FETCH, the line above it in the report, reads the one profile it points to. With 10 profiles neither takes any time; with millions, the scan would run on every app start. Index the fields that frequent reads look up by, and that pick out a few documents: userId picks out one profile, role would pick out many. This is the user lookup index in RideLink’s schema document, section 7.""")
 
 
@@ -303,6 +262,9 @@ def p7_close(C, O):
 <div class="card"><h3>Agreed: a written contract</h3><p class="body">Changed in steps, and checked where each mistake can be caught.</p></div>
 <div class="card"><h3>Not everything belongs there</h3><p class="body">Settlement stays relational; data whose value is in its relationships goes to a graph.</p></div>
 </div>
+<p class="note">Today the teams agree on a contract. In Topic 7, RideLink follows a contract it cannot change; in Topic 11, it translates between its own stores.</p>
 <p class="note">Next: the 06 lab. Then Topic 7: contracts between companies, written in XML.</p>'''
     return slide("p7-close", eyebrow=P7, title="Today’s question", body=body, notes="""
-Back to the question from the start. Parts 1 to 3 answered how to store the profile, Parts 4 to 6 how the teams agree on its shape, and Part 7 what does not belong in a document store at all.""")
+Back to the question from the start. Parts 1 to 3 answered how to store the profile, Parts 4 to 6 how the teams agree on its shape, and Part 7 what does not belong in a document store at all.
+
+The boundary moves outward. Today the profile team and its readers are in one company: they can agree a change and make it in steps, and the readers’ tests run in the owner’s build. In Topic 7 the contract is an XSD that a standards body publishes, so RideLink can only check its own e-invoices before sending them. Topic 11 is the capstone: it follows one ride through RideLink’s stores. In its design the ride sits in a relational database with its payment, for the settlement slide’s reason; the copy in Sarah’s profile, Part 3’s capped copy, is made a moment later in MongoDB, and at month end Ahmad’s rides go into an e-invoice. Each copy has a trigger, a delay it can accept, and a plan for when it fails. The notebook has the boundaries as a table.""")

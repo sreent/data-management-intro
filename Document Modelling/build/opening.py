@@ -17,13 +17,13 @@ This notebook goes with the Topic 6 lecture. Each step on a slide has a number, 
 
 **How the code-along works**
 
-- The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run, one per slide. Each block has a heading here, such as *Your turn: 2.1–2.4*, and each cell's heading matches the step number on the slide.
+- The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run. Each block has a heading here, such as *Your turn: 2.1–2.4*, and each cell's heading matches the step number on the slide.
 - One cell in each block asks a question under **Before you run**. Write your answer down, then run the cell.
-- Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. Every output is also on the slides.
+- Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. The slides show the results we discuss.
 
 **If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~20 min | Part 3 ~30 min | Break 30 min | Part 4 ~20 min | Part 5 ~20 min | Part 6 ~20 min | Part 7 ~15 min | **Total 3 h, including the break**
+**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~20 min | Part 3 ~30 min | Break 30 min | Part 4 ~15 min | Part 5 ~20 min | Part 6 ~20 min | Part 7 ~15 min | Spare ~5 min | **Total 3 h, including the break**
 
 **Tools required:** Google Colab with MySQL (`%%sql` magic, as in Topics 4 and 5) and MongoDB (`%%mongodb` magic via `cellspell`)
 
@@ -85,7 +85,6 @@ print("MongoDB ready! (local test server)")
 import copy
 import json
 from decimal import Decimal
-from bson import json_util
 from pymongo import MongoClient
 from sqlalchemy import create_engine
 
@@ -162,23 +161,13 @@ def checkpoint(part):
         for name, docs in DESIGN_B.items():
             db[name].insert_many(copy.deepcopy(docs))
             print(f"  {name}: {len(docs)} documents")
-    if part == 4:  # last week's films, which Part 4 starts from
-        print("Films, as the old and the new films app save them")
-        for name, docs in (("films", FILMS), ("films_v2", FILMS_V2)):
-            db[name].insert_many(copy.deepcopy(docs))
-            print(f"  {name}: {len(docs)} documents")
 
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
 # RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B;
 # DANIEL is the driver who signs up in Part 4; ADMIN is the corporate admin who
 # joins in Part 5; SITI is the driver who signs up with an old version of the app in
-# Part 6. FILMS are the four films from last week's lab (MongoDB Hand-On Lab.ipynb).
+# Part 6.
 ''' + helpers_data() + '''
-
-# FILMS_V2: the same films as a new version of the films app saves them (Part 4):
-# "genre" is now "genres", and "year" is text.
-FILMS_V2 = [{("genres" if key == "genre" else key): (str(value) if key == "year" else value)
-             for key, value in film.items()} for film in FILMS]
 
 print("Helpers ready.")
 ''', label="setup-4", form=True),
@@ -221,45 +210,35 @@ def how(C, O):
     body = f'''
 <p class="note">Open <b>06-code-along-document-modelling.ipynb</b> in Colab now and run the four Setup cells. Installing MySQL and MongoDB takes two or three minutes.</p>
 <div class="cards">
-<div class="card">{turn("1.1", "1.5")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run, one per slide. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
+<div class="card">{turn("1.1", "1.5")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
 <div class="card">{ASK}<h3>Answer, then run</h3><p class="body">One cell in each block asks a question first. Write your answer down, then run the cell and compare.</p></div>
-<div class="card">{CHECKPOINT}<h3>Fell behind?</h3><p class="body">From Part 2 on, each part starts with a checkpoint cell that rebuilds the database. Every output is on the slides too.</p></div>
+<div class="card">{CHECKPOINT}<h3>Fell behind?</h3><p class="body">From Part 2 on, each part starts with a checkpoint cell that rebuilds the database. The slides show each block’s results too.</p></div>
 </div>'''
     return slide("how", eyebrow="Before we start", title="Today you code along in Colab", body=body, notes="""
 Give them two minutes to start the installs. Setup cell 1 prints “MySQL is ready!” and cell 2 prints “MongoDB ready!”. Part 1 uses only MySQL, the same %%sql setup as in Topics 4 and 5.
 
-The rhythm for the day: story on the slides, then a short block of cells to run, then we talk about what came out. Every cell is already written; nobody needs to type code. If someone’s Colab fails, they can follow from the slides, which show every output.""")
-
-
-@slide_fn
-def last_week(C, O):
-    body = '''
-<div class="cols">
-<div class="grow stack">
-<p class="lede">In the films lab you:</p>
-<ul class="list">
-<li>stored films as JSON documents in a collection</li>
-<li>filtered on fields, arrays and nested documents, with $gt, $all, $nin, $exists and $elemMatch</li>
-<li>changed one film in place with $set</li>
-</ul>
-</div>
-<div class="card quote">
-<p class="label">Last week’s slide</p>
-<p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions (next topic!)”</p>
-<p class="body">Today: why app teams choose a document store anyway, and what that line leaves out.</p>
-</div>
-</div>'''
-    return slide("last-week", eyebrow="Last week", title="You can already store and query JSON documents", body=body, notes="""
-Ask: if that line were the whole story, why would so many apps keep their data in MongoDB? Leave it open. Part 2 comes back to joins and transactions, with a correction.""")
+The rhythm for the day: story on the slides, then a short block of cells to run, then we talk about what came out. Every cell is already written; nobody needs to type code. If someone’s Colab fails, they can follow from the slides, which show each result we talk about.""")
 
 
 @slide_fn
 def question(C, O):
     body = '''
+<div class="cols">
+<div class="grow stack">
+<p class="eyebrow">Last week</p>
+<p class="lede">In the films lab you stored films as JSON documents, filtered on fields, arrays and nested documents, and changed a film in place with $set.</p>
+</div>
+<div class="card quote">
+<p class="label">Last week’s slide</p>
+<p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions (next topic!)”</p>
+</div>
+</div>
 <p class="eyebrow">Today’s question</p>
 <h2 class="statement">Many teams read the same user profile. How should it be stored, and how do the teams agree on its shape?</h2>'''
     return slide("question", body=body, cls="opener", footer=False, notes="""
-Leave this up for a moment. Parts 1 to 3 answer how to store the profile; Parts 4 to 6 how the teams agree on its shape and change it; Part 7 when not to use a document store at all.""")
+Ask: if last week’s line were the whole story, why would so many apps keep their data in MongoDB? Leave it open; Part 2 comes back to joins and transactions, with a correction.
+
+Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 to 6 how the teams agree on its shape and change it; Part 7 when not to use a document store at all.""")
 
 
 @slide_fn
@@ -269,7 +248,7 @@ def plan(C, O):
         ("2", "Why keep the profile in a document store?", "20"),
         ("3", "How should the profile document be shaped?", "30"),
         ("", "Break", "30"),
-        ("4", "What do the profile’s readers rely on? The contract", "20"),
+        ("4", "What do the profile’s readers rely on? The contract", "15"),
         ("5", "How do we change the profile without breaking its readers?", "20"),
         ("6", "Where should the contract be checked?", "20"),
         ("7", "When is a document store the wrong choice? Indexes, and what comes next", "15"),
@@ -283,4 +262,4 @@ def plan(C, O):
             '<th style="width:14%;text-align:right">Minutes</th></tr>'
             + "".join(trs) + "</table>")
     return slide("plan", eyebrow="Plan", title="Seven parts, with a break after Part 3", body=body, notes="""
-Parts 1 to 3 are about storing the profile; Parts 4 to 6 about the agreement between the teams that read it. Part 4 starts with a checkpoint cell, in case Colab has reset over the break.""")
+Parts 1 to 3 are about storing the profile; Parts 4 to 6 about the agreement between the teams that read it. Part 4 starts with a checkpoint cell, in case Colab has reset over the break. The plan leaves about five minutes spare, for setup and questions.""")

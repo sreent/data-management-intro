@@ -167,6 +167,21 @@ def compact(text, width=60):
     return "\n".join(out)
 
 
+def excerpt(text, wanted):
+    """The lines of a long %%mongodb output that a slide shows: for each text in `wanted`, the first
+    line after the last one shown that contains it, without its indentation. "..." marks lines left out
+    between two shown lines. The lines are the run's own."""
+    lines = text.split("\n")
+    out, pos = [], 0
+    for want in wanted:
+        i = next(j for j in range(pos, len(lines)) if want in lines[j])
+        if out and i > pos:
+            out.append("...")
+        out.append(lines[i].strip())
+        pos = i + 1
+    return "\n".join(out)
+
+
 def panel_docs(text, width=60, cls="", label="Output"):
     """A %%mongodb output panel, with its documents printed compactly."""
     return panel_out(compact(text, width), cls=cls, label=label)
@@ -199,7 +214,7 @@ def run(label):
 
 
 def turn(first, last):
-    """The cue on the first slide of a run block: the cells to run, one per slide."""
+    """The cue on the first slide of a run block: the cells to run."""
     return pill("turn", f"Your turn: {first}–{last}", "Code")
 
 
@@ -231,6 +246,11 @@ def _marked_notes(body):
             return m.group(0)
         return f'<div class="{m.group(1)}">{mark(tone)}<p>{m.group(2)}</p></div>'
     return re.sub(r'<p class="(note\b[^"]*)">(.*?)</p>', one, body, flags=re.S)
+
+
+def recap(label, text):
+    """On a part's title slide: what the part before it showed, in a sentence."""
+    return f'<div class="recap"><p class="label">{esc(label)}</p><p class="body">{text}</p></div>'
 
 
 # The accent bar that opens the cover, part titles and statements

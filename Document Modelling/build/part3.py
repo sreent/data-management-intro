@@ -2,7 +2,7 @@
 import json
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc)
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap)
 from seed import RIDES, ride_summary
 
 SECTIONS["s3"] = {"description": "Part 3: what stays in the profile document and what gets a collection of its own: "
@@ -202,33 +202,23 @@ def p3_title(C, O):
     body = '''
 <p class="eyebrow">Part 3 · 30 min</p>
 <h1>How should the profile document be shaped?</h1>
-<p class="lede">Everything in one document, or split into collections like Part 1’s tables?</p>'''
+<p class="lede">Everything in one document (Design A), or split into collections like Part 1’s tables (Design B)?</p>
+''' + recap("Part 2 showed", "One document per user comes back in one read, in the app’s shape; each document has its own fields; "
+                                 "a new field needs no migration; and one update to one document is all or nothing.")
     return slide("p3-title", body=body, cls="opener", footer=False, notes="""
+Recap Part 2 in a sentence. The catch, which Part 4 takes up: nothing in the database records which fields each team reads.
+
 Part 2 argued for one document per profile. This part tries the opposite design first, then decides piece by piece: Sarah’s rides, then Ahmad’s plan. The first block starts with 3.1, the Part 3 checkpoint, which everyone runs: it also loads Design B.""")
-
-
-@slide_fn
-def p3_load(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["3.1"], lang="py", cls="w-small")}
-{panel_out(O["3.1"])}
-<div class="grow stack">
-<p class="note">Design A: users, as Part 2 left it, one document per profile.</p>
-<p class="note">Design B: each part of the profile in a collection of its own, linked by userId. Part 1’s tables, as documents.</p>
-</div>
-</div>'''
-    return slide("p3-load", eyebrow=P3, tags=[CHECKPOINT, turn("3.1", "3.2"), run("3.1")],
-                 title="The same users, split into seven collections", body=body, notes="""
-Your turn: 3.1 and 3.2, about four minutes. Everyone runs 3.1: it rebuilds the end of Part 2 and loads Design B. The counts are the seed’s: seed-data.md lists the same seven collections. menuItems_b holds the two merchants’ menus, one document per item.""")
 
 
 @slide_fn
 def p3_split(C, O):
     body = f'''
 {panel_code(C["3.2"], lang="mongo")}'''
-    return slide("p3-split", eyebrow=P3, tags=[run("3.2"), ASK],
+    return slide("p3-split", eyebrow=P3, tags=[CHECKPOINT, turn("3.1", "3.2"), run("3.2"), ASK],
                  title="Ahmad’s profile from Design B: how many collections?", body=body, notes="""
+Your turn: 3.1 and 3.2, about four minutes. Everyone runs 3.1: it rebuilds the end of Part 2 (Design A, users, one document per profile) and loads Design B, the same 7 users with each part of the profile in a collection of its own, linked by userId: Part 1’s tables, as documents. The counts are the seed’s: seed-data.md lists the same seven collections.
+
 In Design A this is one findOne. Read the pipeline with them: $match finds Ahmad in users_b; each $lookup fetches his documents from one more collection, as a list; $project keeps one field from each so the result fits on a screen. Ask how many collections this one read touches, then run it.""")
 
 
@@ -299,20 +289,9 @@ def p3_new_ride(C, O):
 </div>'''
     return slide("p3-new-ride", eyebrow=P3, tags=[run("3.5")],
                  title="Sarah’s fifth ride: two writes", body=body, notes="""
-insertMany with a list of one, because insertOne prints the new _id, which differs in every notebook. Then the same $push and $slice. Keep moving: the next slide is where to talk about the cost.""")
+insertMany with a list of one, because insertOne prints the new _id, which differs in every notebook. Then the same $push and $slice.
 
-
-@slide_fn
-def p3_copy(C, O):
-    body = '''
-<div class="cards two">
-<div class="card"><h3>One read</h3><p class="body">The home screen gets Sarah’s last rides with her profile: no $lookup.</p></div>
-<div class="card"><h3>Two writes</h3><p class="body">Every ride goes into rides and into the profile. If the second write fails, the profile skips that ride, and nothing puts it back.</p></div>
-<div class="card"><h3>Capped</h3><p class="body">$slice: -3 keeps three rides, however many Sarah takes. The full history stays in rides.</p></div>
-<div class="card"><h3>A snapshot of the driver</h3><p class="body">“Ahmad Ibrahim” is the name at the time of the ride. If Ahmad’s display name changes, old summaries keep the old one.</p></div>
-</div>'''
-    return slide("p3-copy", eyebrow=P3, title="A capped copy: one read, two writes", body=body, notes="""
-The trade: reads get cheaper, writes get dearer, and the copy has a truth somewhere else. rides is the truth for the ride; the profile holds a copy for one reader, the home screen. The schema docs call this the truth map. Ask: what should happen to old summaries if a fare is corrected? Whoever corrects it in rides also has to decide about the copies.""")
+The trade: one read for the home screen, two writes for every ride. If the second write fails, the profile skips that ride, and nothing puts it back. The driver’s name in each summary is a snapshot: if Ahmad’s display name changes, old summaries keep the old one. rides is the truth for the ride; the profile holds a capped copy for one reader. Ask: what should happen to old summaries if a fare is corrected? Whoever corrects it in rides also has to decide about the copies.""")
 
 
 @slide_fn
@@ -343,7 +322,7 @@ Both are right, for different readers: a commission dispute needs the rate at si
 
 
 @slide_fn
-def p3_summary(C, O):
+def p3_break(C, O):
     rows = "".join(f"<tr><td>{esc(what)}</td><td>{esc(where.replace('`', ''))}</td><td>{esc(why.replace('`', ''))}</td></tr>"
                    for what, where, why in DECISIONS)
     body = f'''
@@ -351,16 +330,9 @@ def p3_summary(C, O):
 <tr class="thead"><th style="width:30%">Part of the profile</th><th style="width:28%">Where it lives</th><th style="width:42%">Why</th></tr>
 {rows}
 </table>
-<p class="note">Split only when a question says so. A copy keeps a read cheap and costs a write; a snapshot keeps what was agreed.</p>'''
-    return slide("p3-summary", eyebrow=P3, title="What Part 3 showed: what goes where, and why", body=body, notes="""
-Read the table from the top: everything in the profile unless one of the three questions says otherwise. Design B split everything, and one profile took five collections. After the break, Part 4 asks which of these fields the other teams rely on, and how they would know if one changed.""")
+<p class="note">Split only when a question says so. A copy keeps a read cheap and costs a write; a snapshot keeps what was agreed.</p>
+<p class="note">After the break: what do the profile’s readers rely on? If Colab disconnects, run the Setup cells again, then Part 4’s checkpoint cell.</p>'''
+    return slide("p3-break", eyebrow="Break · 30 min", title="What Part 3 showed: what goes where, and why", body=body, notes="""
+Read the table from the top: everything in the profile unless one of the three questions says otherwise. Design B split everything, and one profile took five collections.
 
-
-@slide_fn
-def p3_break(C, O):
-    body = '''
-<p class="eyebrow">Break · 30 min</p>
-<h1>After the break: what do the profile’s readers rely on?</h1>
-<p class="lede">If Colab disconnects, run the Setup cells again, then Part 4’s checkpoint cell.</p>'''
-    return slide("p3-break", body=body, cls="opener", footer=False, notes="""
-Part 4 starts with a checkpoint cell, so anyone whose Colab reset over the break can catch up in one step.""")
+Leave this up over the break. Part 4 starts with a checkpoint cell, so anyone whose Colab reset can catch up in one step.""")

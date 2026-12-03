@@ -1,6 +1,6 @@
 """Part 2 — Why keep the profile in a document store? The profile as one MongoDB document."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc)
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap)
 from seed import role_table
 
 SECTIONS["s2"] = {"description": "Part 2: the profile as one MongoDB document: one read, its own fields, "
@@ -141,8 +141,12 @@ def p2_title(C, O):
     body = '''
 <p class="eyebrow">Part 2 · 20 min</p>
 <h1>Why keep the profile in a document store?</h1>
-<p class="lede">One document per user, in the shape the app reads it</p>'''
+<p class="lede">One document per user, in the shape the app reads it</p>
+''' + recap("Part 1 showed", "In tables, the profile comes back as rows, a join can drop a user without an error, "
+                                 "every reader rebuilds the profile, and one new column broke another team’s job.")
     return slide("p2-title", body=body, cls="opener", footer=False, notes="""
+Recap Part 1 in a sentence, then ask which of the four a document store fixes. It fixes the first three for the profile. The fourth comes back in Part 4 in a new form: with no schema in the database, nothing even fails loudly.
+
 From here on, MongoDB. Anyone whose MongoDB install was slow should have it now; 2.1 loads all the data they need.""")
 
 
@@ -167,29 +171,19 @@ Your turn: 2.1 to 2.4, about six minutes. 2.1 is also Part 2’s checkpoint. The
 
 
 @slide_fn
-def p2_sarah(C, O):
+def p2_read(C, O):
     body = f'''
+{panel_code(C["2.2"], lang="mongo")}
 <div class="cols">
-{panel_code(C["2.2"], lang="mongo", cls="grow")}
-{panel_docs(O["2.2"], width=44, cls="fragment")}
+{panel_docs(O["2.2"], width=60, cls="fragment", label="2.2 · Sarah")}
+{panel_docs(O["2.3"], width=60, cls="fragment grow", label="2.3 · Rani, the same read")}
 </div>
-<p class="note fragment">In 1.2 the join returned 4 rows. Here: one document, in the shape the home screen reads.</p>'''
-    return slide("p2-sarah", eyebrow=P2, tags=[run("2.2"), ASK],
-                 title="What will one read return for Sarah?", body=body, notes="""
-Remind them that 1.2’s join returned 4 rows for Sarah, then ask for answers. The projection plays the part of the SELECT list. The slides print documents compactly; Colab prints the same document with one field per line. Point out that a service would send the app exactly this JSON: the document is the resource.""")
+<p class="note good fragment">In Part 1: 4 rows for Sarah, and none for Rani. Here: one document each, in the shape the app reads.</p>'''
+    return slide("p2-read", eyebrow=P2, tags=[run("2.2"), run("2.3"), ASK],
+                 title="What will one read return for Sarah, and for Rani?", body=body, notes="""
+Remind them that 1.2’s join returned 4 rows for Sarah and 1.3’s none for Rani, then ask for answers. The projection plays the part of the SELECT list. The slides print documents compactly; Colab prints the same document with one field per line.
 
-
-@slide_fn
-def p2_rani(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["2.3"], lang="mongo", cls="grow")}
-{panel_docs(O["2.3"], width=44)}
-</div>
-<p class="note good">In 1.3 the join returned no rows. Here: all of Rani, with an empty list for her places.</p>'''
-    return slide("p2-rani", eyebrow=P2, tags=[run("2.3")],
-                 title="The same read for Rani: all of her, with an empty list", body=body, notes="""
-In 1.3 the inner join returned no rows for her. The quiet failure from Part 1 cannot happen here: there is no second table for her to be missing from. Keep it brisk: run, look, move on.""")
+Rani comes back whole, with an empty list for her places: there is no second table for her to be missing from. Point out that a service would send the app exactly this JSON: the document is the resource.""")
 
 
 @slide_fn
@@ -224,49 +218,22 @@ Your turn: 2.5 and 2.6, about four minutes. The first statement adds Rani’s ne
 @slide_fn
 def p2_atomic(C, O):
     body = f'''
-<p class="lede">Sarah saves her gym, and RideLink gives her 50 points for it.</p>
 <div class="cols">
 {panel_code(C["2.6"], lang="mongo", cls="grow")}
 {panel_docs(O["2.6"], width=44)}
 </div>
-<p class="note">Both changes are to one document, so MongoDB applies them together. In tables, this is an INSERT and an UPDATE, and only a transaction makes the pair all-or-nothing.</p>'''
-    return slide("p2-atomic", eyebrow=P2, tags=[run("2.6")],
-                 title="One update, one document: all of it or none of it", body=body, notes="""
-$push adds to a list; $inc adds to a number. A write to one document is atomic in MongoDB, however many fields it changes. If anyone runs it twice, Sarah gets a second Gym: 2.1 resets Part 2.""")
-
-
-@slide_fn
-def p2_transactions(C, O):
-    body = '''
 <div class="cols">
 <div class="card quote">
-<p class="label">Last week’s slide</p>
+<p class="label">Last week’s slide, corrected</p>
 <p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions”</p>
 </div>
 <div class="grow stack">
-<ul class="list">
-<li>MongoDB has had multi-document transactions since version 4.0 on replica sets, and since 4.2 on sharded clusters.</li>
-<li>They cost more than single-document writes, and our Colab server, one standalone mongod, cannot run them.</li>
-<li>Most profile updates need none: 2.6 changed one document, all at once.</li>
-<li>Relational databases store JSON too: MySQL has a JSON column type, PostgreSQL has jsonb.</li>
-</ul>
+<p class="note">One update to one document is all or nothing. In tables this is an INSERT and an UPDATE, and needs a transaction.</p>
+<p class="note">MongoDB has multi-document transactions too (since 4.0), but most profile updates need none. Settlement stays relational: Part 7.</p>
 </div>
-</div>
-<p class="note">Payment settlement moves money between accounts: several records that must change together. That stays relational (Part 7).</p>'''
-    return slide("p2-transactions", eyebrow=P2, title="Last week’s slide, corrected", body=body, notes="""
-Answer the question from the start of the lecture. The line was about transactions in general; the design answer is to make the common operation touch one document, and to keep data whose operations span many records somewhere built for that. On a standalone server, starting a transaction fails with “Transaction numbers are only allowed on a replica set member or mongos”.""")
+</div>'''
+    return slide("p2-atomic", eyebrow=P2, tags=[run("2.6")],
+                 title="Sarah’s gym and 50 points: one update, one document", body=body, notes="""
+$push adds to a list; $inc adds to a number. A write to one document is atomic in MongoDB, however many fields it changes. If anyone runs it twice, Sarah gets a second Gym: 2.1 resets Part 2.
 
-
-@slide_fn
-def p2_summary(C, O):
-    body = '''
-<div class="cards">
-<div class="card"><h3>One read</h3><p class="body">Sarah’s profile came back as one document, in the app’s shape.</p></div>
-<div class="card"><h3>Empty, not missing</h3><p class="body">Rani’s empty list is part of her document.</p></div>
-<div class="card"><h3>Its own fields</h3><p class="body">Ahmad has a vehicle, Priya a bike, in one collection.</p></div>
-<div class="card"><h3>No migration</h3><p class="body">Rani’s new field went into her document alone.</p></div>
-<div class="card"><h3>One update</h3><p class="body">Sarah’s place and points changed together.</p></div>
-</div>
-<p class="note">The catch, for Part 4: nothing records which fields each team reads. First, Part 3: what belongs inside the profile?</p>'''
-    return slide("p2-summary", eyebrow=P2, title="What Part 2 showed", body=body, notes="""
-Compare with Part 1’s four points: rows, quiet gaps, rebuilding, and changes reaching every reader. The document store fixed the first three for the profile. The fourth is still there, in a quieter form.""")
+Then answer the question from the start of the lecture. The line was about transactions in general; the design answer is to make the common operation touch one document, and to keep data whose operations span many records somewhere built for that. Multi-document transactions need a replica set (4.0) or a sharded cluster (4.2); on our standalone Colab server, starting one fails with “Transaction numbers are only allowed on a replica set member or mongos”. Relational databases store JSON too: MySQL has a JSON column type, PostgreSQL has jsonb.""")

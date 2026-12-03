@@ -196,29 +196,6 @@ P1 = "Part 1 · RideLink"
 
 @slide_fn
 def p1_title(C, O):
-    body = '''
-<p class="eyebrow">Part 1 · 15 min</p>
-<h1>RideLink: one app, many teams</h1>
-<p class="lede">Who reads a user’s profile, and what it costs to keep it in tables</p>'''
-    return slide("p1-title", body=body, cls="opener", footer=False, notes="""
-Part 1 uses MySQL only, with the same %%sql cells as Topics 4 and 5. Anyone still waiting for MongoDB to install can follow along and catch up in Part 2.""")
-
-
-@slide_fn
-def p1_roles(C, O):
-    body = '''
-<div class="cards">
-<div class="card"><p class="label">Passenger</p><h3>Books rides and orders food</h3><p class="body">Sarah Tan: saved places, payment methods, reward points</p></div>
-<div class="card"><p class="label">Driver</p><h3>Drives passengers or delivers food</h3><p class="body">Ahmad Ibrahim: vehicle, licence, preferred zones</p></div>
-<div class="card"><p class="label">Merchant</p><h3>Sells food through the app</h3><p class="body">Ah Huat Chicken Rice: menu, opening hours, promotions</p></div>
-</div>
-<p class="note">Every user has a profile, and each kind of user has different fields in it.</p>'''
-    return slide("p1-roles", eyebrow=P1, title="One app for rides, food and payments", body=body, notes="""
-These are records from the notebook’s data, which Part 2 loads. A driver’s profile has a vehicle and a licence; a merchant’s has a menu. Different fields per role matters in Part 2.""")
-
-
-@slide_fn
-def p1_teams(C, O):
     rows = [
         ("Home screen", "display name, saved places, payment methods, reward points"),
         ("Ride matching", "role, driver type, vehicle, preferred zones, maximum distance"),
@@ -226,11 +203,16 @@ def p1_teams(C, O):
         ("Promotions", "tier, loyalty tier, reward points"),
     ]
     trs = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rows)
-    body = ('<table class="t"><tr class="thead"><th style="width:22%">Team</th>'
-            '<th style="width:78%">Reads from the profile</th></tr>' + trs + "</table>"
-            '<p class="note">Each team reads a different part of the profile, and each depends on that part keeping its shape.</p>')
-    return slide("p1-teams", eyebrow=P1, title="Four teams read the same profile", body=body, notes="""
-Ask: if the profile team renamed “saved places”, which team would notice first? Keep this table in mind; Part 4 comes back to it as the contract.""")
+    body = ('''
+<p class="eyebrow">Part 1 · 15 min</p>
+<h1>RideLink: one app, many teams</h1>
+<p class="lede">One app for rides, food and payments. Passengers such as Sarah Tan, drivers such as Ahmad Ibrahim and merchants such as Ah Huat Chicken Rice each have a profile, with different fields for each role. Four teams read it:</p>
+<table class="t"><tr class="thead"><th style="width:22%">Team</th><th style="width:78%">Reads from the profile</th></tr>'''
+            + trs + "</table>")
+    return slide("p1-title", body=body, cls="opener", footer=False, notes="""
+Part 1 uses MySQL only, with the same %%sql cells as Topics 4 and 5. Anyone still waiting for MongoDB to install can catch up in Part 2.
+
+A driver’s profile has a vehicle and a licence; a merchant’s has a menu. Different fields per role matters in Part 2. Ask: if the profile team renamed “saved places”, which team would notice first? Keep this table in mind; Part 4 comes back to it as the contract.""")
 
 
 @slide_fn
@@ -256,38 +238,29 @@ def p1_tables(C, O):
 </div>'''
     return slide("p1-tables", eyebrow=P1, tags=[turn("1.1", "1.5"), run("1.1")],
                  title="In tables, the profile is spread over three tables", body=body, notes="""
-Your turn: 1.1 to 1.5, one cell per slide, about six minutes in all. Run 1.1 together. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
+Your turn: 1.1 to 1.5, about six minutes in all. Run 1.1 together, then 1.2, and stop at 1.3’s question. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
 
 
 @slide_fn
-def p1_join_sarah(C, O):
-    body = f'''
-<p class="lede">Sarah has 2 saved places and 2 payment methods. The home screen loads them with one query.</p>
-<div class="cols">
-{panel_code(C["1.2"], lang="sql", cls="grow")}
-{panel_table(O["1.2#table"], status=affected(O["1.2"]))}
-</div>
-<p class="note">4 rows: row multiplication. The join pairs each saved place with each payment method (2 × 2). Sarah’s name comes back four times, and the app has to remove the duplicates.</p>'''
-    return slide("p1-join-sarah", eyebrow=P1, tags=[run("1.2")],
-                 title="One query, and Sarah’s home screen gets 4 rows", body=body, notes="""
-They met row multiplication in Topic 4; here it is what the app receives. Keep moving: the question comes on the next slide.""")
-
-
-@slide_fn
-def p1_join_rani(C, O):
+def p1_join(C, O):
     table = O.get("1.3#table")
-    out = (panel_table(table, cls="fragment", status=affected(O["1.3"])) if table
-           else panel_out(affected(O["1.3"]) or O["1.3"], cls="fragment"))
+    rani = (panel_table(table, cls="fragment", label="1.3 · Rani, the same query", status=affected(O["1.3"])) if table
+            else panel_out(affected(O["1.3"]) or O["1.3"], cls="fragment", label="1.3 · Rani, the same query"))
     body = f'''
-<p class="lede">The same query for Rani, who has no saved places and one payment method.</p>
+<p class="lede">Sarah has 2 saved places and 2 payment methods. Rani has none, and one payment method.</p>
 <div class="cols">
-{panel_code(C["1.3"], lang="sql", cls="grow")}
-{out}
+<div class="grow stack">
+{panel_code(C["1.2"], lang="sql")}
+{rani}
 </div>
-<p class="note bad fragment">No rows. An inner join keeps a user only when every joined table has a match. Rani’s home screen would be blank, and no error says why.</p>'''
-    return slide("p1-join-rani", eyebrow=P1, tags=[run("1.3"), ASK],
-                 title="What will the same query return for Rani?", body=body, notes="""
-Most people expect one row, for her payment method. This is the first quiet failure of the day: wrong data, and no error.""")
+{panel_table(O["1.2#table"], label="1.2 · Sarah", status=affected(O["1.2"]))}
+</div>
+<p class="note bad fragment">No rows, and no error: an inner join drops a user who is missing from any joined table.</p>'''
+    return slide("p1-join", eyebrow=P1, tags=[run("1.2"), run("1.3"), ASK],
+                 title="4 rows for Sarah. What will Rani get?", body=body, notes="""
+Sarah’s 4 rows are row multiplication, from Topic 4: the join pairs each saved place with each payment method (2 × 2), so her name comes back four times and the app has to remove the duplicates.
+
+Then ask for answers before anyone runs 1.3. Most people expect one row, for her payment method. Rani’s home screen would be blank, and no error says why: the first quiet failure of the day. Then 1.4 and 1.5.""")
 
 
 @slide_fn
@@ -336,19 +309,6 @@ Point at Rani’s empty list: in a nested profile, having no saved places is jus
 
 
 @slide_fn
-def p1_feature(C, O):
-    body = '''
-<p class="lede">The product team wants to record whether a passenger needs a wheelchair-accessible car.</p>
-<div class="cards two">
-<div class="card"><p class="label">Option A</p><h3>Add a column to Users</h3><p class="body">One ALTER TABLE. Every program that reads Users now gets a table with one more column.</p></div>
-<div class="card"><p class="label">Option B</p><h3>Add an AccessibilityNeeds table</h3><p class="body">Users stays as it is. Every reader that needs the feature adds another join, and the home screen’s rows multiply again.</p></div>
-</div>
-<p class="note">Either way, every team that reads these tables has to check its code.</p>'''
-    return slide("p1-feature", eyebrow=P1, title="A new feature means a migration", body=body, notes="""
-Ask who has to be told before the change ships. Answer: every team that reads these tables, including teams the profile team does not know about. The next two steps show one.""")
-
-
-@slide_fn
 def p1_job(C, O):
     body = f'''
 <p class="lede">The promotions team wrote this nightly job last year. It reads every user’s points to decide who gets an offer.</p>
@@ -365,23 +325,14 @@ Your turn: 1.6 and 1.7, about three minutes. Nothing special about this code: it
 @slide_fn
 def p1_migration(C, O):
     body = f'''
+<p class="lede">The product team wants wheelchair access recorded, so the profile team adds a column to Users.</p>
 {panel_code(C["1.7"], lang="py")}
 {panel_out(O["1.7"], cls="fragment")}
 <p class="note bad fragment">The job depended on Users having exactly four columns, and nothing recorded that.</p>'''
     return slide("p1-migration", eyebrow=P1, tags=[run("1.7"), ASK],
                  title="The profile team adds a column. What happens to the job?", body=body, notes="""
-Ask for answers before running. The job unpacked every row of SELECT * into four names. The profile team had no way to know: nothing in the database records who reads a table, or how.""")
+Ask who has to be told before the change ships, then ask for answers before running. The job unpacked every row of SELECT * into four names. The profile team had no way to know: nothing in the database records who reads a table, or how.
 
+The other option, a new table, would have spared this job, but every reader that needs the feature adds another join. Either way, every team that reads these tables has to check its code.
 
-@slide_fn
-def p1_summary(C, O):
-    body = '''
-<div class="cards two">
-<div class="card"><h3>Rows, not profiles</h3><p class="body">One query returned 4 rows for one user.</p></div>
-<div class="card"><h3>Quiet gaps</h3><p class="body">An inner join dropped Rani, with no error.</p></div>
-<div class="card"><h3>Everyone rebuilds</h3><p class="body">load_profile exists only to turn rows back into the app’s shape.</p></div>
-<div class="card"><h3>Changes reach every reader</h3><p class="body">One new column broke a job the profile team did not know about.</p></div>
-</div>
-<p class="note">Part 2: keep each profile as one document, in the shape the app reads it.</p>'''
-    return slide("p1-summary", eyebrow=P1, title="What Part 1 showed", body=body, notes="""
-Ask which of the four a document store fixes. It fixes the first three for the profile. The fourth comes back in Part 4 in a new form: with no schema in the database, nothing even fails loudly.""")
+What Part 1 showed is in the notebook: rows, not profiles; quiet gaps; everyone rebuilds; changes reach every reader. Part 2’s title slide recaps it.""")

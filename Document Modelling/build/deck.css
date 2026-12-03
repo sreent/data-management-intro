@@ -139,6 +139,9 @@ table.t { font-size: 28px; color: var(--text); width: 100%; }
 .sub { font-size: 36px; line-height: 1.3; color: var(--muted); }
 .byline { font-size: 28px; color: var(--faint); }
 .cover-code { width: 880px; }
+/* On a part's title slide: what the part before it showed, under a rule */
+.recap { border-top: 2px solid var(--line-strong); padding: 18px 0px 0px 0px; display: flex; flex-direction: column; gap: 8px; max-width: 1500px; }
+.recap .body { font-size: 28px; color: var(--text); }
 
 /* Click-to-reveal steps */
 .fragment { opacity: 0; transform: translateY(8px); transition: opacity 240ms ease-out, transform 240ms ease-out; }

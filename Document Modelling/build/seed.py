@@ -12,7 +12,6 @@ from pathlib import Path
 
 
 SEED_JS = Path(__file__).resolve().parents[2] / "resources" / "ridelink" / "seed-data.js"
-FILMS_LAB = Path(__file__).resolve().parents[1] / "MongoDB Hand-On Lab.ipynb"
 
 
 def _array_after(js, marker):
@@ -87,25 +86,6 @@ SITI = {"userId": "driver-5585", "displayName": "Siti Rahman", "role": "driver",
         "preferences": {"maxDistance": 10, "preferredZones": ["central", "west"], "autoAccept": False}}
 
 
-def _films_from_lab():
-    """The four films that last week's lab inserts, read from its insertOne cells.
-    Dates stay as extended JSON ({"$date": ...}), which the Helpers cell reads with json_util."""
-    films = []
-    for cell in json.loads(FILMS_LAB.read_text())["cells"]:
-        src = "".join(cell["source"])
-        if cell["cell_type"] == "code" and "db.films.insertOne(" in src:
-            obj = _array_after(src, "db.films.insertOne(")
-            obj = re.sub(r'ISODate\("(\d{4}-\d{2}-\d{2})"\)', r'{"$date": "\1T00:00:00Z"}', obj)
-            obj = re.sub(r",(\s*[\]}])", r"\1", obj)  # the lab's trailing commas
-            films.append(json.loads(obj))
-    assert [f["title"] for f in films] == ["Star Trek Into Darkness", "Iron Man 3",
-                                            "This Means War", "The Amazing Spider - Man 2"]
-    return films
-
-
-FILMS = _films_from_lab()
-
-
 def ride_summary(ride):
     """A ride's copy in the passenger's recentRides: what the home screen shows."""
     return {"rideId": ride["rideId"], "fare": ride["fare"], "date": ride["date"],
@@ -129,12 +109,11 @@ def _data_json(value, width=140, indent=0, lead=0):
 
 
 def helpers_data():
-    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL, ADMIN, SITI and FILMS."""
+    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL, ADMIN and SITI."""
     out = []
     for name, docs, loader in (("PLANS", PLANS, "json"), ("USERS", USERS, "json"), ("RIDES", RIDES, "json"),
                                ("DESIGN_B", DESIGN_B, "json"), ("DANIEL", DANIEL, "json"),
-                               ("ADMIN", ADMIN, "json"), ("SITI", SITI, "json"),
-                               ("FILMS", FILMS, "json_util")):
+                               ("ADMIN", ADMIN, "json"), ("SITI", SITI, "json")):
         text = _data_json(docs)
         assert json.loads(text) == docs
         assert "'''" not in text

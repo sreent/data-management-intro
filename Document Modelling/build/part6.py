@@ -2,7 +2,8 @@
 import json
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc)
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide,
+                 recap)
 from part5 import NEW_MATCH, _plain, _table
 from seed import SITI
 
@@ -274,9 +275,11 @@ def p6_title(C, O):
     body = '''
 <p class="eyebrow">Part 6 · 20 min</p>
 <h1>Where should the contract be checked?</h1>
-<p class="lede">In the database, in the API and in the readers’ tests; and a payment to another company, where both sides check.</p>'''
+<p class="lede">In the database, in the API, and in the readers’ tests.</p>
+''' + recap("Part 5 showed", "Adding is safe for a tolerant reader, and a rename goes in three steps: expand, switch, "
+                             "contract. Every safeguard was in the readers’ code; the database checked nothing.")
     return slide("p6-title", body=body, cls="opener", footer=False, notes="""
-Part 5 ended with a gap: nothing stops an old version of the app from saving preferredZones. This part checks the contract in three places, starting with MongoDB’s own check, and ends with a case where both sides check: a payment to another company.""")
+Part 5 ended with a gap: nothing stops an old version of the app from saving preferredZones. This part checks the contract in three places, starting with MongoDB’s own check. The notebook ends the part with a payment to another company, where both sides check.""")
 
 
 @slide_fn
@@ -301,22 +304,6 @@ The boxes with a blue edge are where a check can sit, and each is run by a diffe
 
 
 @slide_fn
-def p6_load(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["6.1"], lang="py", cls="w-small")}
-{panel_out(O["6.1"])}
-<div class="grow stack">
-<p class="note">users: the 7 from the seed, Daniel (4.6) and Grace (5.2).</p>
-<p class="note">Every driver’s zones are under serviceAreas now.</p>
-</div>
-</div>'''
-    return slide("p6-load", eyebrow=P6, tags=[CHECKPOINT, turn("6.1", "6.4"), run("6.1")],
-                 title="Back to the end of Part 5", body=body, notes="""
-Your turn: 6.1 to 6.4, about six minutes. 6.1 is for anyone who skipped a cell or whose Colab restarted; running it again does no harm.""")
-
-
-@slide_fn
 def p6_siti(C, O):
     body = f'''
 <div class="cols">
@@ -324,8 +311,10 @@ def p6_siti(C, O):
 {panel_docs(O["6.2"], width=60)}
 </div>
 <p class="note bad">Siti drives a standard car in central, and the rides team’s query misses her: her old app saved preferredZones.</p>'''
-    return slide("p6-siti", eyebrow=P6, tags=[run("6.2")],
+    return slide("p6-siti", eyebrow=P6, tags=[CHECKPOINT, turn("6.1", "6.4"), run("6.2")],
                  title="Siti signs up with an old version of the app", body=body, notes="""
+Your turn: 6.1 to 6.4, about six minutes. 6.1 is the Part 6 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Its users are the 7 from the seed, Daniel (4.3) and Grace (5.2), and every driver’s zones are under serviceAreas now. Then 6.2, and stop at 6.3’s question.
+
 Apps update when their users choose to, so some phones still run versions from before the rename. 5.7 removed preferredZones from the data, not from the old apps. This is Daniel’s case from Part 4 the other way round: now the old name is the wrong one. Nothing checked what her app sent.""")
 
 
@@ -352,40 +341,15 @@ def p6_warn(C, O):
 {panel_code(C["6.4"], lang="py")}
 <div class="grow stack">
 {panel_out(O["6.4"])}
-<p class="note good">Siti’s write is saved: her app still works.</p>
-<p class="note">The log names her profile, so the team can see which app still saves the old name.</p>
+<p class="note good">Siti’s write is saved: her app still works, and the log names her profile.</p>
+<p class="note">Warn, fix, then error. Straight to error mode, with the old list of roles, Grace could not have signed up.</p>
 </div>
 </div>'''
     return slide("p6-warn", eyebrow=P6, tags=[run("6.4")],
                  title="Warn mode: the write is saved, and logged", body=body, notes="""
-corporate_admin joins the list of roles, then collMod puts the contract on the users collection, in warn mode. %%mongodb has no collMod, so this is PyMongo, with the db from the Helpers cell. last_warning, also from the Helpers cell, reads MongoDB’s own log with the getLog command and returns the last validation warning.""")
+corporate_admin joins the list of roles, then collMod puts the contract on the users collection, in warn mode. %%mongodb has no collMod, so this is PyMongo, with the db from the Helpers cell. last_warning, also from the Helpers cell, reads MongoDB’s own log with the getLog command and returns the last validation warning. The log shows the team which app still saves the old name.
 
-
-@slide_fn
-def p6_order(C, O):
-    cards = "".join(f'<div class="card"><h3>{esc(name)}</h3><p class="body">{_plain(what)}</p></div>'
-                    for name, what in STEPS)
-    body = f'''
-<div class="cards">
-{cards}
-</div>
-<p class="note bad">Straight to error mode, with the old list of roles, Grace could not have signed up.</p>
-<p class="note">Switching a check on is itself a change that can break someone, so it goes in steps.</p>'''
-    return slide("p6-order", eyebrow=P6, title="Warn, fix, then error", body=body, notes="""
-The same idea as Part 5’s expand, switch, contract: a change that could break someone goes in steps. In a real database, warn mode runs for days or weeks while the team reads the log. With the old list in error mode, every later change to Grace’s profile would have been rejected too.""")
-
-
-@slide_fn
-def p6_fix(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["6.5"], lang="mongo")}
-{panel_docs(O["6.5"], width=60)}
-</div>
-<p class="note good">No reader uses preferredZones any more, so a $rename breaks nobody now.</p>'''
-    return slide("p6-fix", eyebrow=P6, tags=[turn("6.5", "6.7"), run("6.5")],
-                 title="Fix Siti’s profile: a $rename is safe now", body=body, notes="""
-Your turn: 6.5 to 6.7, about five minutes. Part 5 said $rename would break every reader of preferredZones at once; now there are none. In a real database, the log from warn mode would list every profile like Siti’s; here there is one. She now gets rides.""")
+Switching a check on is itself a change that can break someone, so it goes in steps: warn, fix what the log shows, then error. The same idea as Part 5’s expand, switch, contract. In a real database, warn mode runs for days or weeks while the team reads the log. With the old list in error mode, every later change to Grace’s profile would have been rejected too. The notebook has the three steps as a table.""")
 
 
 @slide_fn
@@ -394,12 +358,15 @@ def p6_error(C, O):
 <div class="cols">
 {panel_code(C["6.6"], lang="py")}
 <div class="grow stack">
+<p class="note good">6.5 fixed Siti’s profile: no reader uses preferredZones now, so a $rename is safe.</p>
 {panel_out(O["6.6"], cls="fragment")}
 <p class="note bad fragment">Rejected, but without a reason: Siti’s app has nothing to show her.</p>
 </div>
 </div>'''
-    return slide("p6-error", eyebrow=P6, tags=[run("6.6"), ASK],
+    return slide("p6-error", eyebrow=P6, tags=[turn("6.5", "6.7"), run("6.6"), ASK],
                  title="Error mode: what happens to Siti’s write now?", body=body, notes="""
+Your turn: 6.5 to 6.7, about five minutes. Run 6.5, then stop at 6.6’s question. 6.5 fixes Siti’s profile: Part 5 said $rename would break every reader of preferredZones at once; now there are none. In a real database, the log from warn mode would list every profile like Siti’s; here there is one. She now gets rides.
+
 No profile breaks the contract, so the team switches to error mode. Her old app sends the whole preferences object, with preferredZones and no serviceAreas. Ask what will happen, then reveal. Nothing changes: her zones stay central and west. MongoDB 4.4, which the setup installs, gives no reason; versions 5.0 and later add one, but even then the reason reaches the app only if someone passes it on.""")
 
 
@@ -420,19 +387,6 @@ The app never writes to MongoDB itself: it calls the profile team’s API. save_
 
 
 @slide_fn
-def p6_tests(C, O):
-    body = '''
-<div class="cards">
-<div class="card"><h3>The validator is the profile team’s</h3><p class="body">In Part 4 the profile team chose serviceAreas on purpose. Its validator would have accepted Daniel.</p></div>
-<div class="card"><h3>Only the readers know what they read</h3><p class="body">The rides team’s query read preferredZones; none of the profile team’s checks knew it.</p></div>
-<div class="card"><h3>A consumer test</h3><p class="body">The rides team writes a test of what it reads. The profile team runs it in its build, before each release.</p></div>
-</div>
-<p class="note good">In Part 4, that test would have failed before the new sign-up screen shipped, and Daniel would never have gone missing.</p>'''
-    return slide("p6-tests", eyebrow=P6, title="Neither check would have caught Part 4’s rename", body=body, notes="""
-The API and the database check the contract as the profile team writes it; in Part 4 the profile team changed the contract itself. The rides team’s test can be as small as: a standard car in central is found by our query. This is consumer-driven contract testing; Pact is one tool for it. The readers write the tests; the owner runs them.""")
-
-
-@slide_fn
 def p6_catches(C, O):
     rows = "".join(f"<tr><td>{_plain(a)}</td><td>{_plain(b)}</td><td>{_plain(c)}</td></tr>"
                    for a, b, c in CATCHES)
@@ -441,44 +395,11 @@ def p6_catches(C, O):
 <tr class="thead"><th style="width:22%">Check</th><th style="width:36%">Catches</th><th style="width:42%">Misses</th></tr>
 {rows}
 </table>
-<p class="note">So teams use all three. The database is the backstop: when the API checks first, its validator should never fire.</p>'''
+<p class="note good fragment">Only a consumer test would have caught Part 4’s rename: the rides team tests what it reads, and the profile team runs every reader’s tests before each release.</p>
+<p class="note fragment">So teams use all three. The database is the backstop: when the API checks first, its validator should never fire.</p>'''
     return slide("p6-catches", eyebrow=P6, title="Each check catches a different mistake", body=body, notes="""
-Read the Misses column: each check’s gap is covered by another. A script or a data fix that writes straight to MongoDB skips the API, which is why the validator stays on. The order matters too: the cheap check at the door first, the database as the floor under it.""")
+Read the Misses column: each check’s gap is covered by another. A script or a data fix that writes straight to MongoDB skips the API, which is why the validator stays on. The order matters too: the cheap check at the door first, the database as the floor under it.
 
+The API and the validator check the contract as the profile team writes it. In Part 4 the profile team chose serviceAreas on purpose, so its validator would have accepted Daniel; only the rides team knew that its query read preferredZones. Its test can be as small as: a standard car in central is found by our query. This is consumer-driven contract testing; Pact is one tool for it. The readers write the tests; the owner runs them.
 
-@slide_fn
-def p6_gateway(C, O):
-    body = f'''
-<div class="schema">
-{_box("RideLink", "the payments team", main=True)}
-<div class="link wide">
-<p class="linklabel">ChargeRequest</p>
-<x-shape kind="arrow-right" class="arrow"></x-shape>
-<x-shape kind="arrow-left" class="arrow"></x-shape>
-<p class="linklabel">replies, webhooks</p>
-</div>
-{_box("Payment gateway", "another company", main=True)}
-</div>
-<div class="cards">
-<div class="card"><h3>The gateway checks our request</h3><p class="body">It refuses a request that breaks the contract it publishes.</p></div>
-<div class="card"><h3>We check before we send</h3><p class="body">A mistake is caught before any money can move.</p></div>
-<div class="card"><h3>We check what comes back</h3><p class="body">Replies and webhooks come from outside: we check them before acting on them.</p></div>
-</div>
-<p class="note">Neither company can run the other’s tests: the published contract is all they share.</p>
-<p class="note">Topic 7: contracts between companies, written in XML.</p>'''
-    return slide("p6-gateway", eyebrow=P6, title="Across companies, both sides check", body=body, notes="""
-To charge a fare, RideLink’s payments team sends a ChargeRequest to a payment gateway, which is another company. Inside RideLink, the rides team can put a test in the profile team’s build; across companies nobody can, so each side checks every message at its own door. A webhook is the gateway calling RideLink back later, for example when a charge settles. The 06 lab writes the ChargeRequest’s contract in JSON Schema, with the amount as text such as "18.50", the currency from a list and a card token, never a card number, and runs RideLink’s check. Topic 7 does the same between companies with XML: e-invoices, checked on both sides against an XSD that a standards body publishes.""")
-
-
-@slide_fn
-def p6_summary(C, O):
-    body = '''
-<div class="cards two">
-<div class="card"><h3>Check the data first</h3><p class="body">In a query, $jsonSchema finds the profiles that break the contract, before anything is rejected.</p></div>
-<div class="card"><h3>Warn, fix, then error</h3><p class="body">Warn mode logs bad writes without breaking anyone; error mode rejects them.</p></div>
-<div class="card"><h3>Three places</h3><p class="body">The API says why; the database catches every writer; the readers’ tests catch the owner’s own changes.</p></div>
-<div class="card"><h3>Across companies</h3><p class="body">Both sides check every message against the published contract.</p></div>
-</div>
-<p class="note">Part 7: when is a document store the wrong choice? And indexes, which the 06 lab uses.</p>'''
-    return slide("p6-summary", eyebrow=P6, title="What Part 6 showed", body=body, notes="""
-Parts 4 to 6 in one line: write the contract down, change it in steps, and check it where each mistake can be caught. Part 7 steps back: when a document store is the wrong choice at all, one slide on indexes for the lab, and what comes after Topic 6.""")
+The notebook ends Part 6 with a payment to another company: RideLink’s ChargeRequest to a payment gateway, where each side checks every message against the published contract, because neither can run the other’s tests. The 06 lab writes that contract and runs RideLink’s check; Topic 7 does the same between companies with XML.""")
