@@ -206,6 +206,36 @@ def turn(first, last):
 ASK = pill("ask", "Before you run", "Clock")
 CHECKPOINT = pill("checkpoint", "Checkpoint", "Database")
 
+# Ocean's state marks: a circle in the state's tone (kelp-700, amber-700, coral-700) with
+# its mark in white: a tick, a clock, a cross. The words still say what happened.
+MARK_TONES = {"good": "#1c7547", "warn": "#8f5a00", "bad": "#b83a2e"}
+MARK_PATHS = {"good": "M12 20.5 L17.5 26 L28.5 14.5",
+              "warn": "M20 10.5 V20 L26.5 24",
+              "bad": "M14 14 L26 26 M26 14 L14 26"}
+MARK_WORDS = {"good": "Works", "warn": "Caution", "bad": "Fails"}
+
+
+def mark(tone):
+    return (f'<svg class="mark" width="40" height="40" viewBox="0 0 40 40" aria-label="{MARK_WORDS[tone]}">'
+            f'<circle cx="20" cy="20" r="20" fill="{MARK_TONES[tone]}"/>'
+            f'<path d="{MARK_PATHS[tone]}" fill="none" stroke="#ffffff" stroke-width="3.5" '
+            f'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def _marked_notes(body):
+    """A note with a state (bad, good or warn) gets its mark before the words:
+    <p class="note bad ...">text</p> becomes <div class="note bad ...">mark<p>text</p></div>."""
+    def one(m):
+        tone = next((t for t in ("bad", "good", "warn") if t in m.group(1).split()), None)
+        if tone is None:
+            return m.group(0)
+        return f'<div class="{m.group(1)}">{mark(tone)}<p>{m.group(2)}</p></div>'
+    return re.sub(r'<p class="(note\b[^"]*)">(.*?)</p>', one, body, flags=re.S)
+
+
+# The accent bar that opens the cover, part titles and statements
+BAR = '<div class="bar"></div>'
+
 FOOTER = ('<div class="footer"><p class="ftext">Topic 6 · Document Modelling</p>'
           '<p class="ftext pn"></p></div>')
 
@@ -218,10 +248,13 @@ def slide(sid, *, body, notes, title=None, eyebrow=None, tags=(), cls="",
                f'<div class="tags">{"".join(tags)}</div></div>')
         head = f'<div class="head">{top}' + (f"<h2>{title}</h2>" if title else "") + "</div>"
     cls_attr = f' class="{cls}"' if cls else ""
+    body = _marked_notes(body.strip())
+    if "opener" in cls.split() and 'class="bar"' not in body:
+        body = BAR + "\n" + body
     parts = [f'<section id="{sid}"{cls_attr} data-transition="{transition}">']
     if head:
         parts.append(head)
-    parts.append(body.strip())
+    parts.append(body)
     if footer:
         parts.append(FOOTER)
     parts.append(f"<aside>{esc(notes.strip())}</aside>")

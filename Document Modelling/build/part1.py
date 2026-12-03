@@ -200,7 +200,7 @@ def p1_title(C, O):
 <p class="eyebrow">Part 1 · 15 min</p>
 <h1>RideLink: one app, many teams</h1>
 <p class="lede">Who reads a user’s profile, and what it costs to keep it in tables</p>'''
-    return slide("p1-title", body=body, cls="dark", footer=False, notes="""
+    return slide("p1-title", body=body, cls="opener", footer=False, notes="""
 Part 1 uses MySQL only, with the same %%sql cells as Topics 4 and 5. Anyone still waiting for MongoDB to install can follow along and catch up in Part 2.""")
 
 

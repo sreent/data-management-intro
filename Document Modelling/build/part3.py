@@ -203,7 +203,7 @@ def p3_title(C, O):
 <p class="eyebrow">Part 3 · 30 min</p>
 <h1>How should the profile document be shaped?</h1>
 <p class="lede">Everything in one document, or split into collections like Part 1’s tables?</p>'''
-    return slide("p3-title", body=body, cls="dark", footer=False, notes="""
+    return slide("p3-title", body=body, cls="opener", footer=False, notes="""
 Part 2 argued for one document per profile. This part tries the opposite design first, then decides piece by piece: Sarah’s rides, then Ahmad’s plan. The first block starts with 3.1, the Part 3 checkpoint, which everyone runs: it also loads Design B.""")
 
 
@@ -362,5 +362,5 @@ def p3_break(C, O):
 <p class="eyebrow">Break · 30 min</p>
 <h1>After the break: what do the profile’s readers rely on?</h1>
 <p class="lede">If Colab disconnects, run the Setup cells again, then Part 4’s checkpoint cell.</p>'''
-    return slide("p3-break", body=body, cls="dark", footer=False, notes="""
+    return slide("p3-break", body=body, cls="opener", footer=False, notes="""
 Part 4 starts with a checkpoint cell, so anyone whose Colab reset over the break can catch up in one step.""")

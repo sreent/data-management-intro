@@ -181,6 +181,7 @@ def cover(C, O):
     body = f'''
 <div class="cover-grid">
 <div class="cover-text">
+<div class="bar"></div>
 <p class="eyebrow">Data Models · Topic 6 · Code-along lecture</p>
 <h1>Document Modelling</h1>
 <p class="sub">Why a document store, how services agree on JSON, and how to change a shared document without breaking other teams</p>
@@ -188,7 +189,7 @@ def cover(C, O):
 </div>
 {panel_code(profile, lang="json", cls="cover-code")}
 </div>'''
-    return slide("cover", body=body, cls="dark", footer=False, notes="""
+    return slide("cover", body=body, cls="opener", footer=False, notes="""
 Open with last week’s claim: MongoDB is weak at joins and transactions. If so, why do so many app teams keep their data in it? Today answers that, then adds what last week left out: the agreement between the teams that share a document.""")
 
 
@@ -234,7 +235,7 @@ def question(C, O):
     body = '''
 <p class="eyebrow">Today’s question</p>
 <h2 class="statement">Many teams read the same user profile. How should it be stored, and how do the teams agree on its shape?</h2>'''
-    return slide("question", body=body, cls="dark", footer=False, notes="""
+    return slide("question", body=body, cls="opener", footer=False, notes="""
 Leave this up for a moment. Parts 1 to 3 answer how to store the profile; Parts 4 to 6 how the teams agree on its shape and change it; Part 7 when not to use a document store at all.""")
 
 

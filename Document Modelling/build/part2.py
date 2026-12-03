@@ -142,7 +142,7 @@ def p2_title(C, O):
 <p class="eyebrow">Part 2 · 20 min</p>
 <h1>Why keep the profile in a document store?</h1>
 <p class="lede">One document per user, in the shape the app reads it</p>'''
-    return slide("p2-title", body=body, cls="dark", footer=False, notes="""
+    return slide("p2-title", body=body, cls="opener", footer=False, notes="""
 From here on, MongoDB. Anyone whose MongoDB install was slow should have it now; 2.1 loads all the data they need.""")
 
 

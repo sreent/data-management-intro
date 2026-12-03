@@ -195,7 +195,7 @@ def p4_title(C, O):
 <p class="eyebrow">Part 4 · 20 min</p>
 <h1>What do the profile’s readers rely on?</h1>
 <p class="lede">Last week’s queries, the rides team’s query, and the contract that writes it down.</p>'''
-    return slide("p4-title", body=body, cls="dark", footer=False, notes="""
+    return slide("p4-title", body=body, cls="opener", footer=False, notes="""
 After the break. Parts 1 to 3 stored the profile; Parts 4 to 6 are about the agreement between the teams that read it. Start with 4.1, the Part 4 checkpoint: everyone runs it, and it catches up anyone whose Colab reset during the break.""")
 
 
