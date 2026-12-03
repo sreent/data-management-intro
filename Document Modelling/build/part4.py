@@ -317,7 +317,7 @@ def p4_languages(C, O):
 </table>
 <p class="note">They all pin down the same things: names, types, required fields and allowed values.</p>'''
     return slide("p4-languages", eyebrow=P4, title="Each interface style has a contract language", body=body, notes="""
-No need to teach any of these today. JSON Schema is the one to know for JSON: OpenAPI uses it for request and response bodies, and Part 6 uses MongoDB’s form of it. XSD is next week, in Topic 7.""")
+No need to teach any of these today. JSON Schema is the one to know for JSON: OpenAPI uses it for request and response bodies, and Part 6 uses MongoDB’s form of it. XSD comes in Topic 7.""")
 
 
 @slide_fn
