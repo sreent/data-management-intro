@@ -74,6 +74,11 @@ DANIEL = {"userId": "driver-5584", "displayName": "Daniel Koh", "role": "driver"
                       "plateNumber": "SKA4321B", "vehicleType": "standard"},
           "preferences": {"maxDistance": 15, "serviceAreas": ["central", "north"], "autoAccept": True}}
 
+# Part 5: RideLink starts selling rides to companies. A company's admin books rides for its
+# staff, so the profile gets a new role (seed-data.md, Walkthrough 7).
+ADMIN = {"userId": "admin-0001", "displayName": "Grace Lim", "role": "corporate_admin",
+         "company": "Example Logistics Pte Ltd"}
+
 
 def _films_from_lab():
     """The four films that last week's lab inserts, read from its insertOne cells.
@@ -117,11 +122,11 @@ def _data_json(value, width=140, indent=0, lead=0):
 
 
 def helpers_data():
-    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL and FILMS."""
+    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL, ADMIN and FILMS."""
     out = []
     for name, docs, loader in (("PLANS", PLANS, "json"), ("USERS", USERS, "json"), ("RIDES", RIDES, "json"),
                                ("DESIGN_B", DESIGN_B, "json"), ("DANIEL", DANIEL, "json"),
-                               ("FILMS", FILMS, "json_util")):
+                               ("ADMIN", ADMIN, "json"), ("FILMS", FILMS, "json_util")):
         text = _data_json(docs)
         assert json.loads(text) == docs
         assert "'''" not in text

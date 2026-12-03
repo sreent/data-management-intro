@@ -13,3 +13,4 @@ import part1    # noqa: F401,E402  RideLink in MySQL tables
 import part2    # noqa: F401,E402  the profile as one MongoDB document
 import part3    # noqa: F401,E402  what stays in the profile, what gets a collection
 import part4    # noqa: F401,E402  what the profile's readers rely on: the contract
+import part5    # noqa: F401,E402  changing the profile without breaking its readers

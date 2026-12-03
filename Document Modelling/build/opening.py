@@ -132,6 +132,16 @@ def checkpoint(part):
         db.plans.update_one({"planId": "plan-premium"}, {"$set": {"commissionRate": 0.18}})
     if part > 4:  # what Part 4 changed
         db.users.insert_one(copy.deepcopy(DANIEL))
+    if part > 5:  # what Part 5 changed: Grace joins; preferredZones becomes serviceAreas
+        db.users.insert_one(copy.deepcopy(ADMIN))
+        db.users.update_many({"preferences.preferredZones": {"$exists": True}},
+                             [{"$set": {"preferences.serviceAreas": "$preferences.preferredZones",
+                                        "schemaVersion": 2}}])
+        db.users.update_many({"preferences.serviceAreas": {"$exists": True},
+                              "preferences.preferredZones": {"$exists": False}},
+                             [{"$set": {"preferences.preferredZones": "$preferences.serviceAreas",
+                                        "schemaVersion": 2}}])
+        db.users.update_many({"schemaVersion": 2}, {"$unset": {"preferences.preferredZones": ""}})
     print(f"Checkpoint: start of Part {part}")
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
@@ -148,8 +158,8 @@ def checkpoint(part):
 
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
 # RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B;
-# DANIEL is the driver who signs up in Part 4. FILMS are the four films from last
-# week's lab (MongoDB Hand-On Lab.ipynb).
+# DANIEL is the driver who signs up in Part 4; ADMIN is the corporate admin who
+# joins in Part 5. FILMS are the four films from last week's lab (MongoDB Hand-On Lab.ipynb).
 ''' + helpers_data() + '''
 
 # FILMS_V2: the same films as a new version of the films app saves them (Part 4):
@@ -247,7 +257,7 @@ def plan(C, O):
         ("3", "How should the profile document be shaped?", "30"),
         ("", "Break", "30"),
         ("4", "What do the profile’s readers rely on? The contract", "20"),
-        ("5", "How do we change the profile without breaking them?", "20"),
+        ("5", "How do we change the profile without breaking its readers?", "20"),
         ("6", "Where should the contract be checked?", "20"),
         ("7", "When is a document store the wrong choice? Indexes, and what comes next", "15"),
     ]

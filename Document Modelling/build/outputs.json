@@ -123,5 +123,13 @@
  "4.5": "{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n\n(1 document)",
  "4.6": "Inserted 1 document(s)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n\n(1 document)",
  "4.7": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"preferences\": {\n    \"maxDistance\": 25,\n    \"preferredZones\": [\n      \"central\",\n      \"east\"\n    ],\n    \"autoAccept\": false\n  }\n}\n---\n{\n  \"displayName\": \"Daniel Koh\",\n  \"preferences\": {\n    \"maxDistance\": 15,\n    \"serviceAreas\": [\n      \"central\",\n      \"north\"\n    ],\n    \"autoAccept\": true\n  }\n}\n\n(2 documents)",
- "check-5": "Checkpoint: start of Part 5\n  plans: 4 documents\n  rides: 5 documents\n  users: 8 documents\ncheckpoint(5) rebuilds the end of Part 4: True"
+ "check-5": "Checkpoint: start of Part 5\n  plans: 4 documents\n  rides: 5 documents\n  users: 8 documents\ncheckpoint(5) rebuilds the end of Part 4: True",
+ "5.1": "Checkpoint: start of Part 5\n  plans: 4 documents\n  rides: 5 documents\n  users: 8 documents",
+ "5.2": "Inserted 1 document(s)\n{\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2890\n}\n---\n{\n  \"displayName\": \"Wei Ming Lim\",\n  \"rewardPoints\": 15200\n}\n---\n{\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450\n}\n\n(3 documents)",
+ "5.3": "Strict reader failed on 'corporate_admin'\nTolerant reader: a basic home screen",
+ "5.4": "Matched: 2, Modified: 2\nMatched: 1, Modified: 1",
+ "5.5": "{\n  \"preferences\": {\n    \"maxDistance\": 15,\n    \"serviceAreas\": [\n      \"central\",\n      \"north\"\n    ],\n    \"autoAccept\": true,\n    \"preferredZones\": [\n      \"central\",\n      \"north\"\n    ]\n  },\n  \"schemaVersion\": 2\n}",
+ "5.6": "{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
+ "5.7": "Matched: 3, Modified: 3\n(no results)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
+ "check-6": "Checkpoint: start of Part 6\n  plans: 4 documents\n  rides: 5 documents\n  users: 9 documents\ncheckpoint(6) rebuilds the end of Part 5: True"
 }
