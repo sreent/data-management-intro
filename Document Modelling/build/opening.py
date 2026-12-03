@@ -1,5 +1,5 @@
 """Opening: the notebook's title, setup and helper cells, and the opening slides."""
-from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, run, ASK,
+from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, turn, ASK,
                  CHECKPOINT, slide, esc)
 from seed import helpers_data
 
@@ -15,10 +15,11 @@ This notebook goes with the Topic 6 lecture. Each step on a slide has a number, 
 
 **RideLink**, a super-app for rides, food delivery and payments, runs through the whole lecture. Part 1 introduces it and keeps user profiles in MySQL tables. Parts 2–7 keep them in MongoDB, design the profile document, and work out how the teams that read profiles agree on their shape and change it safely.
 
-**How each step works**
+**How the code-along works**
 
-- Some steps ask a question under **Before you run**. Write your answer down, then run the cell.
-- Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see.
+- The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run, one per slide. Each block has a heading here, such as *Your turn: 2.1–2.4*, and each cell's heading matches the step number on the slide.
+- One cell in each block asks a question under **Before you run**. Write your answer down, then run the cell.
+- Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. Every output is also on the slides.
 
 **If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point.
 
@@ -120,9 +121,22 @@ def checkpoint(part):
         db.users.update_one({"userId": "passenger-1001"},
                             {"$push": {"savedPlaces": {"label": "Gym", "address": "10 Bayfront Ave"}},
                              "$inc": {"rewardPoints": 50}})
+    if part > 3:  # what Part 3 changed
+        names = {user["userId"]: user["displayName"] for user in USERS}
+        summaries = [{"rideId": ride["rideId"], "fare": ride["fare"], "date": ride["date"],
+                      "driver": names[ride["driverId"]]} for ride in RIDES]
+        db.rides.insert_many(copy.deepcopy(RIDES))
+        db.users.update_one({"userId": "passenger-1001"},
+                            {"$push": {"recentRides": {"$each": summaries, "$slice": -3}}})
+        db.plans.update_one({"planId": "plan-premium"}, {"$set": {"commissionRate": 0.18}})
     print(f"Checkpoint: start of Part {part}")
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
+    if part > 2:  # Design B, which Part 3 compares with
+        print("Design B: the same 7 users, split into 7 collections")
+        for name, docs in DESIGN_B.items():
+            db[name].insert_many(copy.deepcopy(docs))
+            print(f"  {name}: {len(docs)} documents")
 
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
 # RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B.
@@ -168,12 +182,14 @@ def how(C, O):
     body = f'''
 <p class="note">Open <b>06-code-along-document-modelling.ipynb</b> in Colab now and run the four Setup cells. Installing MySQL and MongoDB takes two or three minutes.</p>
 <div class="cards">
-<div class="card">{run("1.2")}<h3>Follow the numbers</h3><p class="body">A step marked 1.2 on a slide is the cell headed ▶ 1.2 in the notebook. The notebook runs top to bottom, in slide order.</p></div>
-<div class="card">{ASK}<h3>Answer, then run</h3><p class="body">Some steps ask a question first. Write your answer down, then run the cell and compare.</p></div>
-<div class="card">{CHECKPOINT}<h3>Fell behind?</h3><p class="body">From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point.</p></div>
+<div class="card">{turn("1.1", "1.5")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run, one per slide. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
+<div class="card">{ASK}<h3>Answer, then run</h3><p class="body">One cell in each block asks a question first. Write your answer down, then run the cell and compare.</p></div>
+<div class="card">{CHECKPOINT}<h3>Fell behind?</h3><p class="body">From Part 2 on, each part starts with a checkpoint cell that rebuilds the database. Every output is on the slides too.</p></div>
 </div>'''
     return slide("how", eyebrow="Before we start", title="Today you code along in Colab", body=body, notes="""
-Give them two minutes to start the installs. Setup cell 1 prints “MySQL is ready!” and cell 2 prints “MongoDB ready!”. Part 1 uses only MySQL, the same %%sql setup as in Topics 4 and 5.""")
+Give them two minutes to start the installs. Setup cell 1 prints “MySQL is ready!” and cell 2 prints “MongoDB ready!”. Part 1 uses only MySQL, the same %%sql setup as in Topics 4 and 5.
+
+The rhythm for the day: story on the slides, then a short block of cells to run, then we talk about what came out. Every cell is already written; nobody needs to type code. If someone’s Colab fails, they can follow from the slides, which show every output.""")
 
 
 @slide_fn

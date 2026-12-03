@@ -1,6 +1,6 @@
 """Part 2 — Why keep the profile in a document store? The profile as one MongoDB document."""
-from kit import (CELLS, SECTIONS, slide_fn, md, code, check, step, expect, answer,
-                 panel_code, panel_out, panel_docs, run, ASK, CHECKPOINT, slide, esc)
+from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc)
 from seed import role_table
 
 SECTIONS["s2"] = {"description": "Part 2: the profile as one MongoDB document: one read, its own fields, "
@@ -25,6 +25,7 @@ CELLS.extend([
 
 From here on, RideLink's profiles live in MongoDB: one **document** per user, in the `users` collection, in the shape the app reads it. The first steps ask Part 1's questions again: what does Sarah's home screen get back, what happens to Rani, and what does a new feature cost?
 '''),
+    block("2.1", "2.4", "One document per profile"),
     step("2.1", "Load RideLink's users (Part 2 checkpoint)",
          body="`checkpoint(2)`, from the Helpers cell, loads RideLink's 7 users (3 passengers, 2 drivers and 2 merchants) "
               "into `users`, and its 4 subscription plans into `plans`. It is also Part 2's checkpoint: "
@@ -43,15 +44,14 @@ From here on, RideLink's profiles live in MongoDB: one **document** per user, in
            "A service would send the app this same JSON for Sarah's profile: the document is the resource."),
 
     step("2.3", "Run the same read for Rani",
-         ask="In 1.3, the inner join returned no rows for Rani. What will this return?"),
+         body="In 1.3, the inner join returned no rows for Rani."),
     code(HOME_SCREEN.format(user="passenger-1003"), label="2.3"),
-    answer("**Rani's document, with `\"savedPlaces\": []`.** Having no saved places is an empty list inside her document, "
+    expect("Rani's document, with `\"savedPlaces\": []`. Having no saved places is an empty list inside her document, "
            "not a missing row, so there is nothing for a join to lose."),
 
     step("2.4", "Compare the two drivers",
          body="The ride-matching team reads drivers. This `find` returns every driver, with their name, their driver type, "
-              "and what they drive.",
-         ask="Ahmad and Priya are both drivers, in the same collection. Will their documents have the same fields?"),
+              "and what they drive."),
     code(r'''
 %%mongodb
 db.users.find(
@@ -60,12 +60,13 @@ db.users.find(
    "vehicle.model": 1, "bike.type": 1}
 )
 ''', label="2.4"),
-    answer("**No.** Ahmad drives passengers in a car, so his document has a `vehicle`. Priya delivers food on an electric scooter, "
-           "so hers has a `bike`. Each document carries its own fields, and a field that does not apply is simply absent. "
-           "In a table, every driver row would have columns for both, and half of them would be NULL.\n\n"
-           "The matching team has to know that a driver has either a `vehicle` or a `bike`. Nothing in the database says so; "
-           "Part 4 comes back to that."),
+    expect("Two documents with different fields. Ahmad drives passengers in a car, so his document has a `vehicle`; "
+           "Priya delivers food on an electric scooter, so hers has a `bike`. Each document carries its own fields, "
+           "and a field that does not apply is simply absent. In a table, every driver row would have columns for both, "
+           "and half of them would be NULL. The matching team has to know that a driver has either a `vehicle` "
+           "or a `bike`. Nothing in the database says so; Part 4 comes back to that."),
 
+    block("2.5", "2.6", "Changing the profile"),
     step("2.5", "Add wheelchair access again",
          body="Part 1's feature, again: record that Rani needs a wheelchair-accessible car. The first statement adds an `accessibility` "
               "object to Rani's document with `$set`. The second is the promotions team's read: the name and points of every passenger. "
@@ -127,7 +128,7 @@ The catch, which Part 4 takes up: nothing in the database records which fields e
     check(r'''
 _built = {name: list(db[name].find({}, {"_id": 0})) for name in sorted(db.list_collection_names())}
 checkpoint(3)
-_rebuilt = {name: list(db[name].find({}, {"_id": 0})) for name in sorted(db.list_collection_names())}
+_rebuilt = {name: list(db[name].find({}, {"_id": 0})) for name in _built}
 print("checkpoint(3) rebuilds the end of Part 2:", repr(_built) == repr(_rebuilt))
 ''', label="check-3"),
 ])
@@ -160,9 +161,9 @@ def p2_load(C, O):
 <tr class="thead"><th style="width:15%">Role</th><th style="width:38%">Users</th><th style="width:47%">Fields only this role has</th></tr>
 {"".join(rows)}
 </table>'''
-    return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, run("2.1")],
+    return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, turn("2.1", "2.4"), run("2.1")],
                  title="RideLink’s users: three roles in one collection", body=body, notes="""
-2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.""")
+Your turn: 2.1 to 2.4, about six minutes. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.""")
 
 
 @slide_fn
@@ -183,12 +184,12 @@ def p2_rani(C, O):
     body = f'''
 <div class="cols">
 {panel_code(C["2.3"], lang="mongo", cls="grow")}
-{panel_docs(O["2.3"], width=44, cls="fragment")}
+{panel_docs(O["2.3"], width=44)}
 </div>
-<p class="note good fragment">In 1.3 the join returned no rows. Here: all of Rani, with an empty list for her places.</p>'''
-    return slide("p2-rani", eyebrow=P2, tags=[run("2.3"), ASK],
-                 title="What will the same read return for Rani?", body=body, notes="""
-In 1.3 the inner join returned no rows for her. The quiet failure from Part 1 cannot happen here: there is no second table for her to be missing from.""")
+<p class="note good">In 1.3 the join returned no rows. Here: all of Rani, with an empty list for her places.</p>'''
+    return slide("p2-rani", eyebrow=P2, tags=[run("2.3")],
+                 title="The same read for Rani: all of her, with an empty list", body=body, notes="""
+In 1.3 the inner join returned no rows for her. The quiet failure from Part 1 cannot happen here: there is no second table for her to be missing from. Keep it brisk: run, look, move on.""")
 
 
 @slide_fn
@@ -196,11 +197,11 @@ def p2_drivers(C, O):
     body = f'''
 <div class="cols">
 {panel_code(C["2.4"], lang="mongo", cls="grow")}
-{panel_docs(O["2.4"], width=50, cls="fragment")}
+{panel_docs(O["2.4"], width=50)}
 </div>
-<p class="note fragment">No: Ahmad has a vehicle and Priya a bike. A table would give every driver both, half of them NULL.</p>'''
-    return slide("p2-drivers", eyebrow=P2, tags=[run("2.4"), ASK],
-                 title="Will both drivers’ documents have the same fields?", body=body, notes="""
+<p class="note">Ahmad has a vehicle and Priya a bike. A table would give every driver both, half of them NULL.</p>'''
+    return slide("p2-drivers", eyebrow=P2, tags=[run("2.4")],
+                 title="Two drivers, one collection, different fields", body=body, notes="""
 Each document carries its own field names; that is what schema-on-read means. The cost comes later: the matching team must know that a driver has either a vehicle or a bike, and nothing in the database says so. Part 4.""")
 
 
@@ -215,9 +216,9 @@ def p2_wheelchair(C, O):
 <p class="note warn fragment">But nothing records that the promotions team reads rewardPoints. Part 4 comes back to that.</p>
 </div>
 </div>'''
-    return slide("p2-wheelchair", eyebrow=P2, tags=[run("2.5"), ASK],
+    return slide("p2-wheelchair", eyebrow=P2, tags=[turn("2.5", "2.6"), run("2.5"), ASK],
                  title="Wheelchair access again: what breaks this time?", body=body, notes="""
-The first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.7; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
+Your turn: 2.5 and 2.6, about four minutes. The first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.7; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
 
 
 @slide_fn

@@ -57,7 +57,7 @@ def _load():
 PLANS, USERS, DESIGN_B = _load()
 
 # Part 3: Sarah's rides, all with Ahmad (the only GrabCar driver in the seed).
-# 3.1 inserts the first four and 3.3 the fifth (seed-data.md, Walkthrough 5).
+# 3.3 inserts the first four and 3.5 the fifth (seed-data.md, Walkthrough 5).
 RIDES = [
     {"rideId": f"R-100{i}", "passengerId": "passenger-1001", "driverId": "driver-5582",
      "fare": fare, "date": date}

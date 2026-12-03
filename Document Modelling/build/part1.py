@@ -1,6 +1,6 @@
 """Part 1 — RideLink: one app, many teams. The profile in MySQL tables."""
-from kit import (CELLS, SECTIONS, slide_fn, md, code, step, expect, answer, lines,
-                 panel_code, panel_out, panel_table, affected, run, ASK, slide, _plain)
+from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, lines,
+                 panel_code, panel_out, panel_table, affected, turn, run, ASK, slide, _plain)
 
 SECTIONS["s1"] = {"description": "Part 1: RideLink’s profile in MySQL tables, and what it costs every team that reads it",
                   "start": "p1-title"}
@@ -31,6 +31,7 @@ RideLink is one app for rides, food delivery and payments. Its users are passeng
 
 In this part the profile is stored the way you stored data in Topics 4 and 5: in MySQL tables, queried with `%%sql`.
 '''),
+    block("1.1", "1.5", "Sarah's and Rani's profiles in tables"),
     step("1.1", "Store two passengers' profiles in tables",
          body="Sarah has two saved places and two payment methods. Rani has no saved places and one payment method. "
               "A card has its last four digits and a wallet has a balance, so every payment row leaves one of those two columns empty."),
@@ -78,10 +79,10 @@ UNION ALL SELECT 'PaymentMethods', COUNT(*) FROM PaymentMethods;
     expect("A table of row counts: `Users` 2, `SavedPlaces` 2, `PaymentMethods` 3."),
 
     step("1.2", "Load Sarah's home screen with one query",
-         body="The home screen needs Sarah's name, her saved places and her payment methods. One query joins the three tables.",
-         ask="Sarah has 2 saved places and 2 payment methods. How many rows will the query return?"),
+         body="The home screen needs Sarah's name, her saved places and her payment methods. One query joins the three tables. "
+              "Sarah has 2 saved places and 2 payment methods."),
     code("%%sql" + HOME_SCREEN.format(user="passenger-1001"), label="1.2"),
-    answer("**4 rows.** Row multiplication: the join pairs every saved place with every payment method (2 × 2), "
+    expect("**4 rows.** Row multiplication: the join pairs every saved place with every payment method (2 × 2), "
            "so each place appears twice, each payment method appears twice, and Sarah's name appears four times. "
            "The app has to remove the duplicates."),
 
@@ -145,6 +146,7 @@ show(load_profile("passenger-1003"))
     expect("Sarah's profile with 2 saved places and 2 payment methods, with no duplicates. "
            "Rani's profile with an empty `savedPlaces` list and her wallet."),
 
+    block("1.6", "1.7", "A new feature"),
     step("1.6", "Run the promotions team's nightly job",
          body="The promotions team wrote this job last year. It reads every user's reward points to decide who gets an offer. "
               "Run it now, before anything changes."),
@@ -252,9 +254,9 @@ def p1_tables(C, O):
 <p class="lede grow">Create the three tables in MySQL and load Sarah’s and Rani’s rows.</p>
 {panel_table(O["1.1#table"], cls="w-out", status=affected(O["1.1"]))}
 </div>'''
-    return slide("p1-tables", eyebrow=P1, tags=[run("1.1")],
+    return slide("p1-tables", eyebrow=P1, tags=[turn("1.1", "1.5"), run("1.1")],
                  title="In tables, the profile is spread over three tables", body=body, notes="""
-Run 1.1 together. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
+Your turn: 1.1 to 1.5, one cell per slide, about six minutes in all. Run 1.1 together. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
 
 
 @slide_fn
@@ -263,12 +265,12 @@ def p1_join_sarah(C, O):
 <p class="lede">Sarah has 2 saved places and 2 payment methods. The home screen loads them with one query.</p>
 <div class="cols">
 {panel_code(C["1.2"], lang="sql", cls="grow")}
-{panel_table(O["1.2#table"], cls="fragment", status=affected(O["1.2"]))}
+{panel_table(O["1.2#table"], status=affected(O["1.2"]))}
 </div>
-<p class="note fragment">4 rows: row multiplication. The join pairs each saved place with each payment method (2 × 2). Sarah’s name comes back four times, and the app has to remove the duplicates.</p>'''
-    return slide("p1-join-sarah", eyebrow=P1, tags=[run("1.2"), ASK],
-                 title="How many rows will Sarah’s home screen get?", body=body, notes="""
-Take a show of hands: 2, 4, or something else? Then run 1.2 and click to reveal the output, then the explanation. They met row multiplication in Topic 4; here it is what the app receives.""")
+<p class="note">4 rows: row multiplication. The join pairs each saved place with each payment method (2 × 2). Sarah’s name comes back four times, and the app has to remove the duplicates.</p>'''
+    return slide("p1-join-sarah", eyebrow=P1, tags=[run("1.2")],
+                 title="One query, and Sarah’s home screen gets 4 rows", body=body, notes="""
+They met row multiplication in Topic 4; here it is what the app receives. Keep moving: the question comes on the next slide.""")
 
 
 @slide_fn
@@ -355,9 +357,9 @@ def p1_job(C, O):
 {panel_out(O["1.6"], cls="grow")}
 </div>
 <p class="note good">It works today.</p>'''
-    return slide("p1-job", eyebrow=P1, tags=[run("1.6")],
+    return slide("p1-job", eyebrow=P1, tags=[turn("1.6", "1.7"), run("1.6")],
                  title="The promotions team’s nightly job", body=body, notes="""
-Nothing special about this code: it reads the table as it is today. Ask whether anyone spots a risk before moving on.""")
+Your turn: 1.6 and 1.7, about three minutes. Nothing special about this code: it reads the table as it is today. Ask whether anyone spots a risk before moving on.""")
 
 
 @slide_fn

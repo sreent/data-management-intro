@@ -38,10 +38,15 @@ def check(src, label):
             "test": None, "form": False, "test_only": True}
 
 
+def block(first, last, title):
+    """Markdown heading for a run block: the cells a "Your turn" slide names."""
+    return md(f"### Your turn: {first}–{last} · {title}")
+
+
 def step(label, title, body=None, ask=None):
-    """Markdown heading for a numbered step. `ask` is the question students
-    answer before running the cell."""
-    parts = [f"### ▶ {label} {title}"]
+    """Markdown heading for a numbered step, inside its block. `ask` is the
+    question students answer before running the cell."""
+    parts = [f"#### ▶ {label} {title}"]
     if body:
         parts.append(body.strip())
     if ask:
@@ -193,8 +198,12 @@ def run(label):
     return pill("run", label, "Play")
 
 
+def turn(first, last):
+    """The cue on the first slide of a run block: the cells to run, one per slide."""
+    return pill("turn", f"Your turn: {first}–{last}", "Code")
+
+
 ASK = pill("ask", "Before you run", "Clock")
-TRY = pill("try", "Try it", "Code")
 CHECKPOINT = pill("checkpoint", "Checkpoint", "Database")
 
 FOOTER = ('<div class="footer"><p class="ftext">Topic 6 · Document Modelling</p>'
