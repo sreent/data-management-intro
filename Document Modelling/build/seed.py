@@ -1,9 +1,10 @@
 """RideLink's data for the notebook, read from resources/ridelink/seed-data.js.
 
 The notebook's Helpers cell carries this data as JSON text (see helpers_data()),
-so Colab needs nothing from the repository. Two changes to the course seed:
-each subscriptionSnapshot gets the planId of the plan it was taken from, which
-Part 3 joins on; and the Design B collections are left for Part 3 to load.
+so Colab needs nothing from the repository. RIDES are not in the seed: Part 3
+inserts them (seed-data.md, Walkthrough 5), and the Helpers cell keeps a copy so
+that a checkpoint can replay Part 3. A ride's copy in recentRides has the shape
+the Topic 11 capstone uses: {rideId, fare, date, driver}.
 """
 import json
 import re
@@ -11,14 +12,6 @@ from pathlib import Path
 
 
 SEED_JS = Path(__file__).resolve().parents[2] / "resources" / "ridelink" / "seed-data.js"
-
-PLAN_AT_SIGN_UP = {
-    "passenger-1002": "plan-premium",
-    "driver-5582": "plan-premium",
-    "driver-5583": "plan-grabfood-partner",
-    "merchant-0891": "plan-grabfood-partner",
-    "merchant-0892": "plan-grabfood-standard",
-}
 
 
 def _array_after(js, marker):
@@ -45,19 +38,39 @@ def _array_after(js, marker):
     raise ValueError(f"no array after {marker}")
 
 
+DESIGN_B_COLLECTIONS = ["users_b", "savedPlaces_b", "preferences_b", "vehicles_b",
+                        "earnings_b", "paymentMethods_b", "menuItems_b"]
+
+
 def _load():
     js = re.sub(r"^\s*//.*$", "", SEED_JS.read_text(), flags=re.M)
     plans = json.loads(_array_after(js, "db.plans.insertMany("))
     users = json.loads(_array_after(js, "db.users.insertMany("))
-    for user in users:
-        snap = user.get("subscriptionSnapshot")
-        if snap is not None:
-            user["subscriptionSnapshot"] = {"planId": PLAN_AT_SIGN_UP[user["userId"]], **snap}
-    assert set(PLAN_AT_SIGN_UP) == {u["userId"] for u in users if "subscriptionSnapshot" in u}
-    return plans, users
+    design_b = {name: json.loads(_array_after(js, f"db.{name}.insertMany("))
+                for name in DESIGN_B_COLLECTIONS}
+    plan_ids = {p["planId"] for p in plans}
+    assert all(u["subscriptionSnapshot"]["planId"] in plan_ids
+               for u in users if "subscriptionSnapshot" in u)
+    return plans, users, design_b
 
 
-PLANS, USERS = _load()
+PLANS, USERS, DESIGN_B = _load()
+
+# Part 3: Sarah's rides, all with Ahmad (the only GrabCar driver in the seed).
+# 3.1 inserts the first four and 3.3 the fifth (seed-data.md, Walkthrough 5).
+RIDES = [
+    {"rideId": f"R-100{i}", "passengerId": "passenger-1001", "driverId": "driver-5582",
+     "fare": fare, "date": date}
+    for i, (fare, date) in enumerate([(14.5, "2025-01-13"), (18.5, "2025-01-15"), (12.5, "2025-01-17"),
+                                      (21.5, "2025-01-20"), (16.5, "2025-01-22")], start=1)
+]
+NAMES = {u["userId"]: u["displayName"] for u in USERS}
+
+
+def ride_summary(ride):
+    """A ride's copy in the passenger's recentRides: what the home screen shows."""
+    return {"rideId": ride["rideId"], "fare": ride["fare"], "date": ride["date"],
+            "driver": NAMES[ride["driverId"]]}
 
 
 def _data_json(value, width=140, indent=0, lead=0):
@@ -77,9 +90,9 @@ def _data_json(value, width=140, indent=0, lead=0):
 
 
 def helpers_data():
-    """The Helpers cell's lines that define PLANS and USERS."""
+    """The Helpers cell's lines that define PLANS, USERS, RIDES and DESIGN_B."""
     out = []
-    for name, docs in (("PLANS", PLANS), ("USERS", USERS)):
+    for name, docs in (("PLANS", PLANS), ("USERS", USERS), ("RIDES", RIDES), ("DESIGN_B", DESIGN_B)):
         text = _data_json(docs)
         assert json.loads(text) == docs
         assert "'''" not in text

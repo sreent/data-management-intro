@@ -58,6 +58,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
   "loungeAccess": true,
   "rewardPoints": 15200,
   "subscriptionSnapshot": {
+    "planId": "plan-premium",
     "planNameAtSignUp": "GrabCar Premium",
     "priceAtSignUp": 29.99,
     "signUpDate": "2023-06-01"
@@ -117,6 +118,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
     "incentiveProgress": {"ridesCompleted": 42, "target": 50, "bonus": 120.00}
   },
   "subscriptionSnapshot": {
+    "planId": "plan-premium",
     "planNameAtSignUp": "GrabCar Premium",
     "commissionRateAtSignUp": 0.20,
     "signUpDate": "2024-01-15"
@@ -124,7 +126,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
 }
 ```
 
-> Ahmad is the **shape-alignment exemplar** — his document is exactly what the API returns. Also the **snapshot discipline** demo: his `commissionRateAtSignUp` (0.20) does not change when the plan's current rate changes.
+> Ahmad is the **shape-alignment exemplar** — his document is exactly what the API returns. Also the **snapshot discipline** demo: his `commissionRateAtSignUp` (0.20) does not change when the plan's current rate changes, while `planId` still leads to the plan's current terms.
 
 #### Driver 2 — Priya (GrabFood, licence expiring 2025)
 
@@ -157,6 +159,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
     "incentiveProgress": {"deliveriesCompleted": 95, "target": 100, "bonus": 50.00}
   },
   "subscriptionSnapshot": {
+    "planId": "plan-grabfood-partner",
     "planNameAtSignUp": "GrabFood Partner",
     "commissionRateAtSignUp": 0.30,
     "signUpDate": "2024-03-10"
@@ -197,6 +200,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
     {"code": "AHHUAT10", "discount": 0.10, "validUntil": "2025-03-31"}
   ],
   "subscriptionSnapshot": {
+    "planId": "plan-grabfood-partner",
     "planNameAtSignUp": "GrabFood Partner",
     "commissionRateAtSignUp": 0.30,
     "signUpDate": "2023-11-01"
@@ -234,6 +238,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
   ],
   "promotions": [],
   "subscriptionSnapshot": {
+    "planId": "plan-grabfood-standard",
     "planNameAtSignUp": "GrabFood Standard",
     "commissionRateAtSignUp": 0.35,
     "signUpDate": "2024-02-15"
@@ -263,7 +268,7 @@ A minimal dataset for the Chapter 6 Document Modelling topic, small enough to tr
 ]
 ```
 
-> Plans are a **separate collection** (shared data, independent lifecycle). Users embed only a snapshot of plan terms at sign-up. The `plans` collection is the editable truth.
+> Plans are a **separate collection** (shared data, independent lifecycle). Each user's `subscriptionSnapshot` keeps the `planId` of the plan they signed up to, and a copy of its terms at sign-up. The `plans` collection is the editable truth; `planId` finds it with one `$lookup`.
 
 ---
 
@@ -344,6 +349,7 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 |----------------------|-----------|
 | `users` | 7 (3 passengers + 2 drivers + 2 merchants) |
 | `plans` | 4 |
+| `rides` | 0 (Part 3 of the Topic 6 code-along inserts 5; see Walkthrough 5) |
 
 | Collection (Design B) | Documents |
 |----------------------|-----------|
@@ -370,8 +376,9 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 | **`$elemMatch` (menu)** | Array queries | Ah Huat: mains at 5.00–6.00, drinks at 1.20–1.50. Query "mains AND price < 5.00": without `$elemMatch` → matches (some item=mains + drinks<5.00). With `$elemMatch` → no match (no single item is mains AND <5.00). |
 | **`$unwind` + `$group`** | Aggregation pipeline | `$unwind: "$menu"` on both merchants → 9 documents. `$group by category`: mains=3 (avg $5.50), drinks=2 (avg $1.35), signature=2 (avg $6.40), tea=2 (avg $6.00). Trace each stage on slide. |
 | **`$lookup` (cross-aggregate)** | Pipeline joins | "Avg price by plan tier" requires `$lookup` from `users` to `plans`. Ah Huat signed up under "GrabFood Partner" (tier: partner); Tiger Sugar under "GrabFood Standard" (tier: standard). The `$lookup` adds one pipeline stage. |
-| **Snapshot discipline** | Update fan-out | Plan "GrabCar Premium" commission changes 0.20 → 0.18. Ahmad's `commissionRateAtSignUp` stays 0.20 (historical fact). Only `plans` collection updated (1 doc). Without snapshots: both Ahmad and Wei Ming would need updates (fan-out). |
-| **Embed-or-reference** | Design decisions | Plans: referenced (shared, independent lifecycle). Saved places: embedded (bounded ≤10, read together). Ride history: referenced (unbounded growth). |
+| **Snapshot discipline** | Update fan-out | Plan "GrabCar Premium" commission changes 0.20 → 0.18. Ahmad's `commissionRateAtSignUp` stays 0.20 (historical fact). Only `plans` collection updated (1 doc). Without snapshots: both Ahmad and Wei Ming would need updates (fan-out). A `$lookup` on the snapshot's `planId` shows both rates: 0.20 at sign-up, 0.18 now. |
+| **Embed-or-reference** | Design decisions | Plans: referenced (shared, independent lifecycle). Saved places: embedded (bounded ≤10, read together). Ride history: referenced (unbounded growth), with a copy of the last 3 rides embedded in `recentRides`. |
+| **Bounded copy** | `$push` with `$each` and `$slice` | Sarah's rides go into `rides`; her `recentRides` keeps a copy of the last 3, so the home screen still needs one read. Each new ride costs two writes. See Walkthrough 5. |
 | **Profile load comparison** | Design A vs B | Design A: 1 `findOne`. Design B: 1 `$match` + 4 `$lookup` stages. Design A returns nested JSON directly; Design B assembles it from fragments. |
 | **Empty array** | Edge cases | Rani has `savedPlaces: []`. `$elemMatch` on an empty array → no match. `savedPlaces.label` exists query → no match. But the document is valid (schema-on-read accepts it). |
 | **Regex** | Pattern matching | `{"phone": /^\+65/}` → all 7 users (anchored, index-friendly). `{"businessName": /chicken rice/i}` → Ah Huat only (unanchored, requires scan). |
@@ -443,7 +450,7 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 
 **Before change:**
 - `plans` collection: "GrabCar Premium" has `commissionRate: 0.20`
-- Ahmad's profile: `subscriptionSnapshot.commissionRateAtSignUp: 0.20`
+- Ahmad's profile: `subscriptionSnapshot.planId: "plan-premium"`, `subscriptionSnapshot.commissionRateAtSignUp: 0.20`
 
 **Change:** Company updates GrabCar Premium rate to 0.18.
 
@@ -451,6 +458,7 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 - Update `plans` collection: 1 document updated (`commissionRate: 0.18`)
 - Ahmad's profile: `commissionRateAtSignUp` stays 0.20 (immutable historical fact)
 - **Total writes: 1**
+- To show both rates, `$lookup` from `plans` on `subscriptionSnapshot.planId` → `planId`: 0.20 at sign-up, 0.18 now
 
 **Without snapshot (hypothetical — embedded current plan data):**
 - Update `plans` collection: 1 document
@@ -469,6 +477,24 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 5. `db.paymentMethods_b.find({"userId": "driver-5582"})` → payment methods
 
 **5 reads** (or 1 `$match` + 4 `$lookup` stages in a pipeline). Application must then assemble these into a single nested response.
+
+### Walkthrough 5 — Recent rides: a bounded copy (Sarah)
+
+The seed has no rides. Part 3 of the Topic 6 code-along inserts five rides for Sarah, all with Ahmad, into `rides`, and copies each into her `recentRides`, which keeps the last 3.
+
+| rideId | date | fare | driver |
+|--------|------|------|--------|
+| R-1001 | 2025-01-13 | 14.50 | Ahmad Ibrahim |
+| R-1002 | 2025-01-15 | 18.50 | Ahmad Ibrahim |
+| R-1003 | 2025-01-17 | 12.50 | Ahmad Ibrahim |
+| R-1004 | 2025-01-20 | 21.50 | Ahmad Ibrahim |
+| R-1005 | 2025-01-22 | 16.50 | Ahmad Ibrahim |
+
+**Step 1 — R-1001 to R-1004:** `insertMany` puts the 4 rides in `rides`. One `$push` with `"$each"` adds their 4 summaries to Sarah's `recentRides`, and `"$slice": -3` keeps the last 3: **R-1002, R-1003, R-1004**. The field did not exist before; `$push` creates it.
+
+**Step 2 — R-1005 completes:** two writes. The ride goes into `rides` (now 5 documents), and its summary is pushed with `"$slice": -3`. `recentRides`: **R-1003, R-1004, R-1005**.
+
+Each summary is `{rideId, fare, date, driver}`, the shape the Chapter 11 capstone uses. `driver` is a snapshot of the driver's `displayName`.
 
 ---
 

@@ -124,8 +124,8 @@ def checkpoint(part):
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
 
-# RideLink's data: resources/ridelink/seed-data.js in the course repository,
-# with the planId of each user's plan added to their subscriptionSnapshot
+# RideLink's data, from resources/ridelink/seed-data.js in the course repository.
+# RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B.
 ''' + helpers_data() + '''
 
 print("Helpers ready.")

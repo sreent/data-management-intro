@@ -2,7 +2,9 @@
 
 The canonical document schema used across Chapters 1, 6, and 11. Chapter 1 introduces RideLink as a failure scenario; Chapter 6 designs the personalisation layer as aggregate-shaped documents; Chapter 11 revisits RideLink in the capstone multi-model architecture.
 
-**2 collections (Design A)** | **8 collections (Design B)** | **RideLink super-app domain** | **MongoDB 4.4+**
+**3 collections (Design A)** | **9 collections (Design B)** | **RideLink super-app domain** | **MongoDB 4.4+**
+
+> The lab dataset (`lab-data.js`, generated for the earlier Topic 6 lab) predates two fields described here: `planId` in `subscriptionSnapshot`, and `recentRides`.
 
 ---
 
@@ -21,7 +23,7 @@ The canonical document schema used across Chapters 1, 6, and 11. Chapter 1 intro
 │  │ paymentMeth[]│  │ license{}    │  │   └─customisations[]  │  │
 │  │ ridePrefs{}  │  │ preferences{}│  │ operatingHours{}      │  │
 │  │ rewardPoints │  │ earnings{}   │  │ promotions[]          │  │
-│  │              │  │ paymentMeth[]│  │                       │  │
+│  │ recentRides[]│  │ paymentMeth[]│  │                       │  │
 │  │ [premium]    │  │              │  │                       │  │
 │  │ loyaltyTier  │  │ [grabcar]    │  │                       │  │
 │  │ loungeAccess │  │ vehicle{}    │  │                       │  │
@@ -36,15 +38,16 @@ The canonical document schema used across Chapters 1, 6, and 11. Chapter 1 intro
 │  └──────────────┘  └──────────────┘  └───────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 
-┌──────────────────────────────────────┐
-│  plans  (shared reference data)      │
-│                                      │
-│  planId, name, commissionRate,       │
-│  features[], monthlyPrice, tier      │
-└──────────────────────────────────────┘
+┌──────────────────────────────────────┐   ┌──────────────────────────────────────┐
+│  plans  (shared reference data)      │   │  rides  (one document per ride)      │
+│                                      │   │                                      │
+│  planId, name, commissionRate,       │   │  rideId, passengerId, driverId,      │
+│  features[], monthlyPrice, tier      │   │  fare, date                          │
+└──────────────────────────────────────┘   └──────────────────────────────────────┘
 
-  users.subscriptionSnapshot ─ ─ ─ ─ ─▶ plans (snapshot, not live reference)
-  (immutable copy at sign-up)            (editable truth)
+  users.subscriptionSnapshot.planId ──────▶ plans    (reference: the plan's current terms)
+  users.subscriptionSnapshot, other fields:  copy of the terms at sign-up (never updated)
+  users.recentRides[] ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─▶ rides    (copy of the last 3 rides)
 ```
 
 ### `users` collection — document shapes by role
@@ -70,9 +73,10 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | `paymentMethods[]` | array of objects | max 5 | Each: `{type, last4/balance, isDefault}` |
 | `ridePreferences` | object | — | `{vehicleType, quietRide, temperature}` |
 | `rewardPoints` | integer | — | |
+| `recentRides[]` | array of objects | max 3 | Each: `{rideId, fare, date, driver}`, a copy of one of the passenger's latest rides, oldest first. `driver` is the driver's `displayName` at the time. Absent (or empty) until the first ride |
 | `loyaltyTier` | string | — | Premium only: `"gold"` \| `"platinum"` |
 | `loungeAccess` | boolean | — | Premium only |
-| `subscriptionSnapshot` | object | — | Premium only: `{planNameAtSignUp, priceAtSignUp, signUpDate}` |
+| `subscriptionSnapshot` | object | — | Premium only: `{planId, planNameAtSignUp, priceAtSignUp, signUpDate}`. `planId` refers to `plans`; the other fields are copies taken at sign-up |
 
 #### Driver-specific fields
 
@@ -88,7 +92,7 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | `preferences.preferredZones[]` | array of strings | max 5 | Singapore zones: central, east, west, north, northeast |
 | `earnings` | object | — | `{currentWeek, incentiveProgress: {ridesCompleted, target, bonus}}`. GrabFood drivers use `deliveriesCompleted` instead of `ridesCompleted` — structural variation within the role. |
 | `paymentMethods[]` | array of objects | max 5 | Typically bank transfer for drivers |
-| `subscriptionSnapshot` | object | — | `{planNameAtSignUp, commissionRateAtSignUp, signUpDate}` |
+| `subscriptionSnapshot` | object | — | `{planId, planNameAtSignUp, commissionRateAtSignUp, signUpDate}`. `planId` refers to `plans`; the other fields are copies taken at sign-up |
 
 #### Merchant-specific fields
 
@@ -100,7 +104,7 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | `menu[]` | array of objects | max 100 | Each: `{itemName, price, category, customisations[]}` |
 | `menu[].customisations[]` | array of objects | max 10 | Each: `{name, price}` |
 | `promotions[]` | array of objects | max 10 | Each: `{code, discount, validUntil}` |
-| `subscriptionSnapshot` | object | — | `{planNameAtSignUp, commissionRateAtSignUp, signUpDate}` |
+| `subscriptionSnapshot` | object | — | `{planId, planNameAtSignUp, commissionRateAtSignUp, signUpDate}`. `planId` refers to `plans`; the other fields are copies taken at sign-up |
 
 ### `plans` collection
 
@@ -112,6 +116,18 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | `features` | array of strings | Feature flags |
 | `monthlyPrice` | number | 0.00 for free plans |
 | `tier` | string | `"premium"` \| `"standard"` \| `"partner"` |
+
+### `rides` collection
+
+One document per ride. The slide-ready seed has none: Part 3 of the Topic 6 code-along inserts Sarah's rides R-1001 to R-1005 (`seed-data.md`, Walkthrough 5). In the Chapter 11 capstone the ride itself is a relational row; the document store keeps only its copy in `recentRides`.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `rideId` | string | Business key (e.g., `"R-1001"`) |
+| `passengerId` | string | `userId` of the passenger |
+| `driverId` | string | `userId` of the driver |
+| `fare` | number | |
+| `date` | string | `YYYY-MM-DD` |
 
 ---
 
@@ -156,6 +172,7 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | `paymentMethods_b` | 4 | ~285 | `userId` → `users_b` |
 | `menuItems_b` | 9 | ~325 | `merchantId` → `users_b` |
 | `plans` | 4 | 10 | — (shared) |
+| `rides` | 0 (the code-along inserts 5) | 0 | `passengerId`, `driverId` → users (shared) |
 
 ---
 
@@ -169,9 +186,10 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | Payment methods | **Embed** | None triggered | Retrieved every session, bounded (max 5) |
 | Menu items | **Embed** | None triggered | Retrieved with dashboard, bounded (max 100) |
 | Customisations | **Embed** (nested) | None triggered | Always retrieved with menu item, bounded (max 10) |
-| Subscription plan | **Reference** | Shared data, independent lifecycle | Thousands of users share same plan; plan updated independently |
+| Subscription plan | **Reference** (`subscriptionSnapshot.planId`) | Shared data, independent lifecycle | Thousands of users share same plan; plan updated independently |
 | Subscription snapshot | **Embed** | None triggered | Immutable historical fact, read with profile |
-| Ride/order history | **Reference** | Unbounded growth | Daily commuter generates thousands over years |
+| Ride/order history | **Reference** (`rides`) | Unbounded growth, independent lifecycle | Daily commuter generates thousands over years; each ride is also read on its own (receipts, the driver's app) |
+| Recent rides (last 3) | **Embed** (bounded copy) | None triggered (capped at 3) | Shown on every home-screen load; `$slice: -3` keeps the copy bounded, and the full history stays in `rides` |
 | Platform-wide promotions | **Reference** | Shared data | Managed centrally, applied to many merchants |
 
 ---
@@ -182,6 +200,7 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 |-------|------------|---------------|----------|
 | `savedPlaces[]` | max 10 | App UI disables add-place button at limit | Remove one before adding |
 | `paymentMethods[]` | max 5 | App limits payment methods per user | Remove one before adding |
+| `recentRides[]` | max 3 | Home screen shows the last 3 rides | `$push` with `$each` and `$slice: -3` drops the oldest |
 | `menu[]` | max 100 | Merchant portal enforces item limit | Move to `menuItems` collection, reference by merchantId |
 | `menu[].customisations[]` | max 10 per item | Portal enforces per-item limit | Unlikely to exceed |
 | `promotions[]` | max 10 | Marketing limits concurrent promos | Archive expired promos |
@@ -196,8 +215,10 @@ All roles share a common set of fields (`userId`, `displayName`, `phone`, `email
 | Plan name | `plans.name` | `users.subscriptionSnapshot.planNameAtSignUp` | Immutable (historical) |
 | Commission rate | `plans.commissionRate` | `users.subscriptionSnapshot.commissionRateAtSignUp` | Immutable (contractual) |
 | Monthly price | `plans.monthlyPrice` | `users.subscriptionSnapshot.priceAtSignUp` | Immutable (historical) |
+| Fare and date of a ride | `rides.fare`, `rides.date` | `users.recentRides[].fare`, `users.recentRides[].date` | Copied when the ride completes; never updated |
+| Driver's name on a ride | `users.displayName` (the driver's document) | `users.recentRides[].driver` | Immutable (the name at the time of the ride) |
 
-**Rule:** The snapshot records the terms at sign-up. When the plan changes (e.g., commission rate 0.20 → 0.18), the snapshot is untouched. New users signing up after the change get the new rate in their snapshot; existing users keep the old rate.
+**Rule:** The snapshot records the terms at sign-up. When the plan changes (e.g., commission rate 0.20 → 0.18), the snapshot is untouched. New users signing up after the change get the new rate in their snapshot; existing users keep the old rate. The snapshot's `planId` is not a copy but a reference: a `$lookup` on it finds the plan's current terms, so a driver can see 0.20 at sign-up beside 0.18 now.
 
 ---
 
