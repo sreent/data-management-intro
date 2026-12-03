@@ -120,6 +120,7 @@ table.t { font-size: 28px; color: var(--text); width: 100%; }
 .linklabel { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; color: var(--faint); }
 .link.wide { width: 300px; }
 .tbl .what { font-size: 24px; line-height: 1.3; color: var(--muted); }
+.op { font-size: 56px; font-weight: 600; line-height: 1; color: var(--muted); }
 .runrow { display: flex; flex-direction: row; align-items: center; gap: 40px; }
 
 /* Footer: one pinned row */

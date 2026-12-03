@@ -15,3 +15,4 @@ import part3    # noqa: F401,E402  what stays in the profile, what gets a collec
 import part4    # noqa: F401,E402  what the profile's readers rely on: the contract
 import part5    # noqa: F401,E402  changing the profile without breaking its readers
 import part6    # noqa: F401,E402  where the contract is checked
+import part7    # noqa: F401,E402  the wrong choice, one index, the 06 lab, and what comes next
