@@ -57,7 +57,10 @@ FACES = {
 def make_nb(test):
     nb = new_notebook(metadata=NB_META)
     labels = {}
-    for i, c in enumerate(content.CELLS):
+    for c in content.CELLS:
+        if c.get("test_only") and not test:
+            continue
+        i = len(nb.cells)
         if c["type"] == "markdown":
             cell = new_markdown_cell(c["source"])
         else:
@@ -74,10 +77,10 @@ def make_nb(test):
 
 
 def cmd_nb():
-    nb, labels = make_nb(test=False)
+    nb, _ = make_nb(test=False)
     nbformat.write(nb, NB_PATH)
     TEST_DIR.mkdir(parents=True, exist_ok=True)
-    tnb, _ = make_nb(test=True)
+    tnb, labels = make_nb(test=True)
     nbformat.write(tnb, TEST_DIR / "test.ipynb")
     (TEST_DIR / "labels.json").write_text(json.dumps(labels, indent=1))
     print(f"notebook: {len(nb.cells)} cells -> {NB_PATH.name}")

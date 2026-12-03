@@ -100,5 +100,12 @@
  },
  "1.5": "{\n  \"userId\": \"passenger-1001\",\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840,\n  \"savedPlaces\": [\n    {\"label\": \"Home\", \"address\": \"123 Clementi Ave 3\"},\n    {\"label\": \"Office\", \"address\": \"1 Raffles Place\"}\n  ],\n  \"paymentMethods\": [\n    {\"type\": \"card\", \"last4\": \"4242\"},\n    {\"type\": \"grabpay\", \"balance\": 45.0}\n  ]\n}\n{\n  \"userId\": \"passenger-1003\",\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450,\n  \"savedPlaces\": [],\n  \"paymentMethods\": [\n    {\"type\": \"grabpay\", \"balance\": 120.0}\n  ]\n}",
  "1.6": "Sarah Tan: 2840 points\nRani Devi: 450 points",
- "1.7": " * mysql+pymysql://rideuser:***@localhost/ridelink\n0 rows affected.\nPromotions job failed: too many values to unpack (expected 4)"
+ "1.7": " * mysql+pymysql://rideuser:***@localhost/ridelink\n0 rows affected.\nPromotions job failed: too many values to unpack (expected 4)",
+ "2.1": "Checkpoint: start of Part 2\n  plans: 4 documents\n  users: 7 documents",
+ "2.2": "{\n  \"displayName\": \"Sarah Tan\",\n  \"savedPlaces\": [\n    {\n      \"label\": \"Home\"\n    },\n    {\n      \"label\": \"Office\"\n    }\n  ],\n  \"paymentMethods\": [\n    {\n      \"type\": \"card\"\n    },\n    {\n      \"type\": \"grabpay\"\n    }\n  ]\n}",
+ "2.3": "{\n  \"displayName\": \"Rani Devi\",\n  \"savedPlaces\": [],\n  \"paymentMethods\": [\n    {\n      \"type\": \"grabpay\"\n    }\n  ]\n}",
+ "2.4": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"driverType\": \"grabcar\",\n  \"vehicle\": {\n    \"model\": \"Prius\"\n  }\n}\n---\n{\n  \"displayName\": \"Priya Nair\",\n  \"driverType\": \"grabfood\",\n  \"bike\": {\n    \"type\": \"electric_scooter\"\n  }\n}\n\n(2 documents)",
+ "2.5": "Matched: 1, Modified: 1\n{\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840\n}\n---\n{\n  \"displayName\": \"Wei Ming Lim\",\n  \"rewardPoints\": 15200\n}\n---\n{\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450\n}\n\n(3 documents)",
+ "2.6": "Matched: 1, Modified: 1\n{\n  \"savedPlaces\": [\n    {\n      \"label\": \"Home\"\n    },\n    {\n      \"label\": \"Office\"\n    },\n    {\n      \"label\": \"Gym\"\n    }\n  ],\n  \"rewardPoints\": 2890\n}",
+ "check-3": "Checkpoint: start of Part 3\n  plans: 4 documents\n  users: 7 documents\ncheckpoint(3) rebuilds the end of Part 2: True"
 }

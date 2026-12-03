@@ -1,6 +1,7 @@
 """Opening: the notebook's title, setup and helper cells, and the opening slides."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, run, ASK,
                  CHECKPOINT, slide, esc)
+from seed import helpers_data
 
 COLAB_URL = ("https://colab.research.google.com/github/sreent/data-management-intro/"
              "blob/main/Document%20Modelling/06-code-along-document-modelling.ipynb")
@@ -80,12 +81,18 @@ print("MongoDB ready! (local test server)")
     md("**Cell 4 — Helpers** (run it once; you don't need to read it):"),
     code(r'''
 #@title Cell 4 — Helpers (run once; no need to read)
+import copy
 import json
 from decimal import Decimal
+from pymongo import MongoClient
 from sqlalchemy import create_engine
 
 # Python's own connection to the MySQL database that %%sql uses (Part 1)
 engine = create_engine("mysql+pymysql://rideuser:ridepass@localhost/ridelink")
+
+# Python's own connection to the MongoDB database that %%mongodb uses (Parts 2-7)
+client = MongoClient("mongodb://localhost:27017")
+db = client["ridelink"]
 
 def _json_value(value):
     # MySQL DECIMAL values arrive in Python as Decimal; print them as JSON numbers
@@ -101,6 +108,25 @@ def show(doc):
         else:
             fields.append(f'  "{key}": {json.dumps(value, default=_json_value)}')
     print("{\n" + ",\n".join(fields) + "\n}")
+
+def checkpoint(part):
+    """Rebuild the ridelink database as it stands at the start of Part `part`."""
+    client.drop_database("ridelink")
+    db.plans.insert_many(copy.deepcopy(PLANS))
+    db.users.insert_many(copy.deepcopy(USERS))
+    if part > 2:  # what Part 2 changed
+        db.users.update_one({"userId": "passenger-1003"},
+                            {"$set": {"accessibility": {"wheelchair": True}}})
+        db.users.update_one({"userId": "passenger-1001"},
+                            {"$push": {"savedPlaces": {"label": "Gym", "address": "10 Bayfront Ave"}},
+                             "$inc": {"rewardPoints": 50}})
+    print(f"Checkpoint: start of Part {part}")
+    for name in sorted(db.list_collection_names()):
+        print(f"  {name}: {db[name].count_documents({})} documents")
+
+# RideLink's data: resources/ridelink/seed-data.js in the course repository,
+# with the planId of each user's plan added to their subscriptionSnapshot
+''' + helpers_data() + '''
 
 print("Helpers ready.")
 ''', label="setup-4", form=True),

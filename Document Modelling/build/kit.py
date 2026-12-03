@@ -1,5 +1,6 @@
 """Helpers shared by the notebook cells and the slides, and the registry they fill."""
 import html
+import json
 import re
 
 # ---------------------------------------------------------------- registry
@@ -28,6 +29,13 @@ def code(src, label=None, test=None, form=False):
     the source in the local test copy only (used for the Colab install cells)."""
     return {"type": "code", "source": src.strip("\n"), "label": label,
             "test": test.strip("\n") if test else None, "form": form}
+
+
+def check(src, label):
+    """A cell that only the local test copy runs, to check the notebook
+    itself (for example, that a checkpoint rebuilds what the steps built)."""
+    return {"type": "code", "source": src.strip("\n"), "label": label,
+            "test": None, "form": False, "test_only": True}
 
 
 def step(label, title, body=None, ask=None):
@@ -64,6 +72,8 @@ PATTERNS = {
     "sql": re.compile(r"(?P<com>--.*$)|(?P<str>'[^']*')|(?P<kw>^%%?\w+|\b(?:%s)\b)" % SQL_KW),
     "py": re.compile(r"(?P<com>#.*$)|(?P<str>\"[^\"]*\"|'[^']*')|(?P<kw>^%%?\w+|\b(?:%s)\b)" % PY_KW),
     "json": re.compile(r'(?P<kw>"[^"]*"(?=\s*:))|(?P<str>"[^"]*")'),
+    # a %%mongodb cell: the magic, keys and true/false/null as keywords, other strings as strings
+    "mongo": re.compile(r'(?P<kw>^%%?\w+|"[^"]*"(?=\s*:)|\b(?:true|false|null)\b)|(?P<str>"[^"]*")'),
 }
 
 
@@ -116,6 +126,45 @@ def panel_out(text, cls="", label="Output"):
     classes = ("out " + cls).strip()
     return (f'<div class="{classes}"><p class="label">{esc(label)}</p>'
             f'<p class="mono">{body}</p></div>')
+
+
+def fmt_json(value, width=60, indent=0, lead=0):
+    """JSON with each object or array on one line when it fits in `width`
+    characters (`lead` = characters already on the line), else one entry per line."""
+    one = json.dumps(value, ensure_ascii=False)
+    if not isinstance(value, (dict, list)) or not value or lead + len(one) <= width:
+        return one
+    pad = " " * (indent + 2)
+    if isinstance(value, dict):
+        parts = []
+        for k, v in value.items():
+            key = json.dumps(k, ensure_ascii=False) + ": "
+            parts.append(pad + key + fmt_json(v, width, indent + 2, len(pad) + len(key)))
+        return "{\n" + ",\n".join(parts) + "\n" + " " * indent + "}"
+    parts = [pad + fmt_json(v, width, indent + 2, len(pad)) for v in value]
+    return "[\n" + ",\n".join(parts) + "\n" + " " * indent + "]"
+
+
+def compact(text, width=60):
+    """A %%mongodb cell's printed output with each document re-printed by
+    fmt_json. The words and values are the run's own; only line breaks change."""
+    decoder, pos, out = json.JSONDecoder(), 0, []
+    while pos < len(text):
+        if text[pos] == "{" and (pos == 0 or text[pos - 1] == "\n"):
+            doc, end = decoder.raw_decode(text, pos)
+            out.append(fmt_json(doc, width))
+            pos = end + 1 if text[end:end + 1] == "\n" else end
+            continue
+        nl = text.find("\n", pos)
+        nl = len(text) if nl == -1 else nl
+        out.append(text[pos:nl])
+        pos = nl + 1
+    return "\n".join(out)
+
+
+def panel_docs(text, width=60, cls="", label="Output"):
+    """A %%mongodb output panel, with its documents printed compactly."""
+    return panel_out(compact(text, width), cls=cls, label=label)
 
 
 def affected(text):

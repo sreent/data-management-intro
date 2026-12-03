@@ -10,3 +10,4 @@ from kit import CELLS, SLIDES, SECTIONS  # noqa: F401  (the registry build.py re
 
 import opening  # noqa: F401,E402  title, setup cells, opening slides
 import part1    # noqa: F401,E402  RideLink in MySQL tables
+import part2    # noqa: F401,E402  the profile as one MongoDB document
