@@ -1,0 +1,143 @@
+section {
+  --page: #f3f6f9;
+  --surface: #ffffff;
+  --sunken: #ecf1f5;
+  --text: #0f2236;
+  --muted: #4a5d72;
+  --faint: #5f7387;
+  --line: #dbe3ea;
+  --line-strong: #c3cfda;
+  --accent: #1d5fb0;
+  --accent-strong: #154a8c;
+  --accent-soft: #e4eefb;
+  --accent-text: #ffffff;
+  --good: #1c7547;
+  --good-bg: #e0f2e7;
+  --warn: #8f5a00;
+  --warn-bg: #fdf0d5;
+  --bad: #b83a2e;
+  --bad-bg: #fde7e3;
+  --outside: #4a2690;
+  --outside-bg: #efe9fb;
+  --own: #0b716d;
+  --own-bg: #ddf3f1;
+  --ocean-900: #0b2a4f;
+  --ocean-400: #7cb2f2;
+  --deep-900: #0a1724;
+  --deep-50: #e4edf6;
+  --deep-200: #a9bdd2;
+  --deep-300: #8aa0b6;
+  --amber-300: #f0c36a;
+  --lagoon-300: #5fd3c9;
+  background: var(--page);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: 28px;
+  line-height: 1.4;
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  counter-increment: page;
+}
+
+h1 { font-size: 88px; font-weight: 600; line-height: 1.08; color: var(--text); }
+h2 { font-size: 56px; font-weight: 600; line-height: 1.12; color: var(--text); }
+h3 { font-size: 36px; font-weight: 600; line-height: 1.2; color: var(--text); }
+p { font-size: 28px; line-height: 1.4; }
+
+/* Heading block: eyebrow and step tags on one line, then the title */
+.head { display: flex; flex-direction: column; gap: 12px; }
+.topline { display: flex; flex-direction: row; justify-content: space-between; align-items: center; min-height: 48px; }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+.tags { display: flex; flex-direction: row; gap: 16px; align-items: center; }
+
+/* Step pills. Run = what students do (accent); Before you run = waiting on them (warn);
+   Checkpoint = the notebook's own helper (own) */
+.pill { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 8px 22px; border-radius: 24px; }
+.pill p { font-size: 24px; font-weight: 600; line-height: 1.3; }
+.pill x-icon { width: 26px; height: 26px; }
+.run { background: var(--accent); }
+.run p { color: var(--accent-text); }
+.run x-icon { color: var(--accent-text); }
+.ask { background: var(--warn-bg); }
+.ask p { color: var(--warn); }
+.ask x-icon { color: var(--warn); }
+.try { background: var(--accent-soft); }
+.try p { color: var(--accent); }
+.try x-icon { color: var(--accent); }
+.checkpoint { background: var(--own-bg); }
+.checkpoint p { color: var(--own); }
+.checkpoint x-icon { color: var(--own); }
+
+.lede { font-size: 28px; color: var(--muted); }
+.cols { display: flex; flex-direction: row; gap: 40px; align-items: flex-start; }
+.grow { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+
+/* Code (dark well) and output (white card) panels */
+.code { background: var(--deep-900); border-radius: 10px; padding: 28px 36px; }
+.mono { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.4; white-space: nowrap; }
+.code .mono { color: var(--deep-50); }
+.kw { color: var(--ocean-400); }
+.str { color: var(--amber-300); }
+.com { color: var(--deep-300); }
+.out { background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 22px 32px; display: flex; flex-direction: column; gap: 6px; }
+.out .mono { color: var(--text); }
+.label { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--faint); }
+.w-out { width: 420px; }
+.w-small { width: 300px; }
+.w-sarah { width: 820px; }
+.w-wide { width: 640px; }
+
+/* Notes under a step: neutral, failure (bad), passing (good), waiting (warn) */
+.note { font-size: 28px; background: var(--sunken); border-left: 6px solid var(--accent); border-radius: 10px; padding: 18px 28px; }
+.note.bad { background: var(--bad-bg); border-left: 6px solid var(--bad); }
+.note.good { background: var(--good-bg); border-left: 6px solid var(--good); }
+.note.warn { background: var(--warn-bg); border-left: 6px solid var(--warn); }
+
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 30px 34px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.card .body { font-size: 28px; color: var(--muted); }
+.quote { width: 700px; }
+.quote-text { font-size: 36px; line-height: 1.3; color: var(--text); }
+ul.list { font-size: 28px; color: var(--text); }
+ul.list li { margin-bottom: 12px; }
+
+table.t { font-size: 28px; color: var(--text); width: 100%; }
+.thead { background: var(--sunken); }
+.band { background: var(--sunken); }
+
+/* Table diagram */
+.schema { display: flex; flex-direction: row; align-items: center; gap: 24px; }
+.tbl { flex: 1; background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 24px 30px; display: flex; flex-direction: column; gap: 10px; }
+.tbl.main { border: 2px solid var(--accent); }
+.tname { font-size: 28px; font-weight: 600; color: var(--text); }
+.tbl .mono { color: var(--muted); }
+.link { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 120px; }
+.arrow { width: 96px; height: 48px; background: var(--muted); }
+.linklabel { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; color: var(--faint); }
+.runrow { display: flex; flex-direction: row; align-items: center; gap: 40px; }
+
+/* Footer: one pinned row */
+.footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; flex-direction: row; justify-content: space-between; }
+.ftext { font-size: 24px; color: var(--faint); }
+.pn::after { content: counter(page); }
+
+/* Dark slides: cover, statements, part dividers */
+.dark { background: var(--ocean-900); color: var(--deep-50); justify-content: center; padding: 128px; }
+.dark h1 { color: var(--deep-50); }
+.dark h2 { color: var(--deep-50); }
+.dark .eyebrow { color: var(--ocean-400); }
+.dark .lede { color: var(--deep-200); font-size: 36px; }
+.statement { max-width: 1500px; }
+.cover-grid { display: flex; flex-direction: row; gap: 64px; align-items: center; }
+.cover-text { flex: 1; display: flex; flex-direction: column; gap: 28px; }
+.sub { font-size: 36px; line-height: 1.3; color: var(--deep-200); }
+.byline { font-size: 28px; color: var(--deep-300); }
+.cover-code { width: 880px; }
+
+/* Click-to-reveal steps */
+.fragment { opacity: 0; transform: translateY(8px); transition: opacity 240ms ease-out, transform 240ms ease-out; }
+.fragment.visible { opacity: 1; transform: translateY(0px); }

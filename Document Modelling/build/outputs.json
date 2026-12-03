@@ -1,0 +1,14 @@
+{
+ "setup-1": "MongoDB ready! (local test server)",
+ "setup-2": "✓ mongodb spell loaded — %mongodb, %%mongodb",
+ "setup-3": "✓ Connected to mongodb://localhost:27017/ridelink\n  Database: ridelink",
+ "setup-4": "Dropped database: ridelink",
+ "setup-5": "Helpers ready.",
+ "1.1": "Users: 2 rows\nSavedPlaces: 2 rows\nPaymentMethods: 3 rows",
+ "1.2": "('Sarah Tan', 'Home', 'card')\n('Sarah Tan', 'Home', 'grabpay')\n('Sarah Tan', 'Office', 'card')\n('Sarah Tan', 'Office', 'grabpay')\n4 rows",
+ "1.3": "[]\n0 rows",
+ "1.4": "passenger-1001: 4 row(s)\n    ('Sarah Tan', 'Home', 'card')\n    ('Sarah Tan', 'Home', 'grabpay')\n    ('Sarah Tan', 'Office', 'card')\n    ('Sarah Tan', 'Office', 'grabpay')\npassenger-1003: 1 row(s)\n    ('Rani Devi', None, 'grabpay')",
+ "1.5": "{\n  \"userId\": \"passenger-1001\",\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840,\n  \"savedPlaces\": [\n    {\"label\": \"Home\", \"address\": \"123 Clementi Ave 3\"},\n    {\"label\": \"Office\", \"address\": \"1 Raffles Place\"}\n  ],\n  \"paymentMethods\": [\n    {\"type\": \"card\", \"last4\": \"4242\"},\n    {\"type\": \"grabpay\", \"balance\": 45.0}\n  ]\n}\n{\n  \"userId\": \"passenger-1003\",\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450,\n  \"savedPlaces\": [],\n  \"paymentMethods\": [\n    {\"type\": \"grabpay\", \"balance\": 120.0}\n  ]\n}",
+ "1.6": "Sarah Tan: 2840 points\nRani Devi: 450 points",
+ "1.7": "Promotions job failed: too many values to unpack (expected 4)"
+}

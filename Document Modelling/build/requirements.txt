@@ -1,0 +1,10 @@
+nbformat
+nbclient
+ipykernel
+pymongo
+jsonschema
+ipython-sql==0.5.0
+pymysql==1.1.0
+sqlalchemy==2.0.20
+prettytable==2.0.0
+cellspell[mongodb] @ git+https://github.com/sreent/jupyter-query-magics.git

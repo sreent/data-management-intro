@@ -1,0 +1,137 @@
+"""Helpers shared by the notebook cells and the slides."""
+import html
+import re
+
+# ---------------------------------------------------------------- notebook
+
+
+def md(text):
+    return {"type": "markdown", "source": text.strip("\n")}
+
+
+def code(src, label=None, test=None, form=False):
+    """A code cell. `label` ties it to a slide (e.g. "1.2"); `test` replaces
+    the source in the local test copy only (used for the Colab install cells)."""
+    return {"type": "code", "source": src.strip("\n"), "label": label,
+            "test": test.strip("\n") if test else None, "form": form}
+
+
+def step(label, title, body=None, ask=None):
+    """Markdown heading for a numbered step. `ask` is the question students
+    answer before running the cell."""
+    parts = [f"### ▶ {label} {title}"]
+    if body:
+        parts.append(body.strip())
+    if ask:
+        parts.append(f"**Before you run:** {ask.strip()}")
+    return md("\n\n".join(parts))
+
+
+def expect(text):
+    return md(f"> **Expected:** {text.strip()}")
+
+
+def answer(text):
+    return md("<details><summary><strong>Answer</strong></summary>\n\n"
+              + text.strip() + "\n\n</details>")
+
+
+# ------------------------------------------------------------------ slides
+
+SQL_KW = ("SELECT|FROM|LEFT|JOIN|ON|WHERE|ORDER|BY|AND|ALTER|TABLE|ADD|COLUMN|"
+          "DEFAULT|INTEGER|TEXT|REAL|CREATE|INSERT|INTO|VALUES|PRIMARY|KEY|"
+          "REFERENCES|NOT|NULL|COUNT")
+PY_KW = ("def|for|in|if|is|not|None|return|import|from|try|except|as|and|or|"
+         "True|False|while|with|elif|else")
+
+PATTERNS = {
+    "sql": re.compile(r"(?P<str>'[^']*')|(?P<kw>\b(?:%s)\b)" % SQL_KW),
+    "py": re.compile(r"(?P<com>#.*$)|(?P<str>\"[^\"]*\"|'[^']*')|(?P<kw>\b(?:%s)\b)" % PY_KW),
+    "json": re.compile(r'(?P<kw>"[^"]*"(?=\s*:))|(?P<str>"[^"]*")'),
+}
+
+
+def esc(text):
+    return html.escape(text, quote=False)
+
+
+def _spaces(escaped, line_start=False):
+    """Keep indentation and aligned columns: runs of spaces, and a space that
+    starts the line, become &#160;."""
+    escaped = re.sub(r" {2,}", lambda m: "&#160;" * len(m.group()), escaped)
+    return re.sub(r"^ ", "&#160;", escaped) if line_start else escaped
+
+
+def _plain(line):
+    return _spaces(esc(line), line_start=True) if line else "&#160;"
+
+
+def _highlight(line, lang):
+    pat = PATTERNS.get(lang)
+    if not line:
+        return "&#160;"
+    if pat is None:
+        return _plain(line)
+    out, pos = [], 0
+    for m in pat.finditer(line):
+        out.append(_spaces(esc(line[pos:m.start()]), line_start=(pos == 0)))
+        out.append(f'<span class="{m.lastgroup}">{_spaces(esc(m.group()), line_start=(m.start() == 0))}</span>')
+        pos = m.end()
+    out.append(_spaces(esc(line[pos:]), line_start=(pos == 0)))
+    return "".join(out)
+
+
+def lines(src, first, last=None):
+    """Lines `first`..`last` (1-based, inclusive) of a cell's source."""
+    all_lines = src.split("\n")
+    return all_lines[first - 1:(last or len(all_lines))]
+
+
+def panel_code(src_lines, lang="py", cls=""):
+    if isinstance(src_lines, str):
+        src_lines = src_lines.split("\n")
+    body = "<br>".join(_highlight(l, lang) for l in src_lines)
+    classes = ("code " + cls).strip()
+    return f'<div class="{classes}"><p class="mono">{body}</p></div>'
+
+
+def panel_out(text, cls="", label="Output"):
+    body = "<br>".join(_plain(l) for l in text.split("\n"))
+    classes = ("out " + cls).strip()
+    return (f'<div class="{classes}"><p class="label">{esc(label)}</p>'
+            f'<p class="mono">{body}</p></div>')
+
+
+def pill(kind, text, icon):
+    return f'<div class="pill {kind}"><x-icon name="{icon}"></x-icon><p>{esc(text)}</p></div>'
+
+
+def run(label):
+    return pill("run", label, "Play")
+
+
+ASK = pill("ask", "Before you run", "Clock")
+TRY = pill("try", "Try it", "Code")
+CHECKPOINT = pill("checkpoint", "Checkpoint", "Database")
+
+FOOTER = ('<div class="footer"><p class="ftext">Topic 6 · Document Modelling</p>'
+          '<p class="ftext pn"></p></div>')
+
+
+def slide(sid, *, body, notes, title=None, eyebrow=None, tags=(), cls="",
+          transition="fade", footer=True):
+    head = ""
+    if eyebrow or tags or title:
+        top = (f'<div class="topline"><p class="eyebrow">{eyebrow or ""}</p>'
+               f'<div class="tags">{"".join(tags)}</div></div>')
+        head = f'<div class="head">{top}' + (f"<h2>{title}</h2>" if title else "") + "</div>"
+    cls_attr = f' class="{cls}"' if cls else ""
+    parts = [f'<section id="{sid}"{cls_attr} data-transition="{transition}">']
+    if head:
+        parts.append(head)
+    parts.append(body.strip())
+    if footer:
+        parts.append(FOOTER)
+    parts.append(f"<aside>{esc(notes.strip())}</aside>")
+    parts.append("</section>")
+    return "\n".join(parts) + "\n"
