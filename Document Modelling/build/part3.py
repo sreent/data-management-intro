@@ -179,9 +179,10 @@ If all three answers are no, the data stays in the profile document: saved place
 After the break, Part 4 asks what the other teams rely on in this document, and how they would know if it changed.
 '''),
     check(r'''
-_built = {name: list(db[name].find({}, {"_id": 0})) for name in sorted(db.list_collection_names())}
+_names = ["plans", "rides", "users"]
+_built = {name: list(db[name].find({}, {"_id": 0})) for name in _names}
 checkpoint(4)
-_rebuilt = {name: list(db[name].find({}, {"_id": 0})) for name in sorted(db.list_collection_names())}
+_rebuilt = {name: list(db[name].find({}, {"_id": 0})) for name in _names}
 print("checkpoint(4) rebuilds the end of Part 3:", repr(_built) == repr(_rebuilt))
 ''', label="check-4"),
     md(r'''

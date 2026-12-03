@@ -347,7 +347,7 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 
 | Collection (Design A) | Documents |
 |----------------------|-----------|
-| `users` | 7 (3 passengers + 2 drivers + 2 merchants) |
+| `users` | 7 (3 passengers + 2 drivers + 2 merchants; Part 4 of the Topic 6 code-along adds an eighth, Daniel; see Walkthrough 6) |
 | `plans` | 4 |
 | `rides` | 0 (Part 3 of the Topic 6 code-along inserts 5; see Walkthrough 5) |
 
@@ -379,6 +379,7 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 | **Snapshot discipline** | Update fan-out | Plan "GrabCar Premium" commission changes 0.20 → 0.18. Ahmad's `commissionRateAtSignUp` stays 0.20 (historical fact). Only `plans` collection updated (1 doc). Without snapshots: both Ahmad and Wei Ming would need updates (fan-out). A `$lookup` on the snapshot's `planId` shows both rates: 0.20 at sign-up, 0.18 now. |
 | **Embed-or-reference** | Design decisions | Plans: referenced (shared, independent lifecycle). Saved places: embedded (bounded ≤10, read together). Ride history: referenced (unbounded growth), with a copy of the last 3 rides embedded in `recentRides`. |
 | **Bounded copy** | `$push` with `$each` and `$slice` | Sarah's rides go into `rides`; her `recentRides` keeps a copy of the last 3, so the home screen still needs one read. Each new ride costs two writes. See Walkthrough 5. |
+| **A silent rename** | Schema-on-read, contracts | Daniel signs up with `preferences.serviceAreas` where Ahmad has `preferences.preferredZones`. The rides team's query for a standard car in the central zone still returns only Ahmad, with no error. See Walkthrough 6. |
 | **Profile load comparison** | Design A vs B | Design A: 1 `findOne`. Design B: 1 `$match` + 4 `$lookup` stages. Design A returns nested JSON directly; Design B assembles it from fragments. |
 | **Empty array** | Edge cases | Rani has `savedPlaces: []`. `$elemMatch` on an empty array → no match. `savedPlaces.label` exists query → no match. But the document is valid (schema-on-read accepts it). |
 | **Regex** | Pattern matching | `{"phone": /^\+65/}` → all 7 users (anchored, index-friendly). `{"businessName": /chicken rice/i}` → Ah Huat only (unanchored, requires scan). |
@@ -495,6 +496,32 @@ The seed has no rides. Part 3 of the Topic 6 code-along inserts five rides for S
 **Step 2 — R-1005 completes:** two writes. The ride goes into `rides` (now 5 documents), and its summary is pushed with `"$slice": -3`. `recentRides`: **R-1003, R-1004, R-1005**.
 
 Each summary is `{rideId, fare, date, driver}`, the shape the Chapter 11 capstone uses. `driver` is a snapshot of the driver's `displayName`.
+
+### Walkthrough 6 — A renamed field: Daniel's sign-up
+
+The seed has two drivers. Part 4 of the Topic 6 code-along adds a third, Daniel, through the profile team's new sign-up screen. That screen already saves the zones under their new name, `serviceAreas`; the rest of the profile still uses `preferredZones`.
+
+```json
+{
+  "userId": "driver-5584",
+  "displayName": "Daniel Koh",
+  "role": "driver",
+  "driverType": "grabcar",
+  "vehicle": {"make": "Honda", "model": "Jazz", "year": 2021,
+              "plateNumber": "SKA4321B", "vehicleType": "standard"},
+  "preferences": {"maxDistance": 15, "serviceAreas": ["central", "north"], "autoAccept": true}
+}
+```
+
+**The rides team's query:** `{"vehicle.vehicleType": "standard", "preferences.preferredZones": "central"}`
+
+| userId | displayName | `vehicle.vehicleType` | Zones, and the field they are in | Match? |
+|--------|-------------|-----------------------|----------------------------------|--------|
+| driver-5582 | Ahmad Ibrahim | standard | central, east in `preferredZones` | yes |
+| driver-5583 | Priya Nair | (no `vehicle`: GrabFood) | central in `preferredZones` | no |
+| driver-5584 | Daniel Koh | standard | central, north in `serviceAreas` | no |
+
+**Result:** only Ahmad, before and after Daniel's sign-up. MongoDB saves Daniel's document without a warning, and the query runs without an error: a condition on a field that a document does not have does not match that document.
 
 ---
 

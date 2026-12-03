@@ -85,6 +85,7 @@ print("MongoDB ready! (local test server)")
 import copy
 import json
 from decimal import Decimal
+from bson import json_util
 from pymongo import MongoClient
 from sqlalchemy import create_engine
 
@@ -129,18 +130,32 @@ def checkpoint(part):
         db.users.update_one({"userId": "passenger-1001"},
                             {"$push": {"recentRides": {"$each": summaries, "$slice": -3}}})
         db.plans.update_one({"planId": "plan-premium"}, {"$set": {"commissionRate": 0.18}})
+    if part > 4:  # what Part 4 changed
+        db.users.insert_one(copy.deepcopy(DANIEL))
     print(f"Checkpoint: start of Part {part}")
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
-    if part > 2:  # Design B, which Part 3 compares with
+    if part == 3:  # Design B, which Part 3 compares with
         print("Design B: the same 7 users, split into 7 collections")
         for name, docs in DESIGN_B.items():
             db[name].insert_many(copy.deepcopy(docs))
             print(f"  {name}: {len(docs)} documents")
+    if part == 4:  # last week's films, which Part 4 starts from
+        print("Films, as the old and the new films app save them")
+        for name, docs in (("films", FILMS), ("films_v2", FILMS_V2)):
+            db[name].insert_many(copy.deepcopy(docs))
+            print(f"  {name}: {len(docs)} documents")
 
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
-# RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B.
+# RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B;
+# DANIEL is the driver who signs up in Part 4. FILMS are the four films from last
+# week's lab (MongoDB Hand-On Lab.ipynb).
 ''' + helpers_data() + '''
+
+# FILMS_V2: the same films as a new version of the films app saves them (Part 4):
+# "genre" is now "genres", and "year" is text.
+FILMS_V2 = [{("genres" if key == "genre" else key): (str(value) if key == "year" else value)
+             for key, value in film.items()} for film in FILMS]
 
 print("Helpers ready.")
 ''', label="setup-4", form=True),

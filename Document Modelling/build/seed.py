@@ -12,6 +12,7 @@ from pathlib import Path
 
 
 SEED_JS = Path(__file__).resolve().parents[2] / "resources" / "ridelink" / "seed-data.js"
+FILMS_LAB = Path(__file__).resolve().parents[1] / "MongoDB Hand-On Lab.ipynb"
 
 
 def _array_after(js, marker):
@@ -66,6 +67,32 @@ RIDES = [
 ]
 NAMES = {u["userId"]: u["displayName"] for u in USERS}
 
+# Part 4: Daniel signs up through the profile team's new sign-up screen, which saves
+# "serviceAreas" where the other drivers have "preferredZones" (seed-data.md, Walkthrough 6).
+DANIEL = {"userId": "driver-5584", "displayName": "Daniel Koh", "role": "driver", "driverType": "grabcar",
+          "vehicle": {"make": "Honda", "model": "Jazz", "year": 2021,
+                      "plateNumber": "SKA4321B", "vehicleType": "standard"},
+          "preferences": {"maxDistance": 15, "serviceAreas": ["central", "north"], "autoAccept": True}}
+
+
+def _films_from_lab():
+    """The four films that last week's lab inserts, read from its insertOne cells.
+    Dates stay as extended JSON ({"$date": ...}), which the Helpers cell reads with json_util."""
+    films = []
+    for cell in json.loads(FILMS_LAB.read_text())["cells"]:
+        src = "".join(cell["source"])
+        if cell["cell_type"] == "code" and "db.films.insertOne(" in src:
+            obj = _array_after(src, "db.films.insertOne(")
+            obj = re.sub(r'ISODate\("(\d{4}-\d{2}-\d{2})"\)', r'{"$date": "\1T00:00:00Z"}', obj)
+            obj = re.sub(r",(\s*[\]}])", r"\1", obj)  # the lab's trailing commas
+            films.append(json.loads(obj))
+    assert [f["title"] for f in films] == ["Star Trek Into Darkness", "Iron Man 3",
+                                            "This Means War", "The Amazing Spider - Man 2"]
+    return films
+
+
+FILMS = _films_from_lab()
+
 
 def ride_summary(ride):
     """A ride's copy in the passenger's recentRides: what the home screen shows."""
@@ -90,13 +117,15 @@ def _data_json(value, width=140, indent=0, lead=0):
 
 
 def helpers_data():
-    """The Helpers cell's lines that define PLANS, USERS, RIDES and DESIGN_B."""
+    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL and FILMS."""
     out = []
-    for name, docs in (("PLANS", PLANS), ("USERS", USERS), ("RIDES", RIDES), ("DESIGN_B", DESIGN_B)):
+    for name, docs, loader in (("PLANS", PLANS, "json"), ("USERS", USERS, "json"), ("RIDES", RIDES, "json"),
+                               ("DESIGN_B", DESIGN_B, "json"), ("DANIEL", DANIEL, "json"),
+                               ("FILMS", FILMS, "json_util")):
         text = _data_json(docs)
         assert json.loads(text) == docs
         assert "'''" not in text
-        out.append(f"{name} = json.loads(r'''\n{text}\n''')")
+        out.append(f"{name} = {loader}.loads(r'''\n{text}\n''')")
     return "\n\n".join(out)
 
 
