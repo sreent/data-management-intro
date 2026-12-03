@@ -131,5 +131,13 @@
  "5.5": "{\n  \"preferences\": {\n    \"maxDistance\": 15,\n    \"serviceAreas\": [\n      \"central\",\n      \"north\"\n    ],\n    \"autoAccept\": true,\n    \"preferredZones\": [\n      \"central\",\n      \"north\"\n    ]\n  },\n  \"schemaVersion\": 2\n}",
  "5.6": "{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
  "5.7": "Matched: 3, Modified: 3\n(no results)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
- "check-6": "Checkpoint: start of Part 6\n  plans: 4 documents\n  rides: 5 documents\n  users: 9 documents\ncheckpoint(6) rebuilds the end of Part 5: True"
+ "check-6": "Checkpoint: start of Part 6\n  plans: 4 documents\n  rides: 5 documents\n  users: 9 documents\ncheckpoint(6) rebuilds the end of Part 5: True",
+ "6.1": "Checkpoint: start of Part 6\n  plans: 4 documents\n  rides: 5 documents\n  users: 9 documents",
+ "6.2": "Inserted 1 document(s)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
+ "6.3": "Grace Lim breaks the contract\nSiti Rahman breaks the contract",
+ "6.4": "Profiles saved: 1\nLog: Document would fail validation (driver-5585)",
+ "6.5": "Matched: 1, Modified: 1\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n---\n{\n  \"displayName\": \"Siti Rahman\"\n}\n\n(3 documents)",
+ "6.6": "Profiles that break the contract: 0\nRejected: Document failed validation",
+ "6.7": "400 Bad Request: 'serviceAreas' is a required property",
+ "check-7": "Checkpoint: start of Part 7\n  plans: 4 documents\n  rides: 5 documents\n  users: 10 documents\ncheckpoint(7) rebuilds the end of Part 6: True"
 }

@@ -79,6 +79,13 @@ DANIEL = {"userId": "driver-5584", "displayName": "Daniel Koh", "role": "driver"
 ADMIN = {"userId": "admin-0001", "displayName": "Grace Lim", "role": "corporate_admin",
          "company": "Example Logistics Pte Ltd"}
 
+# Part 6: Siti signs up with an old version of the driver app, from before the rename, which
+# still saves "preferredZones" (seed-data.md, Walkthrough 8).
+SITI = {"userId": "driver-5585", "displayName": "Siti Rahman", "role": "driver", "driverType": "grabcar",
+        "vehicle": {"make": "Toyota", "model": "Vios", "year": 2019,
+                    "plateNumber": "SLA5678C", "vehicleType": "standard"},
+        "preferences": {"maxDistance": 10, "preferredZones": ["central", "west"], "autoAccept": False}}
+
 
 def _films_from_lab():
     """The four films that last week's lab inserts, read from its insertOne cells.
@@ -122,11 +129,12 @@ def _data_json(value, width=140, indent=0, lead=0):
 
 
 def helpers_data():
-    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL, ADMIN and FILMS."""
+    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL, ADMIN, SITI and FILMS."""
     out = []
     for name, docs, loader in (("PLANS", PLANS, "json"), ("USERS", USERS, "json"), ("RIDES", RIDES, "json"),
                                ("DESIGN_B", DESIGN_B, "json"), ("DANIEL", DANIEL, "json"),
-                               ("ADMIN", ADMIN, "json"), ("FILMS", FILMS, "json_util")):
+                               ("ADMIN", ADMIN, "json"), ("SITI", SITI, "json"),
+                               ("FILMS", FILMS, "json_util")):
         text = _data_json(docs)
         assert json.loads(text) == docs
         assert "'''" not in text

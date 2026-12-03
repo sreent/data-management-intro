@@ -111,6 +111,12 @@ def show(doc):
             fields.append(f'  "{key}": {json.dumps(value, default=_json_value)}')
     print("{\n" + ",\n".join(fields) + "\n}")
 
+def last_warning():
+    """The last validation warning in MongoDB's own log (Part 6): its message, and the profile it names."""
+    log = client.admin.command("getLog", "global")["log"]
+    entry = json.loads([line for line in log if "would fail validation" in line][-1])
+    return f'{entry["msg"]} ({entry["attr"]["document"]["userId"]})'
+
 def checkpoint(part):
     """Rebuild the ridelink database as it stands at the start of Part `part`."""
     client.drop_database("ridelink")
@@ -142,6 +148,12 @@ def checkpoint(part):
                              [{"$set": {"preferences.preferredZones": "$preferences.serviceAreas",
                                         "schemaVersion": 2}}])
         db.users.update_many({"schemaVersion": 2}, {"$unset": {"preferences.preferredZones": ""}})
+    if part > 6:  # what Part 6 changed: Siti signs up with an old app; her profile is fixed
+        db.users.insert_one(copy.deepcopy(SITI))
+        db.users.update_one({"userId": "driver-5585"}, {"$set": {"preferences.maxDistance": 15}})
+        db.users.update_one({"userId": "driver-5585"},
+                            {"$rename": {"preferences.preferredZones": "preferences.serviceAreas"},
+                             "$set": {"schemaVersion": 2}})
     print(f"Checkpoint: start of Part {part}")
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
@@ -159,7 +171,8 @@ def checkpoint(part):
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
 # RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B;
 # DANIEL is the driver who signs up in Part 4; ADMIN is the corporate admin who
-# joins in Part 5. FILMS are the four films from last week's lab (MongoDB Hand-On Lab.ipynb).
+# joins in Part 5; SITI is the driver who signs up with an old version of the app in
+# Part 6. FILMS are the four films from last week's lab (MongoDB Hand-On Lab.ipynb).
 ''' + helpers_data() + '''
 
 # FILMS_V2: the same films as a new version of the films app saves them (Part 4):

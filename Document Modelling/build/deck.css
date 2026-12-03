@@ -23,8 +23,6 @@ section {
   --bad-bg: #fde7e3;
   --own: #0b716d;
   --own-bg: #ddf3f1;
-  --changes: #b83a2e;
-  --changes-bg: #fde7e3;
   --code-kw: #1d5fb0;
   --code-str: #8f5a00;
   --code-com: #4a5d72;
@@ -120,6 +118,8 @@ table.t { font-size: 28px; color: var(--text); width: 100%; }
 .link { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 120px; }
 .arrow { width: 96px; height: 48px; background: var(--muted); }
 .linklabel { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; color: var(--faint); }
+.link.wide { width: 300px; }
+.tbl .what { font-size: 24px; line-height: 1.3; color: var(--muted); }
 .runrow { display: flex; flex-direction: row; align-items: center; gap: 40px; }
 
 /* Footer: one pinned row */
