@@ -123,7 +123,7 @@ def close_title(C, O):
 <p class="lede">Settlement, whose records must change together. Then the 06 lab, and the boundaries ahead.</p>
 ''' + recap("Part 5 showed", "Check the data first, then switch the check on. The API says why, the database catches "
                              "every writer, and only the readers’ tests catch the owner’s own changes.")
-    return slide("close-title", body=body, cls="opener", footer=False, notes="""
+    return slide("close-title", body=body, cls="opener", notes="""
 Parts 4 and 5 in one line: write the contract down, change it in steps, and check it where each mistake can be caught. Parts 1 to 5 argued for keeping the profile in a document store. The close names the RideLink data that does not belong there, looks ahead to the 06 lab, and ends with how the boundaries in Topics 7 and 11 grow from today’s.""")
 
 

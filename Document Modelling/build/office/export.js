@@ -292,8 +292,8 @@ function extractSlides() {
       if (cs.display === 'none' || cs.visibility === 'hidden') return;
       const cls = el.getAttribute('class') || '';
       if (/\bfooter\b/.test(cls)) {
-        const text = el.querySelector('.ftext:not(.pn)');
-        footer = { text: text ? text.textContent : '', ...rel(el.getBoundingClientRect()) };
+        const texts = [...el.querySelectorAll('.ftext:not(.pn)')].map((p) => p.textContent);
+        footer = { texts, ...rel(el.getBoundingClientRect()) };
         return;
       }
       const r = rel(el.getBoundingClientRect());
@@ -457,13 +457,15 @@ async function buildPptx(deck, slides, file) {
   const title = { placeholder: { options: { name: 'title', type: 'title', x: 128 * IN, y: 188 * IN, w: 1664 * IN, h: 63 * IN,
     fontFace: SANS, fontSize: 28, bold: true, color: col('0F2236'), margin: 0, valign: 'top' }, text: '' } };
   if (withFooter) {
-    const f = withFooter.footer, lh = 24 * 1.4;
+    // The footer in thirds: its texts on the left and in the middle, the slide number on the right
+    const f = withFooter.footer, lh = 24 * 1.4, third = f.w / 3, y = (f.y + f.h - lh) * IN;
+    const texts = f.texts.slice(0, 2).map((text, i) => ({ text: { text, options: {
+      x: (f.x + i * third) * IN, y, w: third * IN, h: lh * IN, margin: 0, valign: 'top', align: i ? 'center' : 'left',
+      fontFace: SANS, fontSize: 12, color: col('5F7387'), lineSpacing: lh * PT } } }));
     pres.defineSlideMaster({
       title: 'Content', background: { color: 'FFFFFF' },
-      objects: [title, { text: { text: f.text, options: {
-        x: f.x * IN, y: (f.y + f.h - lh) * IN, w: (f.w / 2) * IN, h: lh * IN, margin: 0, valign: 'top',
-        fontFace: SANS, fontSize: 12, color: col('5F7387'), lineSpacing: lh * PT } } }],
-      slideNumber: { x: (f.x + f.w / 2) * IN, y: (f.y + f.h - lh) * IN, w: (f.w / 2) * IN, h: lh * IN, align: 'right',
+      objects: [title, ...texts],
+      slideNumber: { x: (f.x + 2 * third) * IN, y, w: third * IN, h: lh * IN, align: 'right',
         valign: 'top', margin: [0, 0, 0, 0], fontFace: SANS, fontSize: 12, color: col('5F7387') },
     });
   }

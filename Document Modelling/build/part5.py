@@ -235,7 +235,7 @@ def p5_title(C, O):
 <p class="lede">In three places, each run by a different team: the database, the profile team’s API, and the readers’ own tests.</p>
 ''' + recap("Part 4 showed", "A query is its reader’s assumption, and a contract writes the assumptions down. Adding is "
                              "safe for a tolerant reader; a rename goes in three steps. The database checked none of it.")
-    return slide("p5-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p5-title", body=body, cls="opener", notes="""
 Part 4 ended with a gap: nothing stops an old version of the app from saving preferredZones. This part checks the contract in three places. The profile team runs two of them: the API, which checks each request before it saves anything, and the database’s validator, which checks every write, whoever sends it. Each reading team writes the third: tests of what it reads, which the profile team runs before each release. We start with the database, MongoDB’s own check. The notebook ends the part with a payment to another company, where both sides check.""")
 
 

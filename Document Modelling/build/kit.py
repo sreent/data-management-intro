@@ -304,7 +304,10 @@ def recap(label, text):
 # The accent bar that opens the cover, part titles and statements
 BAR = '<div class="bar"></div>'
 
-FOOTER = ('<div class="footer"><p class="ftext">Topic 6 · Document Modelling</p>'
+# On every slide but the cover, as in the course's other lecture decks:
+# the lecturer on the left, the topic in the middle, the slide number on the right
+FOOTER = ('<div class="footer"><p class="ftext">Tarapong Sreenuch PhD</p>'
+          '<p class="ftext">Topic 6 · Document Modelling</p>'
           '<p class="ftext pn"></p></div>')
 
 

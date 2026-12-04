@@ -176,7 +176,7 @@ def p3_title(C, O):
 <p class="lede">Three questions decide. Then Sarah’s rides, and Ahmad’s subscription plan.</p>
 ''' + recap("Part 2 showed", "One document per user comes back in one read, in the app’s shape; each document has its own fields; "
                                  "a new field needs no migration; and one update to one document is all or nothing.")
-    return slide("p3-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p3-title", body=body, cls="opener", notes="""
 Recap Part 2 in a sentence. The catch, which Part 4 takes up: nothing in the database records which fields each team reads.
 
 Part 2 argued for one document per profile. Should everything about a user go in it? This part asks three questions of each piece of the profile, then tries them on Sarah’s rides and Ahmad’s plan.""")

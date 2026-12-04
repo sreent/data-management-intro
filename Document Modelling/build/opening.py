@@ -229,7 +229,7 @@ def question(C, O):
 </div>
 <p class="eyebrow">Today’s question</p>
 <h2 class="statement">Many teams read the same user profile. How should it be stored, and how do the teams agree on its shape?</h2>'''
-    return slide("question", body=body, cls="opener", footer=False, notes="""
+    return slide("question", body=body, cls="opener", notes="""
 Ask: if last week’s line were the whole story, why would so many apps keep their data in MongoDB? Leave it open; Part 2 comes back to joins and transactions, with a correction.
 
 Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 and 5 how the teams agree on its shape, change it and check it; the close, when not to use a document store at all.""")

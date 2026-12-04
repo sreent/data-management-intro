@@ -288,7 +288,7 @@ def p4_title(C, O):
 <p class="lede">The rides team’s query, the contract that writes down what it relies on, and a rename in three steps.</p>
 ''' + recap("Before the break", "Each profile is one document, shaped by how the app reads it. A part moves out "
                                 "only if it grows without limit, is shared, or has a life of its own.")
-    return slide("p4-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p4-title", body=body, cls="opener", notes="""
 After the break. Parts 1 to 3 stored the profile; Parts 4 and 5 are about the agreement between the teams that read it. Start with 4.1, the Part 4 checkpoint: everyone runs it, and it catches up anyone whose Colab reset during the break.""")
 
 

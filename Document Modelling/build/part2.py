@@ -138,7 +138,7 @@ def p2_title(C, O):
 <p class="lede">One document per user, in the shape the app reads it</p>
 ''' + recap("Part 1 showed", "In tables, the profile comes back as rows, a join can drop a user without an error, "
                                  "every reader rebuilds the profile, and one new column broke another team’s job.")
-    return slide("p2-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p2-title", body=body, cls="opener", notes="""
 Recap Part 1 in a sentence, then ask which of the four a document store fixes. It fixes the first three for the profile. The fourth comes back in Part 4 in a new form: with no schema in the database, nothing even fails loudly.
 
 From here on, MongoDB. Anyone whose MongoDB install was slow should have it now; 2.1 loads all the data they need.""")

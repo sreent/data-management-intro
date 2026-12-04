@@ -208,7 +208,7 @@ def p1_title(C, O):
 <p class="lede">One app for rides, food and payments. Passengers such as Sarah Tan, drivers such as Ahmad Ibrahim and merchants such as Ah Huat Chicken Rice each have a profile, with different fields for each role. Four teams read it:</p>
 <table class="t"><tr class="thead"><th style="width:22%">Team</th><th style="width:78%">Reads from the profile</th></tr>'''
             + trs + "</table>")
-    return slide("p1-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p1-title", body=body, cls="opener", notes="""
 Part 1 uses MySQL only, with the same %%sql cells as Topics 4 and 5. Anyone still waiting for MongoDB to install can catch up in Part 2.
 
 A driver’s profile has a vehicle and a licence; a merchant’s has a menu. Different fields per role matters in Part 2. Ask: if the profile team renamed “saved places”, which team would notice first? Keep this table in mind; Part 4 comes back to it as the contract.""")
