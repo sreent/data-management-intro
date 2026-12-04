@@ -163,7 +163,9 @@ The code-along asked three questions of each part of the profile, and moved a pa
     fill_answer("2.7", UNDER_6_B_BLANKS, "mongo",
                 "Each item is a document of its own, so a plain filter and sort do it, with no `$unwind`. Correcting "
                 "one item's price would be as plain: an `updateOne` on its document, with no `$` or `$[item]`."),
-    expect("The same 4 items as 2.6."),
+    expect("The same 4 items as 2.6, without the merchants' names. A menu item in Design B carries its "
+           "`merchantId`, and the merchant's name is in its `users_b` document, so naming the merchants takes a "
+           "`$lookup`, as 2.4 took for Sarah's places and payment methods."),
     md(r'''
 ### What Part 2 showed
 
@@ -171,7 +173,7 @@ The code-along asked three questions of each part of the profile, and moved a pa
 |---|---|---|
 | Sarah's home screen (2.4) | One document | 6 documents from 3 collections, which a pipeline puts back together |
 | Two of Sarah's payment methods change together (2.5) | One update, all or nothing | Two updates; all or nothing needs a transaction |
-| Every item under $6, across merchants (2.6, 2.7) | A five-stage pipeline that unwinds every menu | One `find` |
+| Every item under $6, across merchants (2.6, 2.7) | A five-stage pipeline that unwinds every menu | One `find`; naming the merchants takes a `$lookup` |
 
 Design A is shaped for the reads and writes that concern one user, which is most of what the app does. Design B is simpler for questions across many users' parts. Part 6 asks you to weigh the two.
 '''),

@@ -88,13 +88,12 @@ A value can itself be an object or an array, so they nest: the order is an objec
     step("1.1", "Read order 101 from JSON text",
          body="Order 101, in part, as JSON text: some fields are left out to keep it short. Python's `json.loads` "
               "turns the text into Python values; the cell then prints each field's name and the Python type of "
-              "its value.",
-         ask="Which Python type will each of the five values become?"),
+              "its value."),
     code(READ, label="1.1"),
-    answer("**An object becomes a `dict`, an array a `list`, a string a `str`, and a number an `int` or a "
-           "`float`:** `_id` is an `int`, `status` a `str`, `lines` a `list` (of two `dict`s), `order_total` a "
-           "`float` and `payment` a `dict`. JSON has one kind of number; Python tells whole numbers from "
-           "decimals. `true`, `false` and `null` would become `True`, `False` and `None`."),
+    expect("One line per field: `_id` is an `int`, `status` a `str`, `lines` a `list` (of two `dict`s), "
+           "`order_total` a `float` and `payment` a `dict`. **An object becomes a `dict`, an array a `list`, a "
+           "string a `str`, and a number an `int` or a `float`:** JSON has one kind of number, and Python tells "
+           "whole numbers from decimals. `true`, `false` and `null` would become `True`, `False` and `None`."),
 
     step("1.2", "Does order matter?",
          body="Two objects with the same fields in a different order, and two arrays with the same elements in a "
@@ -207,9 +206,9 @@ def p1_types(C, O):
 <tr><td>true, false, null</td><td>True, False, None</td></tr>
 </table>
 </div>'''
-    return slide("p1-types", eyebrow=P1, tags=[turn("1.1", "1.3"), run("1.1"), ASK],
-                 title="From text to values: which type will each become?", body=body, notes="""
-Your turn: 1.1 to 1.3, about six minutes. Run 1.1 after answering its question; 1.2 asks one too; 1.3 has a blank to fill in.
+    return slide("p1-types", eyebrow=P1, tags=[turn("1.1", "1.3"), run("1.1")],
+                 title="From JSON text to Python values", body=body, notes="""
+Your turn: 1.1 to 1.3, about five minutes. 1.1 runs as it is; answer 1.2’s question before running it; 1.3 has a blank to fill in.
 
 Reveal the output, then the table. JSON has one kind of number; Python, like BSON in a few minutes, tells whole numbers from decimals. json.loads is how an app reads the JSON it receives.""")
 

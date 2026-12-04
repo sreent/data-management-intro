@@ -113,7 +113,8 @@ STEPS = [
     ("1. Expand", "Every profile carries both names, and new sign-ups write both. "
                   "`schemaVersion` 2 marks the profiles that have the new name.", "Nobody"),
     ("2. Readers switch", "Each team moves to `serviceAreas` when it is ready.", "Nobody"),
-    ("3. Contract", "The old name is removed, from version 2 profiles only.", "Only a reader that never switched"),
+    ("3. Remove the old name", "`preferredZones` is removed, from version 2 profiles only.",
+     "Only a reader that never switched"),
 ]
 
 
@@ -245,9 +246,8 @@ Adding a field or a value is safe for a **tolerant reader**: one that reads only
            "fields, `serviceAreas` and `schemaVersion`, and the old query did not notice: it reads only the fields it "
            "names, which is what makes a reader tolerant of new fields."),
 
-    step("4.8", "Step 3, contract: remove the old name",
-         body="*Contract* here is the opposite of expand: the profile shrinks back to one name. "
-              "Once no reader uses `preferredZones`, the profile team removes it, from the profiles marked "
+    step("4.8", "Step 3: remove the old name",
+         body="Once no reader uses `preferredZones`, the profile team removes it, from the profiles marked "
               "`schemaVersion: 2` only: those are known to carry `serviceAreas`, so no profile loses its zones. "
               "Then the cell runs both queries again."),
     code("%%mongodb\n" + CONTRACT + "\n" + MATCH + "\n" + NEW_MATCH, label="4.8"),
@@ -255,9 +255,11 @@ Adding a field or a value is safe for a **tolerant reader**: one that reads only
            "A reader still on the old name would now find no drivers, which is why this step waits until every "
            "reader has switched."),
     md(r'''
-### Expand, switch, contract
+### A rename in three steps
 
 ''' + _table(("Step", "What changes", "Which reader notices"), STEPS) + r'''
+
+The pattern is known as *expand and contract*, or *parallel change*: the profile grows to carry both names, then shrinks back to one. That *contract* means shrink; it is not the contract that writes down what readers rely on.
 
 `$rename` would do it in one step: every driver's zones would move at once, and every reader of `preferredZones` would lose every driver, as the rides team lost Daniel in 4.3.
 
@@ -266,7 +268,7 @@ Adding a field or a value is safe for a **tolerant reader**: one that reads only
 - **A query is its reader's assumption** about names, nesting and types. MongoDB checks none of them, so a wrong assumption gives wrong results, not an error: the rides team lost Daniel.
 - **A contract writes the assumptions down:** names and nesting, types, allowed values, required fields, limits, and who reads what. Each interface style has a contract language; for JSON, it is JSON Schema, on its own or inside OpenAPI.
 - **Safe or breaking depends on the readers.** Adding a field or a value is safe for a tolerant reader, which reads only the fields it uses and keeps a default for values it does not know. Renaming, retyping or removing a field breaks every reader of it.
-- **Expand, switch, contract** makes a rename in three steps, none of which breaks a reader; **`schemaVersion`** records which shape a profile is in.
+- **A rename goes in three steps** (expand, switch, remove the old name), none of which breaks a reader; **`schemaVersion`** records which shape a profile is in.
 
 Nothing stops an old version of the app from saving `preferredZones` tomorrow, or a typo from reaching the database. Part 5 asks where the contract should be checked.
 '''),
@@ -341,7 +343,7 @@ def p4_pins(C, O):
 </table>
 <p class="note">A contract writes down what the readers of a document may rely on. Part 2’s missing record, that promotions reads rewardPoints, belongs here.</p>'''
     return slide("p4-pins", eyebrow=P4, title="What a contract pins down", body=body, notes="""
-The rows come from RideLink’s schema document. Point at the first row: Daniel broke on a name. The last row is Part 1’s table of teams, which Part 1 promised would come back as the contract. Ask: which row would have saved Daniel? The first, if the rides team had been asked before the rename.
+The rows come from RideLink’s schema document. Point at the first row: Daniel broke on a name. The last row is Part 1’s table of teams, which Part 1 promised would come back as the contract. Ask: which row would have saved Daniel? The first, but only if someone had asked the rides team before the rename: the profile team renamed the field on purpose. Part 5 ends with the check that does not depend on anyone asking, the rides team’s own test.
 
 Each interface style writes its contract in its own language: OpenAPI for an HTTP API with JSON bodies, the GraphQL schema, Protocol Buffers for gRPC, a schema registry for events, XSD for XML (Topic 7), and a $jsonSchema validator for a MongoDB collection (Part 5). The notebook has the table. No need to teach them today: JSON Schema is the one to know for JSON.
 
@@ -415,9 +417,9 @@ def p4_contract(C, O):
 {panel_docs(chunks[1], width=60, label="New name")}
 </div>
 </div>
-<p class="note warn">Contract, the opposite of expand, waits until every reader has switched: a reader still on the old name now finds no drivers. $rename, in one step, would do this to every reader at once.</p>'''
+<p class="note warn">This step waits until every reader has switched: a reader still on the old name now finds no drivers. $rename, in one step, would do this to every reader at once.</p>'''
     return slide("p4-contract", eyebrow=P4, tags=[run("4.8")],
-                 title="Step 3, contract: remove the old name", body=body, notes="""
-Say it aloud: contract here is the opposite of expand, back to one name; it is not the contract that writes down what readers rely on. The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.
+                 title="Step 3: remove the old name", body=body, notes="""
+The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.
 
-Sum up the three steps: at no point did a reader break. During expand and the switch, both names work; the contract step waits until nobody reads the old one. The cost is time and a few extra writes, and someone has to know who the readers are, which is the contract again. The notebook has the three steps as a table.""")
+Sum up the three steps: at no point did a reader break. During expand and the switch, both names work; the last step waits until nobody reads the old one. The pattern is known as expand and contract, or parallel change; if you name it, say that this contract means shrink, not today’s contract. The cost is time and a few extra writes, and someone has to know who the readers are, which is the contract again. The notebook has the three steps as a table.""")

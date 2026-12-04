@@ -90,10 +90,10 @@ It starts where the code-along ended: the same RideLink data, every driver's zon
 |---|---|
 | 1 · Warm-up: find one element in a list, then correct it (~15 min) | The JSON and MongoDB code-along's `$elemMatch` and `$`, and Part 2's updates |
 | 2 · What goes where: Design B, beside today's design (~30 min) | Part 3's three questions |
-| 3 · A change of your own: a new value, a new type, in steps (~25 min) | Part 4: safe changes; expand, switch, contract |
+| 3 · A change of your own: a new value, a new type, in steps (~25 min) | Part 4: safe changes; a rename in three steps |
 | 4 · Check it: a menu contract, warn then error, a reader's test (~25 min) | Part 5: the data first, then three places |
 | 5 · Make the rides team's query fast: an index, and `explain()` (~15 min) | Part 4's matching query; Topic 5's `EXPLAIN` |
-| 6 · Your verdict: which design for RideLink (~10 min) | Today's question |
+| 6 · Your verdict: which design for RideLink, and how its teams agree on the shape (~15 min) | Today's question |
 
 **How the lab works**
 
@@ -105,7 +105,7 @@ It starts where the code-along ended: the same RideLink data, every driver's zon
 
 **If you get stuck, or Colab restarts:** each part starts with a checkpoint cell that rebuilds the database as it stands at the start of that part. If Colab restarted, run the Setup cells first.
 
-**Time budget:** Setup ~5 min | Part 1 ~15 | Part 2 ~30 | Part 3 ~25 | Part 4 ~25 | Part 5 ~15 | Part 6 ~10 | **Total about 2 hours**
+**Time budget:** Setup ~5 min | Part 1 ~15 | Part 2 ~30 | Part 3 ~25 | Part 4 ~25 | Part 5 ~15 | Part 6 ~15 | **Total about 2 hours 10 minutes**
 
 **Tools required:** Google Colab with MongoDB (`%%mongodb` magic via `cellspell`, and PyMongo, as in the code-along)
 

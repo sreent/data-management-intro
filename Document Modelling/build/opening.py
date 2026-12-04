@@ -13,6 +13,8 @@ CELLS.extend([
 
 This notebook goes with the Topic 6 lecture. Each step on a slide has a number, such as **▶ 2.3**; the cell with the same heading here is the one to run. Run the cells in order, from the top.
 
+**Last week's claim, and today's question.** Last week's code-along ended on a claim you will often read: MongoDB has "not-so-great support for joins (or complex queries) or transactions". Today asks: *many teams read the same user profile. How should it be stored, and how do the teams agree on its shape?* Part 2 tests the claim, and the close answers the question.
+
 **RideLink**, a super-app for rides, food delivery and payments, runs through the whole lecture. Part 1 introduces it and keeps user profiles in MySQL tables. Parts 2–5 keep them in MongoDB: Parts 2 and 3 design the profile document, and Parts 4 and 5 work out how the teams that read profiles agree on its shape, change it safely, and check it.
 
 **How the code-along works**
@@ -144,6 +146,17 @@ def checkpoint(part):
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
 
+def role_fields():
+    """Print the fields that only one role's documents have (Part 2)."""
+    fields = {}   # role -> every field its documents have, in order
+    for user in db.users.find({}, {"_id": 0}):
+        names = fields.setdefault(user["role"], [])
+        names += [field for field in user if field not in names]
+    print("Fields only one role has:")
+    for role, names in fields.items():
+        others = {field for other, its in fields.items() if other != role for field in its}
+        print(f"  {role}: " + ", ".join(field for field in names if field not in others))
+
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
 # RIDES are Sarah's rides, which Part 3 inserts; DANIEL is the driver who signs up in
 # Part 4; SITI is the driver who signs up with an old version of the app in Part 5.
@@ -223,14 +236,14 @@ def question(C, O):
 <p class="lede">In the JSON and MongoDB code-along you stored the shop’s orders as JSON documents, filtered on fields, arrays and nested documents, and corrected a line in place with $set.</p>
 </div>
 <div class="card quote">
-<p class="label">Last week’s slide</p>
+<p class="label">Last week’s claim</p>
 <p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions”</p>
 </div>
 </div>
 <p class="eyebrow">Today’s question</p>
 <h2 class="statement">Many teams read the same user profile. How should it be stored, and how do the teams agree on its shape?</h2>'''
     return slide("question", body=body, cls="opener", notes="""
-Ask: if last week’s line were the whole story, why would so many apps keep their data in MongoDB? Leave it open; Part 2 comes back to joins and transactions, with a correction.
+Ask: if last week’s line were the whole story, why would so many apps keep their data in MongoDB? Leave it open; Part 2 tests the claim on joins and transactions.
 
 Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 and 5 how the teams agree on its shape, change it and check it; the close, when not to use a document store at all.""")
 

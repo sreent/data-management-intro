@@ -54,10 +54,10 @@ BOUNDARIES = [
 # The 06 lab: what each part tests from today. The notebook's table and slide close-lab
 LAB = [
     ("What goes where: Design B, beside today's design", "Part 3's three questions"),
-    ("A change of your own: a new role, a new type, in steps", "Part 4: safe changes; expand, switch, contract"),
+    ("A change of your own: a new role, a new type, in steps", "Part 4: safe changes; a rename in three steps"),
     ("Check it: a menu contract, warn then error, a reader's test", "Part 5: the data first, then three places"),
     ("Make the rides team's query fast: an index, and `explain()`", "Part 4's matching query; Topic 5's `EXPLAIN`"),
-    ("Your verdict: which design for RideLink, citing your results", "Today's question"),
+    ("Your verdict: which design, and how the teams agree on its shape", "Today's question"),
 ]
 
 CELLS.extend([
@@ -101,7 +101,7 @@ Topic 11 follows one ride through RideLink's stores. In its design, the ride and
 
 ### Next: test today's answer in the 06 lab
 
-Today argued for one design. The 06 lab, about two hours, builds the other one too, runs the same tasks on both, and asks for a verdict that cites the results. It opens with a short warm-up on arrays: finding one element, then correcting it, as last week's code-along did with an order's lines.
+Today argued for one design. The 06 lab, a little over two hours, builds the other one too, compares the two on three tasks, and asks for a verdict that cites the results. It opens with a short warm-up on arrays: finding one element, then correcting it, as last week's code-along did with an order's lines.
 
 ''' + _table(("In the lab", "What it tests from today"), LAB) + r'''
 
@@ -169,14 +169,14 @@ The boundary moves outward. Today the profile team and its readers are in one co
 def close_lab(C, O):
     rows = "".join(f"<tr><td>{_plain(a)}</td><td>{_plain(b)}</td></tr>" for a, b in LAB)
     body = f'''
-<p class="lede">Today argued for one design. The lab builds the other one too, runs the same tasks on both, and your verdict cites the results.</p>
+<p class="lede">Today argued for one design. The lab builds the other one too, compares the two on three tasks, and your verdict cites the results.</p>
 <table class="t">
 <tr class="thead"><th style="width:58%">In the lab</th><th style="width:42%">What it tests from today</th></tr>
 {rows}
 </table>
 <p class="note">Then Topic 7: contracts between companies, written in XML.</p>'''
     return slide("close-lab", eyebrow=CLOSE, title="Next: test today’s answer in the 06 lab", body=body, notes="""
-About two hours, and it follows today’s parts in order. It opens with a short warm-up on arrays: finding one element, then correcting it, as last week’s code-along did with an order’s lines. Design B is the other extreme from Part 3: every part of the profile in a collection of its own. Running the same tasks on both designs gives the evidence for the verdict. The change of their own repeats Part 4’s steps with a new role and a new type; the checks repeat Part 5 on new data, including the ChargeRequest from the end of Part 5 in the notebook.
+A little over two hours, and it follows today’s parts in order. It opens with a short warm-up on arrays: finding one element, then correcting it, as last week’s code-along did with an order’s lines. Design B is the other extreme from Part 3: every part of the profile in a collection of its own. The lab’s Part 2 runs three tasks on both designs: Sarah’s home screen, a change to two of her payment methods, and a question across every merchant’s menu. Those results, with the index part on today’s design, are the evidence for the verdict’s choice of design. The change of their own repeats Part 4’s steps with a new role and a new type; the checks repeat Part 5 on new data, including the ChargeRequest from the end of Part 5 in the notebook. They are the evidence for its last question: how the teams agree on the shape.
 
 The index part is Topic 5’s EXPLAIN in MongoDB’s form, explain("executionStats"), on the rides team’s matching query. Two lines to read: the stage, COLLSCAN for a scan of every document or IXSCAN for an index, and totalDocsExamined, the number of documents read.
 

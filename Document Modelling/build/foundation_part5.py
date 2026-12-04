@@ -1,7 +1,7 @@
 """JSON and MongoDB code-along, Part 5 — Add it up: the aggregation pipeline."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer, blank_code,
                  fill_answer, panel_code, panel_answer, panel_docs, recap, turn, run, ASK, FILL,
-                 CHECKPOINT, slide, esc)
+                 CHECKPOINT, slide)
 from foundation_part2 import UNCHANGED
 
 P5 = "Part 5 · Add it up"
@@ -212,22 +212,3 @@ def p5_lookup(C, O):
     return slide("p5-lookup", eyebrow=P5, tags=[run("5.4"), ASK], title="Eve has no orders. Is she in the result?",
                  body=body, notes="""
 $lookup is the join: for each customer, the orders whose customer_id is the customer’s _id, as an array. $size counts it. Eve’s array is empty, so she is kept, with 0, as a LEFT JOIN keeps her. The join is a stage, and it reads the orders collection for each customer.""")
-
-
-@slide_fn
-def p5_summary(C, O):
-    rows = [
-        ("$match", "keeps the documents that meet a filter", "WHERE"),
-        ("$unwind", "one document for each element of an array", "the join to order_lines"),
-        ("$group", "one document per value of _id; $sum", "GROUP BY, SUM"),
-        ("$sort", "sorts", "ORDER BY"),
-        ("$project", "keeps or computes fields", "the SELECT list"),
-        ("$lookup", "adds the matching documents of another collection", "LEFT JOIN"),
-    ]
-    trs = "".join(f'<tr><td><p class="mono">{esc(a)}</p></td><td>{esc(b)}</td><td>{esc(c)}</td></tr>'
-                  for a, b, c in rows)
-    body = f'''
-<table class="t"><tr class="thead"><th style="width:20%">Stage</th><th style="width:50%">Does what</th><th style="width:30%">In SQL</th></tr>{trs}</table>
-<p class="note">Each stage passes its documents to the next, so the order matters: $group before $unwind would add up whole orders, not lines.</p>'''
-    return slide("p5-summary", eyebrow=P5, title="What Part 5 showed: the pipeline, beside SQL", body=body, notes="""
-A reference to keep: each stage beside the SQL it does the job of. The pipeline reads top to bottom, as the data flows, where SQL’s clauses are written in a fixed order.""")

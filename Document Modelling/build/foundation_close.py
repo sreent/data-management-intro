@@ -8,7 +8,8 @@ CAN = [  # (part, what you can do, with what); `code` in backticks, for the note
     ("1", "Read and write JSON, and tell its types apart", "`json.loads`; `dict`, `list`, `str`, `int`, `float`"),
     ("2", "Find documents, as `SELECT ... WHERE` did", '`find(filter, projection)`, `$gt`, `sort`, `"payment.method"`'),
     ("3", "Search the array inside a document", '`"lines.name"`, `$elemMatch`, `"lines.$"`'),
-    ("4", "Correct one element, and change documents", '`"lines.$.quantity"`, `$[line]`, `$push`, `$pull`, `$set`'),
+    ("4", "Add documents, and change them, down to one element",
+     '`insertOne`, `"lines.$.quantity"`, `$[line]`, `$push`, `$pull`, `$set`'),
     ("5", "Add documents up, and join", "`aggregate`: `$match`, `$unwind`, `$group`, `$lookup`"),
 ]
 
@@ -65,4 +66,4 @@ def close_claim(C, O):
 <p class="eyebrow">Next week</p>
 <h2 class="statement">Many teams read the same user profile. How should it be stored, and does the claim hold?</h2>'''
     return slide("close-claim", body=body, cls="opener", notes="""
-Leave the claim open; do not settle it today. Today they ran a join, $lookup, and a five-stage pipeline. Next week’s code-along starts from this slide, on an app whose many teams read the same user profile, and comes back to the claim with evidence.""")
+Leave the claim open; do not settle it today. Today they ran a join, $lookup, and a pipeline that added up each product’s sales, as Topic 5’s view did. Next week’s code-along starts from this slide, on an app whose many teams read the same user profile, and comes back to the claim with evidence.""")
