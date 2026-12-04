@@ -17,8 +17,8 @@ resources/
 ├── ridelink/            Chapters 1, 6, 11 (Super-app)
 │   ├── seed-data.js             Slide-ready MongoDB inserts (7 users, 4 plans)
 │   ├── seed-data.md             Documentation with teaching scenarios + walkthroughs
-│   ├── generate-lab-data.py     Generator for lab dataset (200 users, both designs)
-│   └── lab-data.js              Generated lab data (auto-generated, do not edit)
+│   ├── generate-lab-data.py     Generator for the earlier Topic 6 lab's dataset (200 users, both designs)
+│   └── lab-data.js              That dataset (auto-generated, do not edit); the current 06 lab does not use it
 │
 ├── e-invoicing/         Chapter 7 (XML / XSD / XPath)
 │   ├── invoice_schema.xsd       XSD contract (named types, root element)
