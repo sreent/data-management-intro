@@ -6,7 +6,8 @@
 
    It reads the Slides artifact's files in out/deck/project and writes
    06-code-along-document-modelling.pptx and .pdf beside the notebook. It needs Playwright
-   with Chromium (require('playwright')).
+   with Chromium (require('playwright')). Another deck sets DECK_PROJECT, its project folder,
+   and DECK_OUT, the path of its files without the extension (build_foundation.py does).
 
    PDF: the slides' own HTML and deck.css, printed by Chromium in IBM Plex, one slide per page,
    with every click-to-reveal step shown, so it looks like the online deck.
@@ -30,8 +31,8 @@ const JSZip = require('jszip');
 
 const HERE = __dirname;
 const BUILD = path.dirname(HERE);
-const PROJECT = path.join(BUILD, 'out', 'deck', 'project');
-const OUT = path.join(path.dirname(BUILD), '06-code-along-document-modelling');
+const PROJECT = process.env.DECK_PROJECT || path.join(BUILD, 'out', 'deck', 'project');
+const OUT = process.env.DECK_OUT || path.join(path.dirname(BUILD), '06-code-along-document-modelling');
 const MOD = path.join(HERE, 'node_modules');
 
 const W = 1920, H = 1080;   // a slide, in CSS px

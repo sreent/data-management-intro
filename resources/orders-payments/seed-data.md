@@ -1,6 +1,6 @@
 # Orders & Payments — Slide-Ready Seed Data
 
-A minimal dataset for the Orders & Payments schema, small enough to trace by hand on teaching slides. Designed to demonstrate key concepts from Chapters 2–5.
+A minimal dataset for the Orders & Payments schema, small enough to trace by hand on teaching slides. Designed to demonstrate key concepts from Chapters 2–5. The same shop as MongoDB documents is in `seed-documents.js`: see [The Shop as Documents](#the-shop-as-documents-mongodb).
 
 **5 offices | 8 employees | 5 customers | 6 products | 7 orders | 13 order lines**
 
@@ -212,6 +212,62 @@ Sarah Tan (MD, Singapore)
 | **Transaction demo** | Ch5 | Order 106 (pending): BEGIN → INSERT payments → UPDATE status → COMMIT. Or: simulate failure → ROLLBACK. |
 | **View + GRANT** | Ch5 | `revenue_by_product` view: Widget A total = (2×9.99) + (1×9.99) + (3×9.99) = 59.94. No customer emails visible. |
 | **Index selectivity** | Ch5 | `WHERE status = 'completed'` matches 4/7 (57% — low selectivity). `WHERE customer_id = 4` matches 1/7 (14% — higher selectivity). |
+
+---
+
+## The Shop as Documents (MongoDB)
+
+`seed-documents.js`, beside this file, holds the same shop as MongoDB documents, for Topic 6's code-along *JSON and MongoDB* (`Document Modelling/06a-code-along-json-and-mongodb.ipynb`). Every value in a document is a value in the tables above.
+
+| Collection | Documents | `_id` | From |
+|------------|-----------|-------|------|
+| customers | 5 | customer_id | customers: `name`, `email`, `postcode`. Eve has no `postcode` field, as her postcode is NULL. |
+| products | 6 | product_id | products: `name`, `price`, `quantity_in_stock`. Screen 24" (6) is in no order. |
+| orders | 7 | order_id | orders, with its order_lines inside it as the array `lines`, and its payment as the object `payment` |
+
+How an order maps:
+
+| In the tables | In the order's document |
+|---------------|-------------------------|
+| its row of orders | the document's fields: `customer_id`, `invoice_number`, `order_date`, `status`, `order_total` |
+| its rows of order_lines | `lines`, one object per row: `product_id`, `name` (a copy of the product's name), `quantity`, `unit_price` |
+| its row of payments | `payment`: `payment_id`, `amount`, `payment_date`, `method`. Order 106 (pending) has no payment, and no `payment` field. |
+
+- `customer_id` in an order holds a customer's `_id`, as the foreign key held customer_id. MongoDB does not check it.
+- `line_total` is not stored, as in the tables. `order_total` is stored: the sum of quantity × unit_price over `lines`.
+- Dates are text in year-month-day order, so they compare as dates: `{"order_date": {"$lt": "2024-07-01"}}`.
+- Not carried over: postcodes' cities, sales reps, shipments, reviews, categories, suppliers, offices and employees.
+
+**Number types.** The file writes numbers as seed-data.sql does: whole numbers, and prices and totals with two decimals. The program that loads it picks each number's type. PyMongo, which the code-along's Helpers cell uses, saves `101` as an integer and `9.99` as a double. The old `mongo` shell saves every number as a double, so `_id` 101 is stored as `101.0`; queries still match it, as MongoDB compares numbers by value. A double holds most prices only approximately: in the code-along, step 4.2 adds 4.99 to 39.95 and gets 44.940000000000005, and step 4.3 shows `Decimal128` giving 44.94, as MySQL's `DECIMAL(10,2)` does.
+
+### Each code-along query on this data
+
+Each part of the code-along starts from these documents: its checkpoint loads them again. Part 4's steps change the data in turn, each working on the result of the one before.
+
+| Step | Query, in short | Result on this data |
+|------|-----------------|---------------------|
+| 2.2 | order 106 | 2 lines (Widget A ×3, Cable USB-C ×2), `order_total` 39.95, no `payment` |
+| 2.3 | `status` is completed | 101, 102, 105, 107 |
+| 2.4 | `order_total` over 50 | 104 (129.98), 105 (79.99) |
+| 2.5 | the three largest totals; count the completed orders | 104, 105, 102; 4 |
+| 2.6 | `payment.method` is card | 101, 103, 105 |
+| 2.7 | no `payment` field | 106 (pending) |
+| 3.2 | a line named Cable USB-C | 103, 106, 107 |
+| 3.3 | a Cable USB-C line, and a line (any line) with quantity 3 or more | 106 (Widget A ×3, Cable ×2) and 107 (Cable ×3) |
+| 3.4–3.5 | one line that is both (`$elemMatch`) | 107 only; `"lines.$"` shows just its Cable line |
+| 4.2 | order 106's Cable line to quantity 3; `$inc` the total by 4.99 | `order_total` 44.940000000000005 |
+| 4.3 | the same sum as `Decimal128` | 44.94 |
+| 4.4 | `$push` a Widget B line; total set to 59.93 | 3 lines: Widget A, Cable USB-C, Widget B |
+| 4.5 | `$pull` the Widget A line; total set to 29.96 | Cable USB-C ×3, Widget B ×1 |
+| 4.6 | rename the Cable line USB-C Cable, in pending and paid orders | matched 2 (104, 106), modified 1 (106); 103 and 107 keep Cable USB-C |
+| 4.7 | `updateOne` with no operator | an error: update only works with $ operators |
+| 4.8 | `replaceOne` order 106 | `{"_id": 106, "status": "cancelled"}` |
+| 4.9 | delete the completed orders before 2024-07-01 | deletes 101 and 102; 103–107 remain |
+| 5.2 | Carol's lines (customer 3), unwound | 105 Gadget Y ×1; 106 Widget A ×3; 106 Cable USB-C ×2 |
+| 5.3 | quantity sold and revenue per product | Gadget Y 2, 159.98; Gadget X 2, 99.98; Widget A 6, 59.94; Widget B 3, 44.97; Cable USB-C 6, 29.94. Screen 24" is not listed. |
+| 5.4 | orders per customer (`$lookup`) | Alice 2, Bob 2, Carol 2, Dave 1, Eve 0 |
+
+> The SQL beside 4.2, 5.3 and 5.4 in the code-along gives the same on seed-data.sql, except 4.2: there `trg_orderline_after_update` recomputes `order_total` as `DECIMAL(10,2)`, 44.94.
 
 ---
 

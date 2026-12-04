@@ -305,10 +305,15 @@ def recap(label, text):
 BAR = '<div class="bar"></div>'
 
 # On every slide but the cover, as in the course's other lecture decks:
-# the lecturer on the left, the topic in the middle, the slide number on the right
-FOOTER = ('<div class="footer"><p class="ftext">Tarapong Sreenuch PhD</p>'
-          '<p class="ftext">Topic 6 · Document Modelling</p>'
-          '<p class="ftext pn"></p></div>')
+# the lecturer on the left, the topic in the middle, the slide number on the right.
+# Another deck built with this kit sets TOPIC before its slides are drawn.
+TOPIC = "Topic 6 · Document Modelling"
+
+
+def footer_html():
+    return ('<div class="footer"><p class="ftext">Tarapong Sreenuch PhD</p>'
+            f'<p class="ftext">{esc(TOPIC)}</p>'
+            '<p class="ftext pn"></p></div>')
 
 
 def slide(sid, *, body, notes, title=None, eyebrow=None, tags=(), cls="",
@@ -327,7 +332,7 @@ def slide(sid, *, body, notes, title=None, eyebrow=None, tags=(), cls="",
         parts.append(head)
     parts.append(body)
     if footer:
-        parts.append(FOOTER)
+        parts.append(footer_html())
     parts.append(f"<aside>{esc(notes.strip())}</aside>")
     parts.append("</section>")
     return "\n".join(parts) + "\n"
