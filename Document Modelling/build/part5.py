@@ -118,7 +118,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 5 — Where should the contract be checked? (~20 min)
+## Part 5 — Where should the contract be checked? (~22 min)
 
 Nothing in Part 4 stops an old version of the app from saving `preferredZones` again. The contract can be checked in three places:
 
@@ -230,7 +230,7 @@ P5 = "Part 5 · Checking the contract"
 @slide_fn
 def p5_title(C, O):
     body = '''
-<p class="eyebrow">Part 5 · 20 min</p>
+<p class="eyebrow">Part 5 · 22 min</p>
 <h1>Where should the contract be checked?</h1>
 <p class="lede">In three places, each run by a different team: the database, the profile team’s API, and the readers’ own tests.</p>
 ''' + recap("Part 4 showed", "A query is its reader’s assumption, and a contract writes the assumptions down. Adding is "

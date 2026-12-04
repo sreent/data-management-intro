@@ -85,6 +85,7 @@ p { font-size: 28px; line-height: 1.4; }
 .label { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--faint); }
 /* A cell students complete: each blank in amber; the answer, revealed on click, in kelp */
 .blank { color: var(--warn); font-weight: 600; }
+.nw { white-space: nowrap; }
 .ans { display: flex; flex-direction: row; gap: 24px; align-items: flex-start; }
 .ans .mono { flex-shrink: 0; }
 .ans .filled { color: var(--good); font-weight: 600; }

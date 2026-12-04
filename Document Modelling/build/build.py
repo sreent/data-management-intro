@@ -4,6 +4,7 @@
   python build.py nb     write the notebook (no outputs) beside this folder, and a test copy in out/test
   python build.py run    run the test copy against local MySQL and MongoDB servers; save outputs.json
   python build.py deck   write the slide files to out/deck/project, using outputs.json
+  python build.py office write those slides as a PowerPoint file and a PDF beside the notebook
 
 content.py holds every notebook cell and every slide. A numbered step such as
 "1.2" is one code cell. Its slide shows that cell's code, C["1.2"], and the
@@ -15,10 +16,15 @@ localhost:27017, and the packages in requirements.txt. In the test copy, the
 Colab install cells are replaced by the `test=` stand-ins in content.py.
 
 The files in out/deck/project are the project/ folder of the Slides artifact.
+
+`office` runs office/export.js with Node.js. It needs, once, `npm install` in
+office/, and Playwright with Chromium. The PDF shows every click-to-reveal step;
+the PowerPoint file reveals them on clicks, as the online deck does.
 """
 import json
 import re
 import shutil
+import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -214,5 +220,11 @@ def cmd_deck():
     print(f"deck: {len(order)} slides -> {DECK}")
 
 
+def cmd_office():
+    if not (HERE / "office" / "node_modules").is_dir():
+        sys.exit("office: run `npm install` in office/ first")
+    subprocess.run(["node", str(HERE / "office" / "export.js"), *sys.argv[2:]], cwd=HERE, check=True)
+
+
 if __name__ == "__main__":
-    {"nb": cmd_nb, "run": cmd_run, "deck": cmd_deck}[sys.argv[1]]()
+    {"nb": cmd_nb, "run": cmd_run, "deck": cmd_deck, "office": cmd_office}[sys.argv[1]]()

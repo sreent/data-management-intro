@@ -36,7 +36,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 2 — Why keep the profile in a document store? (~15 min)
+## Part 2 — Why keep the profile in a document store? (~17 min)
 
 From here on, RideLink's profiles live in MongoDB: one **document** per user, in the `users` collection, in the shape the app reads it. The first steps ask Part 1's questions again: what does Sarah's home screen get back, what happens to Rani, and what does a new feature cost?
 '''),
@@ -133,7 +133,7 @@ P2 = "Part 2 · Document store"
 @slide_fn
 def p2_title(C, O):
     body = '''
-<p class="eyebrow">Part 2 · 15 min</p>
+<p class="eyebrow">Part 2 · 17 min</p>
 <h1>Why keep the profile in a document store?</h1>
 <p class="lede">One document per user, in the shape the app reads it</p>
 ''' + recap("Part 1 showed", "In tables, the profile comes back as rows, a join can drop a user without an error, "

@@ -73,7 +73,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 3 — What stays in the profile, and what moves out? (~25 min)
+## Part 3 — What stays in the profile, and what moves out? (~27 min)
 
 Part 2 kept each profile in one document. Should *everything* about a user go in it? Three questions decide it for each part of the profile:
 
@@ -171,7 +171,7 @@ P3 = "Part 3 · Shaping the profile"
 @slide_fn
 def p3_title(C, O):
     body = '''
-<p class="eyebrow">Part 3 · 25 min</p>
+<p class="eyebrow">Part 3 · 27 min</p>
 <h1>What stays in the profile, and what moves out?</h1>
 <p class="lede">Three questions decide. Then Sarah’s rides, and Ahmad’s subscription plan.</p>
 ''' + recap("Part 2 showed", "One document per user comes back in one read, in the app’s shape; each document has its own fields; "
@@ -205,7 +205,7 @@ def p3_recent(C, O):
 {panel_code(C["3.3"], lang="mongo")}
 <div class="cols">
 {panel_docs(O["3.3"], width=90, cls="fragment")}
-<p class="note grow fragment">$slice: -3 keeps the last three. R-1001 leaves the profile, but stays in rides.</p>
+<p class="note grow fragment">$slice: -3 keeps the last three. <span class="nw">R-1001</span> leaves the profile, but stays in rides.</p>
 </div>'''
     return slide("p3-recent", eyebrow=P3, tags=[CHECKPOINT, turn("3.1", "3.4"), run("3.3"), ASK],
                  title="Four summaries in, $slice: -3. Which rides stay?", body=body, notes="""

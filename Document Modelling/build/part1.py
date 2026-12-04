@@ -22,7 +22,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 1 — RideLink: one app, many teams (~15 min)
+## Part 1 — RideLink: one app, many teams (~17 min)
 
 RideLink is one app for rides, food delivery and payments. Its users are passengers, drivers and merchants, and every user has a **profile**. Four teams read it:
 
@@ -203,7 +203,7 @@ def p1_title(C, O):
     ]
     trs = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rows)
     body = ('''
-<p class="eyebrow">Part 1 · 15 min</p>
+<p class="eyebrow">Part 1 · 17 min</p>
 <h1>RideLink: one app, many teams</h1>
 <p class="lede">One app for rides, food and payments. Passengers such as Sarah Tan, drivers such as Ahmad Ibrahim and merchants such as Ah Huat Chicken Rice each have a profile, with different fields for each role. Four teams read it:</p>
 <table class="t"><tr class="thead"><th style="width:22%">Team</th><th style="width:78%">Reads from the profile</th></tr>'''

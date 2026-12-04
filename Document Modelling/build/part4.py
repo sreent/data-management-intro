@@ -146,7 +146,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 4 — How do we change the profile without breaking its readers? (~25 min)
+## Part 4 — How do we change the profile without breaking its readers? (~27 min)
 
 Every team that reads the profile relies on its shape: the field names, what is nested where, and the type of each value. MongoDB checks none of it. This part runs the rides team's query on the drivers' profiles, writes down what the readers rely on, the **contract**, and then makes the change the profile team wants without breaking any reader.
 '''),
@@ -283,7 +283,7 @@ P4 = "Part 4 · Changing the profile"
 @slide_fn
 def p4_title(C, O):
     body = '''
-<p class="eyebrow">Part 4 · 25 min</p>
+<p class="eyebrow">Part 4 · 27 min</p>
 <h1>How do we change the profile without breaking its readers?</h1>
 <p class="lede">The rides team’s query, the contract that writes down what it relies on, and a rename in three steps.</p>
 ''' + recap("Before the break", "Each profile is one document, shaped by how the app reads it. A part moves out "
