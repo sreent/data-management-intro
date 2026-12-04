@@ -63,81 +63,35 @@
   ],
   "rows": []
  },
- "1.4": " * mysql+pymysql://rideuser:***@localhost/ridelink\n5 rows affected.\n[('Sarah Tan', 'Home', 'card'),\n ('Sarah Tan', 'Home', 'grabpay'),\n ('Sarah Tan', 'Office', 'card'),\n ('Sarah Tan', 'Office', 'grabpay'),\n ('Rani Devi', None, 'grabpay')]",
- "1.4#table": {
-  "header": [
-   "display_name",
-   "label",
-   "type"
-  ],
-  "rows": [
-   [
-    "Sarah Tan",
-    "Home",
-    "card"
-   ],
-   [
-    "Sarah Tan",
-    "Home",
-    "grabpay"
-   ],
-   [
-    "Sarah Tan",
-    "Office",
-    "card"
-   ],
-   [
-    "Sarah Tan",
-    "Office",
-    "grabpay"
-   ],
-   [
-    "Rani Devi",
-    "None",
-    "grabpay"
-   ]
-  ]
- },
- "1.5": "{\n  \"userId\": \"passenger-1001\",\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840,\n  \"savedPlaces\": [\n    {\"label\": \"Home\", \"address\": \"123 Clementi Ave 3\"},\n    {\"label\": \"Office\", \"address\": \"1 Raffles Place\"}\n  ],\n  \"paymentMethods\": [\n    {\"type\": \"card\", \"last4\": \"4242\"},\n    {\"type\": \"grabpay\", \"balance\": 45.0}\n  ]\n}\n{\n  \"userId\": \"passenger-1003\",\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450,\n  \"savedPlaces\": [],\n  \"paymentMethods\": [\n    {\"type\": \"grabpay\", \"balance\": 120.0}\n  ]\n}",
- "1.6": "Sarah Tan: 2840 points\nRani Devi: 450 points",
- "1.7": " * mysql+pymysql://rideuser:***@localhost/ridelink\n0 rows affected.\nPromotions job failed: too many values to unpack (expected 4)",
+ "1.4": "{\n  \"userId\": \"passenger-1001\",\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840,\n  \"savedPlaces\": [\n    {\"label\": \"Home\", \"address\": \"123 Clementi Ave 3\"},\n    {\"label\": \"Office\", \"address\": \"1 Raffles Place\"}\n  ],\n  \"paymentMethods\": [\n    {\"type\": \"card\", \"last4\": \"4242\"},\n    {\"type\": \"grabpay\", \"balance\": 45.0}\n  ]\n}\n{\n  \"userId\": \"passenger-1003\",\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450,\n  \"savedPlaces\": [],\n  \"paymentMethods\": [\n    {\"type\": \"grabpay\", \"balance\": 120.0}\n  ]\n}",
+ "1.5": "Sarah Tan: 2840 points\nRani Devi: 450 points",
+ "1.6": " * mysql+pymysql://rideuser:***@localhost/ridelink\n0 rows affected.\nPromotions job failed: too many values to unpack (expected 4)",
  "2.1": "Checkpoint: start of Part 2\n  plans: 4 documents\n  users: 7 documents",
  "2.2": "{\n  \"displayName\": \"Sarah Tan\",\n  \"savedPlaces\": [\n    {\n      \"label\": \"Home\"\n    },\n    {\n      \"label\": \"Office\"\n    }\n  ],\n  \"paymentMethods\": [\n    {\n      \"type\": \"card\"\n    },\n    {\n      \"type\": \"grabpay\"\n    }\n  ]\n}",
  "2.3": "{\n  \"displayName\": \"Rani Devi\",\n  \"savedPlaces\": [],\n  \"paymentMethods\": [\n    {\n      \"type\": \"grabpay\"\n    }\n  ]\n}",
- "2.4": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"driverType\": \"grabcar\",\n  \"vehicle\": {\n    \"model\": \"Prius\"\n  }\n}\n---\n{\n  \"displayName\": \"Priya Nair\",\n  \"driverType\": \"grabfood\",\n  \"bike\": {\n    \"type\": \"electric_scooter\"\n  }\n}\n\n(2 documents)",
- "2.5": "Matched: 1, Modified: 1\n{\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840\n}\n---\n{\n  \"displayName\": \"Wei Ming Lim\",\n  \"rewardPoints\": 15200\n}\n---\n{\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450\n}\n\n(3 documents)",
- "2.6": "Matched: 1, Modified: 1\n{\n  \"savedPlaces\": [\n    {\n      \"label\": \"Home\"\n    },\n    {\n      \"label\": \"Office\"\n    },\n    {\n      \"label\": \"Gym\"\n    }\n  ],\n  \"rewardPoints\": 2890\n}",
- "check-3": "Checkpoint: start of Part 3\n  plans: 4 documents\n  users: 7 documents\nDesign B: the same 7 users, split into 7 collections\n  users_b: 7 documents\n  savedPlaces_b: 5 documents\n  preferences_b: 7 documents\n  vehicles_b: 2 documents\n  earnings_b: 2 documents\n  paymentMethods_b: 4 documents\n  menuItems_b: 9 documents\ncheckpoint(3) rebuilds the end of Part 2: True",
- "3.1": "Checkpoint: start of Part 3\n  plans: 4 documents\n  users: 7 documents\nDesign B: the same 7 users, split into 7 collections\n  users_b: 7 documents\n  savedPlaces_b: 5 documents\n  preferences_b: 7 documents\n  vehicles_b: 2 documents\n  earnings_b: 2 documents\n  paymentMethods_b: 4 documents\n  menuItems_b: 9 documents",
- "3.2": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"vehicle\": [\n    {\n      \"vehicle\": {\n        \"model\": \"Prius\"\n      }\n    }\n  ],\n  \"preferences\": [\n    {\n      \"preferences\": {\n        \"maxDistance\": 25\n      }\n    }\n  ],\n  \"earnings\": [\n    {\n      \"earnings\": {\n        \"currentWeek\": 1240.5\n      }\n    }\n  ],\n  \"paymentMethods\": []\n}\n\n(1 document)",
- "3.3": "Inserted 4 document(s)",
- "3.4": "Matched: 1, Modified: 1\n{\n  \"recentRides\": [\n    {\n      \"rideId\": \"R-1002\"\n    },\n    {\n      \"rideId\": \"R-1003\"\n    },\n    {\n      \"rideId\": \"R-1004\"\n    }\n  ]\n}",
- "3.5": "Inserted 1 document(s)\nMatched: 1, Modified: 1\n{\n  \"recentRides\": [\n    {\n      \"rideId\": \"R-1003\"\n    },\n    {\n      \"rideId\": \"R-1004\"\n    },\n    {\n      \"rideId\": \"R-1005\"\n    }\n  ]\n}",
- "3.6": "Matched: 1, Modified: 1\n{\n  \"subscriptionSnapshot\": {\n    \"planId\": \"plan-premium\",\n    \"planNameAtSignUp\": \"GrabCar Premium\",\n    \"commissionRateAtSignUp\": 0.2,\n    \"signUpDate\": \"2024-01-15\"\n  }\n}",
- "3.7": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"rateAtSignUp\": 0.2,\n  \"rateNow\": 0.18\n}\n\n(1 document)",
+ "2.4": "Matched: 1, Modified: 1\n{\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2840\n}\n---\n{\n  \"displayName\": \"Wei Ming Lim\",\n  \"rewardPoints\": 15200\n}\n---\n{\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450\n}\n\n(3 documents)",
+ "2.5": "Matched: 1, Modified: 1\n{\n  \"savedPlaces\": [\n    {\n      \"label\": \"Home\"\n    },\n    {\n      \"label\": \"Office\"\n    },\n    {\n      \"label\": \"Gym\"\n    }\n  ],\n  \"rewardPoints\": 2890\n}",
+ "check-3": "Checkpoint: start of Part 3\n  plans: 4 documents\n  users: 7 documents\ncheckpoint(3) rebuilds the end of Part 2: True",
+ "3.1": "Checkpoint: start of Part 3\n  plans: 4 documents\n  users: 7 documents",
+ "3.2": "Inserted 4 document(s)",
+ "3.3": "Matched: 1, Modified: 1\n{\n  \"recentRides\": [\n    {\n      \"rideId\": \"R-1002\"\n    },\n    {\n      \"rideId\": \"R-1003\"\n    },\n    {\n      \"rideId\": \"R-1004\"\n    }\n  ]\n}",
+ "3.4": "Inserted 1 document(s)\nMatched: 1, Modified: 1\n{\n  \"recentRides\": [\n    {\n      \"rideId\": \"R-1003\"\n    },\n    {\n      \"rideId\": \"R-1004\"\n    },\n    {\n      \"rideId\": \"R-1005\"\n    }\n  ]\n}",
+ "3.5": "Matched: 1, Modified: 1\n{\n  \"subscriptionSnapshot\": {\n    \"planId\": \"plan-premium\",\n    \"planNameAtSignUp\": \"GrabCar Premium\",\n    \"commissionRateAtSignUp\": 0.2,\n    \"signUpDate\": \"2024-01-15\"\n  }\n}",
+ "3.6": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"rateAtSignUp\": 0.2,\n  \"rateNow\": 0.18\n}\n\n(1 document)",
  "check-4": "Checkpoint: start of Part 4\n  plans: 4 documents\n  rides: 5 documents\n  users: 7 documents\ncheckpoint(4) rebuilds the end of Part 3: True",
  "4.1": "Checkpoint: start of Part 4\n  plans: 4 documents\n  rides: 5 documents\n  users: 7 documents",
  "4.2": "{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n\n(1 document)",
  "4.3": "Inserted 1 document(s)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n\n(1 document)",
  "4.4": "{\n  \"displayName\": \"Ahmad Ibrahim\",\n  \"preferences\": {\n    \"maxDistance\": 25,\n    \"preferredZones\": [\n      \"central\",\n      \"east\"\n    ],\n    \"autoAccept\": false\n  }\n}\n---\n{\n  \"displayName\": \"Daniel Koh\",\n  \"preferences\": {\n    \"maxDistance\": 15,\n    \"serviceAreas\": [\n      \"central\",\n      \"north\"\n    ],\n    \"autoAccept\": true\n  }\n}\n\n(2 documents)",
+ "4.5": "Matched: 2, Modified: 2\nMatched: 1, Modified: 1",
+ "4.6": "{\n  \"preferences\": {\n    \"maxDistance\": 15,\n    \"serviceAreas\": [\n      \"central\",\n      \"north\"\n    ],\n    \"autoAccept\": true,\n    \"preferredZones\": [\n      \"central\",\n      \"north\"\n    ]\n  },\n  \"schemaVersion\": 2\n}",
+ "4.7": "{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
+ "4.8": "Matched: 3, Modified: 3\n(no results)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
  "check-5": "Checkpoint: start of Part 5\n  plans: 4 documents\n  rides: 5 documents\n  users: 8 documents\ncheckpoint(5) rebuilds the end of Part 4: True",
  "5.1": "Checkpoint: start of Part 5\n  plans: 4 documents\n  rides: 5 documents\n  users: 8 documents",
- "5.2": "Inserted 1 document(s)\n{\n  \"displayName\": \"Sarah Tan\",\n  \"rewardPoints\": 2890\n}\n---\n{\n  \"displayName\": \"Wei Ming Lim\",\n  \"rewardPoints\": 15200\n}\n---\n{\n  \"displayName\": \"Rani Devi\",\n  \"rewardPoints\": 450\n}\n\n(3 documents)",
- "5.3": "Strict reader failed on 'corporate_admin'\nTolerant reader: a basic home screen",
- "5.4": "Matched: 2, Modified: 2\nMatched: 1, Modified: 1",
- "5.5": "{\n  \"preferences\": {\n    \"maxDistance\": 15,\n    \"serviceAreas\": [\n      \"central\",\n      \"north\"\n    ],\n    \"autoAccept\": true,\n    \"preferredZones\": [\n      \"central\",\n      \"north\"\n    ]\n  },\n  \"schemaVersion\": 2\n}",
- "5.6": "{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
- "5.7": "Matched: 3, Modified: 3\n(no results)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
- "check-6": "Checkpoint: start of Part 6\n  plans: 4 documents\n  rides: 5 documents\n  users: 9 documents\ncheckpoint(6) rebuilds the end of Part 5: True",
- "6.1": "Checkpoint: start of Part 6\n  plans: 4 documents\n  rides: 5 documents\n  users: 9 documents",
- "6.2": "Inserted 1 document(s)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
- "6.3": "Grace Lim breaks the contract\nSiti Rahman breaks the contract",
- "6.4": "Profiles saved: 1\nLog: Document would fail validation (driver-5585)",
- "6.5": "Matched: 1, Modified: 1\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n---\n{\n  \"displayName\": \"Siti Rahman\"\n}\n\n(3 documents)",
- "6.6": "Profiles that break the contract: 0\nRejected: Document failed validation",
- "6.7": "400 Bad Request: 'serviceAreas' is a required property",
- "check-7": "Checkpoint: start of Part 7\n  plans: 4 documents\n  rides: 5 documents\n  users: 10 documents\ncheckpoint(7) rebuilds the end of Part 6: True",
- "7.1": "Checkpoint: start of Part 7\n  plans: 4 documents\n  rides: 5 documents\n  users: 10 documents",
- "7.2": "{\n  \"queryPlanner\": {\n    \"plannerVersion\": 1,\n    \"namespace\": \"ridelink.users\",\n    \"indexFilterSet\": false,\n    \"parsedQuery\": {\n      \"userId\": {\n        \"$eq\": \"driver-5585\"\n      }\n    },\n    \"winningPlan\": {\n      \"stage\": \"COLLSCAN\",\n      \"filter\": {\n        \"userId\": {\n          \"$eq\": \"driver-5585\"\n        }\n      },\n      \"direction\": \"forward\"\n    },\n    \"rejectedPlans\": []\n  },\n  \"executionStats\": {\n    \"executionSuccess\": true,\n    \"nReturned\": 1,\n    \"executionTimeMillis\": 0,\n    \"totalKeysExamined\": 0,\n    \"totalDocsExamined\": 10,\n    \"executionStages\": {\n      \"stage\": \"COLLSCAN\",\n      \"filter\": {\n        \"userId\": {\n          \"$eq\": \"driver-5585\"\n        }\n      },\n      \"nReturned\": 1,\n      \"executionTimeMillisEstimate\": 0,\n      \"works\": 12,\n      \"advanced\": 1,\n      \"needTime\": 10,\n      \"needYield\": 0,\n      \"saveState\": 0,\n      \"restoreState\": 0,\n      \"isEOF\": 1,\n      \"direction\": \"forward\",\n      \"docsExamined\": 10\n    }\n  },\n  \"serverInfo\": {\n    \"host\": \"vm\",\n    \"port\": 27017,\n    \"version\": \"4.4.32\",\n    \"gitVersion\": \"707cf3fdc15c2704d8740b5d0c7e711e880272d0\"\n  },\n  \"ok\": 1.0\n}",
- "7.3": "Created index: userId_1\n{\n  \"queryPlanner\": {\n    \"plannerVersion\": 1,\n    \"namespace\": \"ridelink.users\",\n    \"indexFilterSet\": false,\n    \"parsedQuery\": {\n      \"userId\": {\n        \"$eq\": \"driver-5585\"\n      }\n    },\n    \"winningPlan\": {\n      \"stage\": \"FETCH\",\n      \"inputStage\": {\n        \"stage\": \"IXSCAN\",\n        \"keyPattern\": {\n          \"userId\": 1\n        },\n        \"indexName\": \"userId_1\",\n        \"isMultiKey\": false,\n        \"multiKeyPaths\": {\n          \"userId\": []\n        },\n        \"isUnique\": false,\n        \"isSparse\": false,\n        \"isPartial\": false,\n        \"indexVersion\": 2,\n        \"direction\": \"forward\",\n        \"indexBounds\": {\n          \"userId\": [\n            \"[\\\"driver-5585\\\", \\\"driver-5585\\\"]\"\n          ]\n        }\n      }\n    },\n    \"rejectedPlans\": []\n  },\n  \"executionStats\": {\n    \"executionSuccess\": true,\n    \"nReturned\": 1,\n    \"executionTimeMillis\": 0,\n    \"totalKeysExamined\": 1,\n    \"totalDocsExamined\": 1,\n    \"executionStages\": {\n      \"stage\": \"FETCH\",\n      \"nReturned\": 1,\n      \"executionTimeMillisEstimate\": 0,\n      \"works\": 2,\n      \"advanced\": 1,\n      \"needTime\": 0,\n      \"needYield\": 0,\n      \"saveState\": 0,\n      \"restoreState\": 0,\n      \"isEOF\": 1,\n      \"docsExamined\": 1,\n      \"alreadyHasObj\": 0,\n      \"inputStage\": {\n        \"stage\": \"IXSCAN\",\n        \"nReturned\": 1,\n        \"executionTimeMillisEstimate\": 0,\n        \"works\": 2,\n        \"advanced\": 1,\n        \"needTime\": 0,\n        \"needYield\": 0,\n        \"saveState\": 0,\n        \"restoreState\": 0,\n        \"isEOF\": 1,\n        \"keyPattern\": {\n          \"userId\": 1\n        },\n        \"indexName\": \"userId_1\",\n        \"isMultiKey\": false,\n        \"multiKeyPaths\": {\n          \"userId\": []\n        },\n        \"isUnique\": false,\n        \"isSparse\": false,\n        \"isPartial\": false,\n        \"indexVersion\": 2,\n        \"direction\": \"forward\",\n        \"indexBounds\": {\n          \"userId\": [\n            \"[\\\"driver-5585\\\", \\\"driver-5585\\\"]\"\n          ]\n        },\n        \"keysExamined\": 1,\n        \"seeks\": 1,\n        \"dupsTested\": 0,\n        \"dupsDropped\": 0\n      }\n    }\n  },\n  \"serverInfo\": {\n    \"host\": \"vm\",\n    \"port\": 27017,\n    \"version\": \"4.4.32\",\n    \"gitVersion\": \"707cf3fdc15c2704d8740b5d0c7e711e880272d0\"\n  },\n  \"ok\": 1.0\n}"
+ "5.2": "Inserted 1 document(s)\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n\n(2 documents)",
+ "5.3": "Siti Rahman breaks the contract",
+ "5.4": "Matched: 1, Modified: 1\n{\n  \"displayName\": \"Ahmad Ibrahim\"\n}\n---\n{\n  \"displayName\": \"Daniel Koh\"\n}\n---\n{\n  \"displayName\": \"Siti Rahman\"\n}\n\n(3 documents)",
+ "5.5": "Profiles that break the contract: 0\nRejected: Document failed validation",
+ "5.6": "400 Bad Request: 'serviceAreas' is a required property"
 }

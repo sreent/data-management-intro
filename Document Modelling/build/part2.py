@@ -21,11 +21,11 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 2 — Why keep the profile in a document store? (~20 min)
+## Part 2 — Why keep the profile in a document store? (~15 min)
 
 From here on, RideLink's profiles live in MongoDB: one **document** per user, in the `users` collection, in the shape the app reads it. The first steps ask Part 1's questions again: what does Sarah's home screen get back, what happens to Rani, and what does a new feature cost?
 '''),
-    block("2.1", "2.4", "One document per profile"),
+    block("2.1", "2.3", "One document per profile"),
     step("2.1", "Load RideLink's users (Part 2 checkpoint)",
          body="`checkpoint(2)`, from the Helpers cell, loads RideLink's 7 users (3 passengers, 2 drivers and 2 merchants) "
               "into `users`, and its 4 subscription plans into `plans`. It is also Part 2's checkpoint: "
@@ -49,45 +49,28 @@ From here on, RideLink's profiles live in MongoDB: one **document** per user, in
     expect("Rani's document, with `\"savedPlaces\": []`. Having no saved places is an empty list inside her document, "
            "not a missing row, so there is nothing for a join to lose."),
 
-    step("2.4", "Compare the two drivers",
-         body="The ride-matching team reads drivers. This `find` returns every driver, with their name, their driver type, "
-              "and what they drive."),
-    code(r'''
-%%mongodb
-db.users.find(
-  {"role": "driver"},
-  {"_id": 0, "displayName": 1, "driverType": 1,
-   "vehicle.model": 1, "bike.type": 1}
-)
-''', label="2.4"),
-    expect("Two documents with different fields. Ahmad drives passengers in a car, so his document has a `vehicle`; "
-           "Priya delivers food on an electric scooter, so hers has a `bike`. Each document carries its own fields, "
-           "and a field that does not apply is simply absent. In a table, every driver row would have columns for both, "
-           "and half of them would be NULL. The matching team has to know that a driver has either a `vehicle` "
-           "or a `bike`. Nothing in the database says so; Part 4 comes back to that."),
-
-    block("2.5", "2.6", "Changing the profile"),
-    step("2.5", "Add wheelchair access again",
+    block("2.4", "2.5", "Changing the profile"),
+    step("2.4", "Add wheelchair access again",
          body="Part 1's feature, again: record that Rani needs a wheelchair-accessible car. The first statement adds an `accessibility` "
               "object to Rani's document with `$set`. The second is the promotions team's read: the name and points of every passenger. "
               "(A `%%mongodb` cell runs its statements in order and prints each result.)",
-         ask="In 1.7, the new column broke the promotions job. What happens to the promotions team's read this time?"),
+         ask="In 1.6, the new column broke the promotions job. What happens to the promotions team's read this time?"),
     code(r'''
 %%mongodb
 db.users.updateOne({"userId": "passenger-1003"},
   {"$set": {"accessibility": {"wheelchair": true}}})
 db.users.find({"role": "passenger"}, {"_id": 0, "displayName": 1, "rewardPoints": 1})
-''', label="2.5"),
+''', label="2.4"),
     answer("**Nothing changes for it.** `Matched: 1, Modified: 1`: the update changed Rani's document alone. "
            "There was no migration, and no other document gained a field. The promotions read names the two fields it uses, "
            "so a new field in some documents does not affect it. "
-           "(A SQL query that named its columns would also have survived 1.7's new column. What broke there was `SELECT *` "
+           "(A SQL query that named its columns would also have survived 1.6's new column. What broke there was `SELECT *` "
            "read by position. What the document store removes is the migration.)\n\n"
            "The catch, for Part 4: nothing in the database records that the promotions team reads `rewardPoints`. "
            "If the profile team renamed it, this read would still run, and return names without points.\n\n"
            "(Run the cell again and you get `Matched: 1, Modified: 0`: Rani already has that value.)"),
 
-    step("2.6", "Save a place and add points in one update",
+    step("2.5", "Save a place and add points in one update",
          body="Sarah saves her gym as a place, and RideLink gives her 50 reward points for it. One `updateOne` makes both changes: "
               "`$push` adds an item to the `savedPlaces` list and `$inc` adds 50 to `rewardPoints`. Then `findOne` reads them back."),
     code(r'''
@@ -99,7 +82,7 @@ db.users.updateOne(
 )
 db.users.findOne({"userId": "passenger-1001"},
   {"_id": 0, "savedPlaces.label": 1, "rewardPoints": 1})
-''', label="2.6"),
+''', label="2.5"),
     expect("`Matched: 1, Modified: 1`, then Sarah's 3 saved places (`Home`, `Office`, `Gym`) and `2890` points. "
            "If you run it twice, Sarah gets a second `Gym` and 2940 points: run 2.1 to start Part 2 again."),
     md(r'''
@@ -110,16 +93,16 @@ Both changes are to one document, so MongoDB applies them together: no reader ev
 Last week's slide said MongoDB has "not-so-great support for joins (or complex queries) or transactions".
 
 - **MongoDB does have multi-document transactions:** since version 4.0 on replica sets, and since 4.2 on sharded clusters. They cost more than single-document writes, and the server in this notebook, one standalone `mongod`, cannot run them at all.
-- **Most profile updates need none.** 2.6 changed one document, all at once. Keeping each user's profile in one document is what makes that possible.
+- **Most profile updates need none.** 2.5 changed one document, all at once. Keeping each user's profile in one document is what makes that possible.
 - **Relational databases store JSON too:** MySQL has a `JSON` column type and PostgreSQL has `jsonb`. The choice is about the shape of the reads and writes more than about the product.
 
-Money moving between accounts (payment settlement) changes several records that must stay consistent with each other. That stays in a relational database; Part 7 comes back to it.
+Money moving between accounts (payment settlement) changes several records that must stay consistent with each other. That stays in a relational database; the close comes back to it.
 
 ### What Part 2 showed
 
 - **One read, in the app's shape.** Sarah's home screen came back as one document, with nothing to rebuild.
 - **Empty, not missing.** Rani's empty `savedPlaces` list is part of her document, so no join can lose her.
-- **Each document has its own fields.** Ahmad's has a `vehicle` and Priya's a `bike`, in one collection, with no NULL columns.
+- **Each document has its own fields.** Passengers, drivers and merchants share one collection, each document with the fields of its role, and no NULL columns.
 - **No migration.** Rani's wheelchair need went into her document alone, and the promotions read did not notice.
 - **One update, one document.** Sarah's new place and her points changed together, with no transaction.
 
@@ -139,7 +122,7 @@ P2 = "Part 2 · Document store"
 @slide_fn
 def p2_title(C, O):
     body = '''
-<p class="eyebrow">Part 2 · 20 min</p>
+<p class="eyebrow">Part 2 · 15 min</p>
 <h1>Why keep the profile in a document store?</h1>
 <p class="lede">One document per user, in the shape the app reads it</p>
 ''' + recap("Part 1 showed", "In tables, the profile comes back as rows, a join can drop a user without an error, "
@@ -165,9 +148,11 @@ def p2_load(C, O):
 <tr class="thead"><th style="width:15%">Role</th><th style="width:38%">Users</th><th style="width:47%">Fields only this role has</th></tr>
 {"".join(rows)}
 </table>'''
-    return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, turn("2.1", "2.4"), run("2.1")],
+    return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, turn("2.1", "2.3"), run("2.1")],
                  title="RideLink’s users: three roles in one collection", body=body, notes="""
-Your turn: 2.1 to 2.4, about six minutes. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.""")
+Your turn: 2.1 to 2.3, about five minutes. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
+
+Fields differ within a role too: Ahmad drives passengers, so his document has a vehicle; Priya delivers food on a scooter, so hers has a bike. The matching team has to know that a driver has one or the other, and nothing in the database says so. Part 4 comes back to that.""")
 
 
 @slide_fn
@@ -187,40 +172,27 @@ Rani comes back whole, with an empty list for her places: there is no second tab
 
 
 @slide_fn
-def p2_drivers(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["2.4"], lang="mongo", cls="grow")}
-{panel_docs(O["2.4"], width=50)}
-</div>
-<p class="note">Ahmad has a vehicle and Priya a bike. A table would give every driver both, half of them NULL.</p>'''
-    return slide("p2-drivers", eyebrow=P2, tags=[run("2.4")],
-                 title="Two drivers, one collection, different fields", body=body, notes="""
-Each document carries its own field names; that is what schema-on-read means. The cost comes later: the matching team must know that a driver has either a vehicle or a bike, and nothing in the database says so. Part 4.""")
-
-
-@slide_fn
 def p2_wheelchair(C, O):
     body = f'''
-{panel_code(C["2.5"], lang="mongo")}
+{panel_code(C["2.4"], lang="mongo")}
 <div class="cols">
-{panel_docs(O["2.5"], width=56, cls="fragment")}
+{panel_docs(O["2.4"], width=56, cls="fragment")}
 <div class="grow stack">
 <p class="note good fragment">Nothing breaks. Only Rani’s document changed, with no migration, and the promotions read names the fields it uses.</p>
 <p class="note warn fragment">But nothing records that the promotions team reads rewardPoints. Part 4 comes back to that.</p>
 </div>
 </div>'''
-    return slide("p2-wheelchair", eyebrow=P2, tags=[turn("2.5", "2.6"), run("2.5"), ASK],
+    return slide("p2-wheelchair", eyebrow=P2, tags=[turn("2.4", "2.5"), run("2.4"), ASK],
                  title="Wheelchair access again: what breaks this time?", body=body, notes="""
-Your turn: 2.5 and 2.6, about four minutes. The first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.7; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
+Your turn: 2.4 and 2.5, about four minutes. The first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.6; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
 
 
 @slide_fn
 def p2_atomic(C, O):
     body = f'''
 <div class="cols">
-{panel_code(C["2.6"], lang="mongo", cls="grow")}
-{panel_docs(O["2.6"], width=44)}
+{panel_code(C["2.5"], lang="mongo", cls="grow")}
+{panel_docs(O["2.5"], width=44)}
 </div>
 <div class="cols">
 <div class="card quote">
@@ -229,10 +201,10 @@ def p2_atomic(C, O):
 </div>
 <div class="grow stack">
 <p class="note">One update to one document is all or nothing. In tables this is an INSERT and an UPDATE, and needs a transaction.</p>
-<p class="note">MongoDB has multi-document transactions too (since 4.0), but most profile updates need none. Settlement stays relational: Part 7.</p>
+<p class="note">MongoDB has multi-document transactions too (since 4.0), but most profile updates need none. Settlement stays relational: see the close.</p>
 </div>
 </div>'''
-    return slide("p2-atomic", eyebrow=P2, tags=[run("2.6")],
+    return slide("p2-atomic", eyebrow=P2, tags=[run("2.5")],
                  title="Sarah’s gym and 50 points: one update, one document", body=body, notes="""
 $push adds to a list; $inc adds to a number. A write to one document is atomic in MongoDB, however many fields it changes. If anyone runs it twice, Sarah gets a second Gym: 2.1 resets Part 2.
 

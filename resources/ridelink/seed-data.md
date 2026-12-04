@@ -347,7 +347,7 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 
 | Collection (Design A) | Documents |
 |----------------------|-----------|
-| `users` | 7 (3 passengers + 2 drivers + 2 merchants; the Topic 6 code-along adds Daniel, a driver, in Part 4, Grace, a corporate admin, in Part 5, and Siti, a driver, in Part 6; see Walkthroughs 6 to 8) |
+| `users` | 7 (3 passengers + 2 drivers + 2 merchants; the Topic 6 code-along adds Daniel, a driver, in Part 4, and Siti, a driver, in Part 5; see Walkthroughs 6 to 8) |
 | `plans` | 4 |
 | `rides` | 0 (Part 3 of the Topic 6 code-along inserts 5; see Walkthrough 5) |
 
@@ -380,9 +380,8 @@ One per user: ride preferences for passengers, zone preferences for drivers.
 | **Embed-or-reference** | Design decisions | Plans: referenced (shared, independent lifecycle). Saved places: embedded (bounded ≤10, read together). Ride history: referenced (unbounded growth), with a copy of the last 3 rides embedded in `recentRides`. |
 | **Bounded copy** | `$push` with `$each` and `$slice` | Sarah's rides go into `rides`; her `recentRides` keeps a copy of the last 3, so the home screen still needs one read. Each new ride costs two writes. See Walkthrough 5. |
 | **A silent rename** | Schema-on-read, contracts | Daniel signs up with `preferences.serviceAreas` where Ahmad has `preferences.preferredZones`. The rides team's query for a standard car in the central zone still returns only Ahmad, with no error. See Walkthrough 6. |
-| **A new role** | Tolerant readers, contracts | Grace (`admin-0001`) joins with `role: "corporate_admin"`. The promotions read, `{"role": "passenger"}`, still returns the 3 passengers; a lookup that expects only passenger, driver and merchant fails on her. See Walkthrough 7. |
 | **Expand and contract** | Changing a shared document | `preferredZones` becomes `serviceAreas` in three steps: every driver gets both names and `schemaVersion: 2` (2 + 1 profiles), the readers switch, then `preferredZones` is removed from the version 2 profiles (3). No reader breaks at any step. See Walkthrough 7. |
-| **Warn before error** | Schema validation | The profile contract as `$jsonSchema` (the three roles of `schema.md`, section 6, plus `serviceAreas` in `preferences`): a `$nor` query finds Grace (`corporate_admin` is not listed) and Siti (no `serviceAreas`). With `corporate_admin` added, `validationAction: "warn"` saves a write from Siti's old app and logs `Document would fail validation`; once her profile is fixed, `"error"` rejects the same kind of write with `Document failed validation`. See Walkthrough 8. |
+| **Check, then reject** | Schema validation | The profile contract as `$jsonSchema` (the three roles of `schema.md`, section 6, plus `serviceAreas` in `preferences`): a `$nor` query finds Siti (no `serviceAreas`). Once her profile is fixed, the contract becomes the validator, with `validationAction: "error"`, and a write from her old app is rejected with `Document failed validation`. See Walkthrough 8. |
 | **Profile load comparison** | Design A vs B | Design A: 1 `findOne`. Design B: 1 `$match` + 4 `$lookup` stages. Design A returns nested JSON directly; Design B assembles it from fragments. |
 | **Empty array** | Edge cases | Rani has `savedPlaces: []`. `$elemMatch` on an empty array → no match. `savedPlaces.label` exists query → no match. But the document is valid (schema-on-read accepts it). |
 | **Regex** | Pattern matching | `{"phone": /^\+65/}` → all 7 users (anchored, index-friendly). `{"businessName": /chicken rice/i}` → Ah Huat only (unanchored, requires scan). |
@@ -526,17 +525,9 @@ The seed has two drivers. Part 4 of the Topic 6 code-along adds a third, Daniel,
 
 **Result:** only Ahmad, before and after Daniel's sign-up. MongoDB saves Daniel's document without a warning, and the query runs without an error: a condition on a field that a document does not have does not match that document.
 
-### Walkthrough 7 — A new role, and a rename in three steps
+### Walkthrough 7 — A rename in three steps
 
-Part 5 of the Topic 6 code-along adds a ninth user, the first corporate admin. RideLink starts selling rides to companies, and a company's admin books rides for its staff:
-
-```json
-{"userId": "admin-0001", "displayName": "Grace Lim", "role": "corporate_admin", "company": "Example Logistics Pte Ltd"}
-```
-
-No other document changes. The promotions team's read, `{"role": "passenger"}`, still returns the 3 passengers. A reader that looks the role up in a fixed list of `passenger`, `driver` and `merchant` fails on Grace; one with a default for roles it does not know does not. (The `$jsonSchema` rule in `schema.md`, section 6, lists three roles, so it would reject her document.)
-
-Then the profile team renames `preferences.preferredZones` to `preferences.serviceAreas` (Walkthrough 6) in three steps. `schemaVersion: 2` marks a profile that carries the new name; a profile without `schemaVersion` is in the original shape.
+Later in Part 4 of the Topic 6 code-along, the profile team renames `preferences.preferredZones` to `preferences.serviceAreas` (Walkthrough 6) in three steps. `schemaVersion: 2` marks a profile that carries the new name; a profile without `schemaVersion` is in the original shape.
 
 | Step | Statement | Matched, modified | Drivers' zones afterwards |
 |------|-----------|-------------------|---------------------------|
@@ -554,9 +545,9 @@ Then the profile team renames `preferences.preferredZones` to `preferences.servi
 
 Priya never matches: she has no `vehicle` (GrabFood).
 
-### Walkthrough 8 — An old app, and a validator switched on in steps
+### Walkthrough 8 — An old app, and a validator
 
-Part 6 of the Topic 6 code-along adds a tenth user. Siti signs up with a version of the driver app from before the rename (Walkthrough 7), which still saves `preferredZones`:
+Part 5 of the Topic 6 code-along adds a ninth user. Siti signs up with a version of the driver app from before the rename (Walkthrough 7), which still saves `preferredZones`:
 
 ```json
 {"userId": "driver-5585", "displayName": "Siti Rahman", "role": "driver", "driverType": "grabcar", "vehicle": {"make": "Toyota", "model": "Vios", "year": 2019, "plateNumber": "SLA5678C", "vehicleType": "standard"}, "preferences": {"maxDistance": 10, "preferredZones": ["central", "west"], "autoAccept": false}}
@@ -568,17 +559,16 @@ The profile contract, written as JSON Schema, is the `$jsonSchema` rule in `sche
 
 | Step | Statement | Result |
 |------|-----------|--------|
-| Check the data | `find({"$nor": [{"$jsonSchema": contract}]})` | Grace (`corporate_admin` is not in the list of roles) and Siti (no `serviceAreas`) |
-| 1. Warn | Add `corporate_admin` to the roles; `collMod` with the contract as the validator and `validationAction: "warn"`; Siti's old app sets her `preferences`, with `maxDistance: 15` | Saved (1 modified); MongoDB's log: `Document would fail validation`, for `driver-5585` |
-| 2. Fix | On Siti's profile, `$rename` `preferences.preferredZones` to `preferences.serviceAreas` and `$set` `schemaVersion: 2` | Matched 1, modified 1; the rides team's query returns Ahmad, Daniel and Siti |
-| 3. Error | No profile breaks the contract (count 0); `collMod` with `validationAction: "error"`; Siti's old app sets `preferences` with `preferredZones: ["central", "west", "east"]` | Rejected: `Document failed validation` (MongoDB 4.4 gives no reason); her zones stay central and west |
+| Check the data | `find({"$nor": [{"$jsonSchema": contract}]})` | Siti (no `serviceAreas`) |
+| Fix | On Siti's profile, `$rename` `preferences.preferredZones` to `preferences.serviceAreas` and `$set` `schemaVersion: 2` | Matched 1, modified 1; the rides team's query returns Ahmad, Daniel and Siti |
+| Reject | No profile breaks the contract (count 0); `collMod` with the contract as the validator and `validationAction: "error"`; Siti's old app sets `preferences` with `preferredZones: ["central", "west", "east"]` | Rejected: `Document failed validation` (MongoDB 4.4 gives no reason); her zones stay central and west |
 
 The same contract, checked with Python's `jsonschema` before saving, as an API would, refuses that request with `'serviceAreas' is a required property`.
 
-Siti's profile at the end of Part 6:
+Siti's profile at the end of Part 5:
 
 ```json
-{"userId": "driver-5585", "displayName": "Siti Rahman", "role": "driver", "driverType": "grabcar", "vehicle": {"make": "Toyota", "model": "Vios", "year": 2019, "plateNumber": "SLA5678C", "vehicleType": "standard"}, "preferences": {"maxDistance": 15, "autoAccept": false, "serviceAreas": ["central", "west"]}, "schemaVersion": 2}
+{"userId": "driver-5585", "displayName": "Siti Rahman", "role": "driver", "driverType": "grabcar", "vehicle": {"make": "Toyota", "model": "Vios", "year": 2019, "plateNumber": "SLA5678C", "vehicleType": "standard"}, "preferences": {"maxDistance": 10, "autoAccept": false, "serviceAreas": ["central", "west"]}, "schemaVersion": 2}
 ```
 
 ---

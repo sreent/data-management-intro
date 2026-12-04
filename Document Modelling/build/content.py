@@ -12,7 +12,6 @@ import opening  # noqa: F401,E402  title, setup cells, opening slides
 import part1    # noqa: F401,E402  RideLink in MySQL tables
 import part2    # noqa: F401,E402  the profile as one MongoDB document
 import part3    # noqa: F401,E402  what stays in the profile, what gets a collection
-import part4    # noqa: F401,E402  what the profile's readers rely on: the contract
-import part5    # noqa: F401,E402  changing the profile without breaking its readers
-import part6    # noqa: F401,E402  where the contract is checked
-import part7    # noqa: F401,E402  the wrong choice, one index, the 06 lab, and what comes next
+import part4    # noqa: F401,E402  the contract, and changing the profile without breaking its readers
+import part5    # noqa: F401,E402  where the contract is checked
+import close    # noqa: F401,E402  the wrong choice, the 06 lab, and what comes next

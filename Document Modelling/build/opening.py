@@ -13,17 +13,17 @@ CELLS.extend([
 
 This notebook goes with the Topic 6 lecture. Each step on a slide has a number, such as **▶ 2.3**; the cell with the same heading here is the one to run. Run the cells in order, from the top.
 
-**RideLink**, a super-app for rides, food delivery and payments, runs through the whole lecture. Part 1 introduces it and keeps user profiles in MySQL tables. Parts 2–7 keep them in MongoDB, design the profile document, and work out how the teams that read profiles agree on their shape and change it safely.
+**RideLink**, a super-app for rides, food delivery and payments, runs through the whole lecture. Part 1 introduces it and keeps user profiles in MySQL tables. Parts 2–5 keep them in MongoDB: Parts 2 and 3 design the profile document, and Parts 4 and 5 work out how the teams that read profiles agree on its shape, change it safely, and check it.
 
 **How the code-along works**
 
-- The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run. Each block has a heading here, such as *Your turn: 2.1–2.4*, and each cell's heading matches the step number on the slide.
+- The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run. Each block has a heading here, such as *Your turn: 2.1–2.3*, and each cell's heading matches the step number on the slide.
 - One cell in each block asks a question under **Before you run**. Write your answer down, then run the cell.
 - Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. The slides show the results we discuss.
 
 **If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~20 min | Part 3 ~30 min | Break 30 min | Part 4 ~15 min | Part 5 ~20 min | Part 6 ~20 min | Part 7 ~15 min | Spare ~5 min | **Total 3 h, including the break**
+**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~15 min | Part 3 ~25 min | Break 30 min | Part 4 ~25 min | Part 5 ~20 min | Close ~10 min | Spare ~30 min | **Total 3 h, including the break**
 
 **Tools required:** Google Colab with MySQL (`%%sql` magic, as in Topics 4 and 5) and MongoDB (`%%mongodb` magic via `cellspell`)
 
@@ -91,7 +91,7 @@ from sqlalchemy import create_engine
 # Python's own connection to the MySQL database that %%sql uses (Part 1)
 engine = create_engine("mysql+pymysql://rideuser:ridepass@localhost/ridelink")
 
-# Python's own connection to the MongoDB database that %%mongodb uses (Parts 2-7)
+# Python's own connection to the MongoDB database that %%mongodb uses (Parts 2-5)
 client = MongoClient("mongodb://localhost:27017")
 db = client["ridelink"]
 
@@ -109,12 +109,6 @@ def show(doc):
         else:
             fields.append(f'  "{key}": {json.dumps(value, default=_json_value)}')
     print("{\n" + ",\n".join(fields) + "\n}")
-
-def last_warning():
-    """The last validation warning in MongoDB's own log (Part 6): its message, and the profile it names."""
-    log = client.admin.command("getLog", "global")["log"]
-    entry = json.loads([line for line in log if "would fail validation" in line][-1])
-    return f'{entry["msg"]} ({entry["attr"]["document"]["userId"]})'
 
 def checkpoint(part):
     """Rebuild the ridelink database as it stands at the start of Part `part`."""
@@ -135,10 +129,8 @@ def checkpoint(part):
         db.users.update_one({"userId": "passenger-1001"},
                             {"$push": {"recentRides": {"$each": summaries, "$slice": -3}}})
         db.plans.update_one({"planId": "plan-premium"}, {"$set": {"commissionRate": 0.18}})
-    if part > 4:  # what Part 4 changed
+    if part > 4:  # what Part 4 changed: Daniel joins; preferredZones becomes serviceAreas
         db.users.insert_one(copy.deepcopy(DANIEL))
-    if part > 5:  # what Part 5 changed: Grace joins; preferredZones becomes serviceAreas
-        db.users.insert_one(copy.deepcopy(ADMIN))
         db.users.update_many({"preferences.preferredZones": {"$exists": True}},
                              [{"$set": {"preferences.serviceAreas": "$preferences.preferredZones",
                                         "schemaVersion": 2}}])
@@ -147,26 +139,13 @@ def checkpoint(part):
                              [{"$set": {"preferences.preferredZones": "$preferences.serviceAreas",
                                         "schemaVersion": 2}}])
         db.users.update_many({"schemaVersion": 2}, {"$unset": {"preferences.preferredZones": ""}})
-    if part > 6:  # what Part 6 changed: Siti signs up with an old app; her profile is fixed
-        db.users.insert_one(copy.deepcopy(SITI))
-        db.users.update_one({"userId": "driver-5585"}, {"$set": {"preferences.maxDistance": 15}})
-        db.users.update_one({"userId": "driver-5585"},
-                            {"$rename": {"preferences.preferredZones": "preferences.serviceAreas"},
-                             "$set": {"schemaVersion": 2}})
     print(f"Checkpoint: start of Part {part}")
     for name in sorted(db.list_collection_names()):
         print(f"  {name}: {db[name].count_documents({})} documents")
-    if part == 3:  # Design B, which Part 3 compares with
-        print("Design B: the same 7 users, split into 7 collections")
-        for name, docs in DESIGN_B.items():
-            db[name].insert_many(copy.deepcopy(docs))
-            print(f"  {name}: {len(docs)} documents")
 
 # RideLink's data, from resources/ridelink/seed-data.js in the course repository.
-# RIDES are Sarah's rides, which Part 3 inserts; DESIGN_B is the seed's Design B;
-# DANIEL is the driver who signs up in Part 4; ADMIN is the corporate admin who
-# joins in Part 5; SITI is the driver who signs up with an old version of the app in
-# Part 6.
+# RIDES are Sarah's rides, which Part 3 inserts; DANIEL is the driver who signs up in
+# Part 4; SITI is the driver who signs up with an old version of the app in Part 5.
 ''' + helpers_data() + '''
 
 print("Helpers ready.")
@@ -210,7 +189,7 @@ def how(C, O):
     body = f'''
 <p class="note">Open <b>06-code-along-document-modelling.ipynb</b> in Colab now and run the four Setup cells. Installing MySQL and MongoDB takes two or three minutes.</p>
 <div class="cards">
-<div class="card">{turn("1.1", "1.5")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
+<div class="card">{turn("1.1", "1.4")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
 <div class="card">{ASK}<h3>Answer, then run</h3><p class="body">One cell in each block asks a question first. Write your answer down, then run the cell and compare.</p></div>
 <div class="card">{CHECKPOINT}<h3>Fell behind?</h3><p class="body">From Part 2 on, each part starts with a checkpoint cell that rebuilds the database. The slides show each block’s results too.</p></div>
 </div>'''
@@ -238,20 +217,19 @@ def question(C, O):
     return slide("question", body=body, cls="opener", footer=False, notes="""
 Ask: if last week’s line were the whole story, why would so many apps keep their data in MongoDB? Leave it open; Part 2 comes back to joins and transactions, with a correction.
 
-Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 to 6 how the teams agree on its shape and change it; Part 7 when not to use a document store at all.""")
+Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 and 5 how the teams agree on its shape, change it and check it; the close, when not to use a document store at all.""")
 
 
 @slide_fn
 def plan(C, O):
     rows = [
         ("1", "RideLink: one app, many teams", "15"),
-        ("2", "Why keep the profile in a document store?", "20"),
-        ("3", "How should the profile document be shaped?", "30"),
+        ("2", "Why keep the profile in a document store?", "15"),
+        ("3", "What stays in the profile, and what moves out?", "25"),
         ("", "Break", "30"),
-        ("4", "What do the profile’s readers rely on? The contract", "15"),
-        ("5", "How do we change the profile without breaking its readers?", "20"),
-        ("6", "Where should the contract be checked?", "20"),
-        ("7", "When is a document store the wrong choice? Indexes, and what comes next", "15"),
+        ("4", "How do we change the profile without breaking its readers?", "25"),
+        ("5", "Where should the contract be checked?", "20"),
+        ("", "Close: when is a document store the wrong choice? The 06 lab, and what comes next", "10"),
     ]
     trs = []
     for part, q, mins in rows:
@@ -261,5 +239,5 @@ def plan(C, O):
             '<tr class="thead"><th style="width:10%">Part</th><th style="width:76%">Question</th>'
             '<th style="width:14%;text-align:right">Minutes</th></tr>'
             + "".join(trs) + "</table>")
-    return slide("plan", eyebrow="Plan", title="Seven parts, with a break after Part 3", body=body, notes="""
-Parts 1 to 3 are about storing the profile; Parts 4 to 6 about the agreement between the teams that read it. Part 4 starts with a checkpoint cell, in case Colab has reset over the break. The plan leaves about five minutes spare, for setup and questions.""")
+    return slide("plan", eyebrow="Plan", title="Five parts and a close, with a break after Part 3", body=body, notes="""
+Parts 1 to 3 are about storing the profile; Parts 4 and 5 about the agreement between the teams that read it. Part 4 starts with a checkpoint cell, in case Colab has reset over the break. The plan leaves about half an hour spare, for setup, questions and anyone who falls behind.""")

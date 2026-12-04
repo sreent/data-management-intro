@@ -31,7 +31,7 @@ RideLink is one app for rides, food delivery and payments. Its users are passeng
 
 In this part the profile is stored the way you stored data in Topics 4 and 5: in MySQL tables, queried with `%%sql`.
 '''),
-    block("1.1", "1.5", "Sarah's and Rani's profiles in tables"),
+    block("1.1", "1.4", "Sarah's and Rani's profiles in tables"),
     step("1.1", "Store two passengers' profiles in tables",
          body="Sarah has two saved places and two payment methods. Rani has no saved places and one payment method. "
               "A card has its last four digits and a wallet has a balance, so every payment row leaves one of those two columns empty."),
@@ -91,24 +91,14 @@ UNION ALL SELECT 'PaymentMethods', COUNT(*) FROM PaymentMethods;
     code("%%sql" + HOME_SCREEN.format(user="passenger-1003"), label="1.3"),
     answer("**No rows.** An inner join keeps a user only when every joined table has a matching row. "
            "Rani has no saved places, so she disappears, payment method and all, and nothing raises an error. "
-           "Her home screen would be blank."),
+           "Her home screen would be blank. A `LEFT JOIN` keeps every user and pads the missing side with `NULL` "
+           "(which `%%sql` shows as `None`); 1.4 uses one."),
 
-    step("1.4", "Keep Rani with a LEFT JOIN",
-         body="`LEFT JOIN` keeps every user and pads the missing side with `NULL`, which the `%%sql` output shows as `None`."),
-    code(r'''
-%%sql
-SELECT u.display_name, s.label, p.type
-FROM Users u
-LEFT JOIN SavedPlaces    s ON s.user_id = u.user_id
-LEFT JOIN PaymentMethods p ON p.user_id = u.user_id
-ORDER BY u.user_id, s.place_id, p.pm_id;
-''', label="1.4"),
-    expect("5 rows: Sarah's 4, and one for Rani: `Rani Devi`, `None`, `grabpay`."),
-
-    step("1.5", "Rebuild the profile the app needs",
+    step("1.4", "Rebuild the profile the app needs",
          body="The app does not want rows. It wants one nested object per user, in the shape its screens read. "
               "Every team that reads the profile from these tables needs code like `load_profile`: "
-              "it removes the duplicates and nests the rows again. It runs in Python; `engine`, "
+              "it removes the duplicates and nests the rows again. Its query uses `LEFT JOIN`, so Rani is kept. "
+              "It runs in Python; `engine`, "
               "from the Helpers cell, connects Python to the same MySQL database."),
     code(r'''
 from sqlalchemy import text
@@ -142,12 +132,12 @@ def load_profile(user_id):
 
 show(load_profile("passenger-1001"))
 show(load_profile("passenger-1003"))
-''', label="1.5"),
+''', label="1.4"),
     expect("Sarah's profile with 2 saved places and 2 payment methods, with no duplicates. "
            "Rani's profile with an empty `savedPlaces` list and her wallet."),
 
-    block("1.6", "1.7", "A new feature"),
-    step("1.6", "Run the promotions team's nightly job",
+    block("1.5", "1.6", "A new feature"),
+    step("1.5", "Run the promotions team's nightly job",
          body="The promotions team wrote this job last year. It reads every user's reward points to decide who gets an offer. "
               "Run it now, before anything changes."),
     code(r'''
@@ -158,10 +148,10 @@ def promotions_job():
         print(f"{name}: {points} points")
 
 promotions_job()
-''', label="1.6"),
+''', label="1.5"),
     expect("`Sarah Tan: 2840 points` and `Rani Devi: 450 points`."),
 
-    step("1.7", "Add a feature: wheelchair access",
+    step("1.6", "Add a feature: wheelchair access",
          body="The product team wants to record whether a passenger needs a wheelchair-accessible car. In tables, that means a migration: "
               "a new column in `Users`, or a new table that interested readers join. The profile team adds a column "
               "(`%sql` runs one SQL statement from a Python cell).",
@@ -173,7 +163,7 @@ try:
     promotions_job()
 except ValueError as error:
     print("Promotions job failed:", error)
-''', label="1.7"),
+''', label="1.6"),
     answer("**`Promotions job failed: too many values to unpack (expected 4)`** (the wording varies a little between Python versions). "
            "The job unpacks every row of `SELECT *` into four names, so it depended on `Users` having exactly four columns. "
            "Nothing in the database recorded that dependency, so the profile team could not have known. "
@@ -236,9 +226,9 @@ def p1_tables(C, O):
 <p class="lede grow">Create the three tables in MySQL and load Sarah’s and Rani’s rows.</p>
 {panel_table(O["1.1#table"], cls="w-out", status=affected(O["1.1"]))}
 </div>'''
-    return slide("p1-tables", eyebrow=P1, tags=[turn("1.1", "1.5"), run("1.1")],
+    return slide("p1-tables", eyebrow=P1, tags=[turn("1.1", "1.4"), run("1.1")],
                  title="In tables, the profile is spread over three tables", body=body, notes="""
-Your turn: 1.1 to 1.5, about six minutes in all. Run 1.1 together, then 1.2, and stop at 1.3’s question. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
+Your turn: 1.1 to 1.4, about five minutes in all. Run 1.1 together, then 1.2, and stop at 1.3’s question. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
 
 
 @slide_fn
@@ -260,20 +250,7 @@ def p1_join(C, O):
                  title="4 rows for Sarah. What will Rani get?", body=body, notes="""
 Sarah’s 4 rows are row multiplication, from Topic 4: the join pairs each saved place with each payment method (2 × 2), so her name comes back four times and the app has to remove the duplicates.
 
-Then ask for answers before anyone runs 1.3. Most people expect one row, for her payment method. Rani’s home screen would be blank, and no error says why: the first quiet failure of the day. Then 1.4 and 1.5.""")
-
-
-@slide_fn
-def p1_left_join(C, O):
-    body = f'''
-<div class="cols">
-{panel_code(C["1.4"], lang="sql", cls="grow")}
-{panel_table(O["1.4#table"], status=affected(O["1.4"]))}
-</div>
-<p class="note">Rani is back, as one row padded with NULL, which %%sql shows as None. The app now has to handle duplicates for Sarah and NULLs for Rani.</p>'''
-    return slide("p1-left-join", eyebrow=P1, tags=[run("1.4")],
-                 title="A LEFT JOIN keeps Rani, padded with NULL", body=body, notes="""
-NULL padding, from Topic 4. The fix is easy once you know it is needed. The point is what the app now receives: duplicates for one user, NULLs for another. Next: the code that turns this back into a profile.""")
+Then ask for answers before anyone runs 1.3. Most people expect one row, for her payment method. Rani’s home screen would be blank, and no error says why: the first quiet failure of the day. A LEFT JOIN would keep her, padded with NULL; 1.4 uses one.""")
 
 
 def _between(src, first_marker, last_marker):
@@ -286,26 +263,15 @@ def _between(src, first_marker, last_marker):
 @slide_fn
 def p1_rebuild(C, O):
     body = f'''
-{panel_code(_between(C["1.5"], "def load_profile", '"paymentMethods": list'), lang="py")}'''
-    return slide("p1-rebuild", eyebrow=P1, tags=[run("1.5")],
-                 title="Every reader rebuilds the profile from rows", body=body, notes="""
-Every team that reads the profile from tables needs code like this. Walk through it quickly: the query is the LEFT JOIN from 1.4; dictionaries keyed by id remove the duplicates, and NULLs are dropped. None of this is about the business. It is the cost of the storage shape not matching the app’s shape.""")
-
-
-@slide_fn
-def p1_rebuilt(C, O):
-    out = O["1.5"].split("\n")
-    end = out.index("}")
-    sarah, rani = "\n".join(out[:end + 1]), "\n".join(out[end + 1:])
-    body = f'''
 <div class="cols">
-{panel_out(sarah, cls="w-sarah", label="Sarah, passenger-1001")}
-{panel_out(rani, cls="grow", label="Rani, passenger-1003")}
-</div>
-<p class="note">Part 2 stores each profile as one nested document like these.</p>'''
-    return slide("p1-rebuilt", eyebrow=P1, tags=[run("1.5")],
-                 title="The profile the app needs", body=body, notes="""
-Point at Rani’s empty list: in a nested profile, having no saved places is just an empty array, not a row that a join can lose.""")
+{panel_code(_between(C["1.4"], "def load_profile", '"paymentMethods": list'), lang="py")}
+<p class="note grow">It prints Sarah’s and Rani’s profiles, one nested object each: the shape Part 2 stores.</p>
+</div>'''
+    return slide("p1-rebuild", eyebrow=P1, tags=[run("1.4")],
+                 title="Every reader rebuilds the profile from rows", body=body, notes="""
+Every team that reads the profile from tables needs code like this. Walk through it quickly: the query’s LEFT JOINs keep Rani, padded with NULL; dictionaries keyed by id remove the duplicates, and the NULLs are dropped. None of this is about the business. It is the cost of the storage shape not matching the app’s shape.
+
+The output, in the notebook, is two nested profiles. Rani’s has an empty savedPlaces list: in a nested profile, having no saved places is just an empty array, not a row that a join can lose.""")
 
 
 @slide_fn
@@ -313,23 +279,23 @@ def p1_job(C, O):
     body = f'''
 <p class="lede">The promotions team wrote this nightly job last year. It reads every user’s points to decide who gets an offer.</p>
 <div class="cols">
-{panel_code(lines(C["1.6"], 1, 5), lang="py")}
-{panel_out(O["1.6"], cls="grow")}
+{panel_code(lines(C["1.5"], 1, 5), lang="py")}
+{panel_out(O["1.5"], cls="grow")}
 </div>
 <p class="note good">It works today.</p>'''
-    return slide("p1-job", eyebrow=P1, tags=[turn("1.6", "1.7"), run("1.6")],
+    return slide("p1-job", eyebrow=P1, tags=[turn("1.5", "1.6"), run("1.5")],
                  title="The promotions team’s nightly job", body=body, notes="""
-Your turn: 1.6 and 1.7, about three minutes. Nothing special about this code: it reads the table as it is today. Ask whether anyone spots a risk before moving on.""")
+Your turn: 1.5 and 1.6, about three minutes. Nothing special about this code: it reads the table as it is today. Ask whether anyone spots a risk before moving on.""")
 
 
 @slide_fn
 def p1_migration(C, O):
     body = f'''
 <p class="lede">The product team wants wheelchair access recorded, so the profile team adds a column to Users.</p>
-{panel_code(C["1.7"], lang="py")}
-{panel_out(O["1.7"], cls="fragment")}
+{panel_code(C["1.6"], lang="py")}
+{panel_out(O["1.6"], cls="fragment")}
 <p class="note bad fragment">The job depended on Users having exactly four columns, and nothing recorded that.</p>'''
-    return slide("p1-migration", eyebrow=P1, tags=[run("1.7"), ASK],
+    return slide("p1-migration", eyebrow=P1, tags=[run("1.6"), ASK],
                  title="The profile team adds a column. What happens to the job?", body=body, notes="""
 Ask who has to be told before the change ships, then ask for answers before running. The job unpacked every row of SELECT * into four names. The profile team had no way to know: nothing in the database records who reads a table, or how.
 

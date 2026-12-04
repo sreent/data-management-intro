@@ -1,342 +1,318 @@
-"""Part 5 — How do we change the profile without breaking its readers?"""
+"""Part 5 — Where should the contract be checked?"""
 import json
-import re
 
-from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc,
-                 recap, excerpt, compact)
-from part4 import MATCH
-from seed import ADMIN
+from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer,
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, recap)
+from part4 import NEW_MATCH, _plain, _table
+from seed import SITI
 
-SECTIONS["s5"] = {"description": "Part 5: changing the profile without breaking its readers: safe and breaking "
-                                 "changes, a new role, and a rename in three steps",
+SECTIONS["s5"] = {"description": "Part 5: where the contract is checked: the data first, then the database with a "
+                                 "$jsonSchema validator, the API, and the readers’ tests; and a payment to another "
+                                 "company, where both sides check",
                   "start": "p5-title"}
 
-# Which changes are safe: the notebook's table and slide p5-sort. Each example is one the
-# lecture shows; the last column names the reader that the change breaks.
-CHANGES = [
-    ("Add a field", "`accessibility`, in Part 2", "reads every field, like Part 1's `SELECT *` job"),
-    ("Add a value", "the role `corporate_admin`, in 5.2", "expects a fixed list of values (5.3)"),
-    ("Rename a field", "`preferredZones` to `serviceAreas`", "still reads the old name, like the rides team in Part 4"),
-    ("Change a type", "a film's `year` saved as text, `\"2011\"`", "compares it with numbers, like last week's year query"),
-    ("Remove a field", "`preferredZones`, in 5.7", "still reads it"),
+# Where a check can sit: the notebook's table, and the lede of slide p5-title
+PLACES = [
+    ("The API", "the profile team's service, which the apps call", "on each request, before it saves anything"),
+    ("The database", "MongoDB, with a `$jsonSchema` validator", "on every write, whoever sends it"),
+    ("The readers' tests", "each team that reads the profile", "in the profile team's build, before each release"),
 ]
 
-# 5.2: Grace joins, then the promotions team's read from 2.5, unchanged
-PROMOTIONS = 'db.users.find({"role": "passenger"}, {"_id": 0, "displayName": 1, "rewardPoints": 1})'
-assert any(c.get("label") == "2.5" and PROMOTIONS in c["source"] for c in CELLS)
-
-ADMIN_SIGN_UP = '''db.users.insertMany([
-  {"userId": "admin-0001", "displayName": "Grace Lim",
-   "role": "corporate_admin", "company": "Example Logistics Pte Ltd"}
+# 5.2: Siti signs up with an old version of the app (seed-data.md, Walkthrough 8)
+OLD_SIGN_UP = '''db.users.insertMany([
+  {"userId": "driver-5585", "displayName": "Siti Rahman",
+   "role": "driver", "driverType": "grabcar",
+   "vehicle": {"make": "Toyota", "model": "Vios", "year": 2019,
+               "plateNumber": "SLA5678C", "vehicleType": "standard"},
+   "preferences": {"maxDistance": 10,
+                   "preferredZones": ["central", "west"],
+                   "autoAccept": false}}
 ])'''
-# the cell inserts seed.ADMIN, field for field and in the same order, so checkpoint(6) can replay it
-assert json.dumps(json.loads(ADMIN_SIGN_UP[len("db.users.insertMany("):-1])) == json.dumps([ADMIN])
+# the cell inserts seed.SITI, field for field and in the same order
+assert json.dumps(json.loads(OLD_SIGN_UP[len("db.users.insertMany("):-1])) == json.dumps([SITI])
 
-# 5.3: two ways to choose the home screen from the profile's role
-HOME = '''
-HOME_SCREENS = {"passenger": "rides and food",
-                "driver": "jobs and earnings",
-                "merchant": "orders and menu"}
-grace = db.users.find_one({"userId": "admin-0001"})
+# 5.3: the contract as JSON Schema ("type", which MongoDB and Python's jsonschema both read),
+# with the three roles of resources/ridelink/schema.md, section 6; then the profiles that break it
+AUDIT = '''
+PROFILE_CONTRACT = {
+    "required": ["userId", "role"],
+    "properties": {
+        "userId": {"type": "string"},
+        "role": {"enum": ["passenger", "driver", "merchant"]},
+        "preferences": {
+            "required": ["serviceAreas"],
+            "properties": {"serviceAreas": {"type": "array"}},
+        },
+    },
+}
 
+broken = {"$nor": [{"$jsonSchema": PROFILE_CONTRACT}]}
+for profile in db.users.find(broken):
+    print(profile["displayName"], "breaks the contract")
+'''
+
+# 5.4: Siti's profile is fixed
+FIX = '''
+%%mongodb
+db.users.updateOne(
+  {"userId": "driver-5585"},
+  {"$rename": {"preferences.preferredZones": "preferences.serviceAreas"},
+   "$set": {"schemaVersion": 2}})
+''' + NEW_MATCH
+
+# 5.5: the contract goes on the users collection as a validator, in error mode; the old app's
+# next write is rejected
+ERROR = '''
+from pymongo.errors import WriteError
+
+print("Profiles that break the contract:",
+      db.users.count_documents(broken))
+db.command("collMod", "users",
+           validator={"$jsonSchema": PROFILE_CONTRACT},
+           validationAction="error")
+
+old_app = {"maxDistance": 10,
+           "preferredZones": ["central", "west", "east"],
+           "autoAccept": False}
 try:
-    print("Strict reader:", HOME_SCREENS[grace["role"]])
-except KeyError as error:
-    print("Strict reader failed on", error)
-
-print("Tolerant reader:",
-      HOME_SCREENS.get(grace["role"], "a basic home screen"))
+    db.users.update_one({"userId": "driver-5585"},
+                        {"$set": {"preferences": old_app}})
+    print("Saved")
+except WriteError as error:
+    print("Rejected:", error.details["errmsg"])
 '''
 
-# 5.4 to 5.7: preferredZones becomes serviceAreas in three steps (seed-data.md, Walkthrough 7).
-# opening.checkpoint(6) replays the same statements with PyMongo.
-EXPAND = '''
-%%mongodb
-db.users.updateMany(
-  {"preferences.preferredZones": {"$exists": true}},
-  [{"$set": {
-      "preferences.serviceAreas": "$preferences.preferredZones",
-      "schemaVersion": 2}}])
-db.users.updateMany(
-  {"preferences.serviceAreas": {"$exists": true},
-   "preferences.preferredZones": {"$exists": false}},
-  [{"$set": {
-      "preferences.preferredZones": "$preferences.serviceAreas",
-      "schemaVersion": 2}}])
+# 5.6: a sketch of the profile team's API, checking with the same contract before it saves
+API = '''
+from jsonschema import validate, ValidationError
+
+def save_preferences(user_id, preferences):
+    profile = db.users.find_one({"userId": user_id})
+    profile["preferences"] = preferences
+    try:
+        validate(profile, PROFILE_CONTRACT)
+    except ValidationError as error:
+        return "400 Bad Request: " + error.message
+    db.users.update_one(
+        {"userId": user_id},
+        {"$set": {"preferences": preferences}})
+    return "200 OK"
+
+print(save_preferences("driver-5585", old_app))
 '''
 
-LOOK = '''
-%%mongodb
-db.users.findOne({"userId": "driver-5584"},
-                 {"_id": 0, "preferences": 1,
-                  "schemaVersion": 1})
-'''
-
-NEW_MATCH = MATCH.replace("preferredZones", "serviceAreas")
-assert NEW_MATCH != MATCH
-
-CONTRACT = '''db.users.updateMany(
-  {"schemaVersion": 2},
-  {"$unset": {"preferences.preferredZones": ""}})'''
-
-STEPS = [
-    ("1. Expand", "Every profile carries both names, and new sign-ups write both. "
-                  "`schemaVersion` 2 marks the profiles that have the new name.", "Nobody"),
-    ("2. Readers switch", "Each team moves to `serviceAreas` when it is ready.", "Nobody"),
-    ("3. Contract", "The old name is removed, from version 2 profiles only.", "Only a reader that never switched"),
+# What each check catches: the notebook's table and slide p5-catches
+CATCHES = [
+    ("The API", "A bad request from an app, and it can say why",
+     "A write that skips the API: a script, a data fix, another service"),
+    ("The database", "A write that breaks the contract, whoever sends it",
+     "A change to the contract itself, like Part 4's rename"),
+    ("The readers' tests", "A change that breaks a reader, before it ships", "Bad data from an old app"),
 ]
-
-
-def _table(head, rows):
-    return ("| " + " | ".join(head) + " |\n|" + "---|" * len(head) + "\n"
-            + "\n".join("| " + " | ".join(row) + " |" for row in rows))
-
-
-def _plain(text):
-    """A notebook cell's text for a slide: no Markdown backticks, curly apostrophes, and
-    "schemaVersion 2" kept on one line."""
-    return esc(text.replace("`", "").replace("'", "’")).replace("schemaVersion 2", "schemaVersion&#160;2")
-
-
-def _results(text):
-    """A cell's output cut after each query's closing line, "(2 documents)" or "(no results)".
-    The words and values are the run's own."""
-    chunks, current = [], []
-    for line in text.split("\n"):
-        current.append(line)
-        if re.fullmatch(r"\((\d+ documents?|no results)\)", line):
-            chunks.append("\n".join(current))
-            current = []
-    if current:
-        chunks.append("\n".join(current))
-    return chunks
-
 
 CELLS.extend([
     md(r'''
 ---
 
-## Part 5 — How do we change the profile without breaking its readers? (~20 min)
+## Part 5 — Where should the contract be checked? (~20 min)
 
-Every change to the profile reaches the teams that read it. Some kinds of change are safe for every reader written with care; others break every reader of the field they touch. This part sorts the kinds of change, adds a new kind of user, and then makes the profile team's rename, `preferredZones` to `serviceAreas`, in three steps that break no reader.
+Nothing in Part 4 stops an old version of the app from saving `preferredZones` again. The contract can be checked in three places:
 
-### Which changes are safe?
+''' + _table(("Where", "Who runs the check", "When"), PLACES) + r'''
 
-''' + _table(("Change", "Example", "Breaks a reader that"), CHANGES) + r'''
-
-Adding a field or a value is safe for a **tolerant reader**: one that reads only the fields it uses, and keeps a default for values it does not know. Renaming a field, changing its type or removing it breaks every reader of that field, so it needs steps.
+This part checks the data the profile team already has, then switches on the database's check, then the API's, and asks what each one catches. It ends with a payment to another company, where both sides check.
 '''),
-    block("5.1", "5.3", "A new kind of user"),
+    block("5.1", "5.3", "Find the profiles that break the contract"),
     step("5.1", "Rebuild the database (Part 5 checkpoint)",
          body="`checkpoint(5)` rebuilds RideLink's data as it stands at the end of Part 4: the plans, Sarah's rides, "
-              "and the 7 users from the seed with Daniel, who signed up in 4.3. "
+              "and 8 users, the 7 from the seed and Daniel. Every driver's zones are under `serviceAreas` now. "
               "Run it if you skipped a cell or your Colab restarted."),
     code("checkpoint(5)", label="5.1"),
     expect("`Checkpoint: start of Part 5`, then `plans: 4 documents`, `rides: 5 documents` and `users: 8 documents`."),
 
-    step("5.2", "A corporate admin joins",
-         body="RideLink starts selling rides to companies. A company's admin books rides for its staff, so the profile "
-              "gets a new role, `corporate_admin`. Grace Lim, the admin for Example Logistics, is the first. The cell "
-              "saves her profile, then runs the promotions team's read from 2.5 again."),
-    code("%%mongodb\n" + ADMIN_SIGN_UP + "\n" + PROMOTIONS, label="5.2"),
-    expect("`Inserted 1 document(s)`, then the same three passengers as in 2.5: Sarah Tan, Wei Ming Lim and Rani Devi. "
-           "The promotions read asks for `role: passenger`, so a new role never reaches it."),
+    step("5.2", "Siti signs up with an old version of the app",
+         body="Siti Rahman's phone still runs a version of the driver app from before the rename: apps update when "
+              "their users choose to. She signs up as a GrabCar driver, with a standard car, for the central and west "
+              "zones, and her old app saves her zones as `preferredZones`. Nothing checks what it sends. The cell "
+              "saves her profile, then runs the rides team's query, which reads `serviceAreas` since Part 4."),
+    code("%%mongodb\n" + OLD_SIGN_UP + "\n" + NEW_MATCH, label="5.2"),
+    expect("`Inserted 1 document(s)`, then Ahmad and Daniel. Siti drives a standard car in central, and the rides "
+           "team's query misses her, as it missed Daniel in 4.3. This time the old name is the wrong one. "
+           "(If you run the cell twice, Siti is saved twice: run 5.1 to start Part 5 again.)"),
 
-    step("5.3", "Choose Grace's home screen",
-         body="The app opens on a home screen chosen by the profile's role. Here are two ways to write that lookup. "
-              "The strict reader looks the role up in `HOME_SCREENS` directly; the tolerant reader uses `.get`, with a "
-              "default for roles it does not know.",
-         ask="Grace's role is new. What will each reader print?"),
-    code(HOME, label="5.3"),
-    answer("**The strict reader fails; the tolerant reader shows a basic home screen.** "
-           "`Strict reader failed on 'corporate_admin'`, then `Tolerant reader: a basic home screen`. "
-           "The strict reader assumed that `passenger`, `driver` and `merchant` were the only roles. Nothing in the "
-           "database said so, and nothing warned the team that wrote it when Grace joined."),
+    step("5.3", "Write the contract as JSON Schema, and find the profiles that break it",
+         body="The profile team writes down the part of the contract that a machine can check, as **JSON Schema**: "
+              "every profile has a `userId`, which is text, and a `role`, from a list; a profile with `preferences` "
+              "has `serviceAreas` in them, as a list. The roles are the three in RideLink's schema document "
+              "(`resources/ridelink/schema.md`, section 6). Before a check rejects anything, the team checks the data "
+              "it already has. In a query, `$jsonSchema` matches the documents that keep the contract, and `$nor` "
+              "turns it round, to find the ones that break it."),
+    code(AUDIT, label="5.3"),
+    expect("`Siti Rahman breaks the contract`: her zones are under `preferredZones`, and the contract requires "
+           "`serviceAreas`. Every other profile keeps it. A check on writes would not have found her profile, "
+           "which is already saved, so the team fixes it first."),
+
+    block("5.4", "5.6", "Reject bad writes, and check in the API"),
+    step("5.4", "Fix Siti's profile",
+         body="Siti's is the one profile that breaks the contract. No reader uses the old name any more, so a "
+              "`$rename` is safe now; her profile also gets `schemaVersion: 2`. Then the cell runs the rides team's "
+              "query again."),
+    code(FIX, label="5.4"),
+    expect("`Matched: 1, Modified: 1`, then Ahmad, Daniel and Siti."),
+
+    step("5.5", "Switch the check on: a validator, in error mode",
+         body="No profile breaks the contract now, so the profile team puts it on the `users` collection as a "
+              "**validator**, which MongoDB checks on every write. `%%mongodb` has no `collMod`, so the cell uses "
+              "PyMongo's `db`, from the Helpers cell. It counts the profiles that break the contract, which should be "
+              "none, then sets the validator with `validationAction=\"error\"`: a write that breaks the contract is "
+              "rejected. Then Siti's old app saves her preferences: she adds the east zone.",
+         ask="What will happen to Siti's write?"),
+    code(ERROR, label="5.5"),
+    answer("**MongoDB rejects it:** `Profiles that break the contract: 0`, then `Rejected: Document failed "
+           "validation`. Her old app sent the whole `preferences` object, with `preferredZones` and no "
+           "`serviceAreas`, which the contract does not allow, so nothing changed: her zones are still `central` "
+           "and `west`. The database refuses the write but does not say why, so Siti's app has nothing useful to "
+           "show her. (MongoDB 4.4, which the setup installs, gives no reason; versions 5.0 and later add one.)"),
     md(r'''
-**A new value.** Adding a role changed no existing profile, and the promotions read, which asks for the role it wants, did not notice. The strict reader broke, because it expected a fixed list of roles. Adding a value is safe only for readers that keep a default for values they do not know. So the contract should say whether a list of values may grow: as Part 4 put it, a contract also says what readers may not rely on. (A validator with a fixed list of roles would reject Grace's profile outright. Part 6 comes back to that.)
+**Switching a check on is itself a change**, and it can break someone. Here the team checked its data first (5.3) and fixed what it found (5.4), and only then rejected writes. On a large collection, with many versions of the app writing to it, there is one more step: with `validationAction: "warn"`, MongoDB saves every write and logs each one that breaks the contract, so the team can find the apps that still send the old shape before it rejects anything. Warn, fix, then error: the same idea as Part 4's expand, switch, contract.
 '''),
 
-    block("5.4", "5.7", "Rename a field in three steps"),
-    step("5.4", "Step 1, expand: give every driver both names",
-         body="The profile team still wants `serviceAreas`. Step 1 gives every driver's profile both names, with the same "
-              "zones. The first update copies `preferredZones` into `serviceAreas` wherever `preferredZones` exists; the "
-              "second copies Daniel's `serviceAreas` into `preferredZones`. Each also sets `schemaVersion: 2`, which records "
-              "that the profile carries the new name. A profile without `schemaVersion` is in the original shape, version 1. "
-              "The square brackets make each update a pipeline, as in Part 3's `aggregate`, so "
-              "`\"$preferences.preferredZones\"` means this document's own value of that field. From now on the profile "
-              "app writes both names for every new sign-up, until step 3."),
-    code(EXPAND, label="5.4"),
-    expect("`Matched: 2, Modified: 2` (Ahmad and Priya), then `Matched: 1, Modified: 1` (Daniel)."),
-
-    step("5.5", "Look at Daniel's profile",
-         body="Daniel signed up with `serviceAreas` only (4.3). Look at his `preferences` now."),
-    code(LOOK, label="5.5"),
-    expect('Both `serviceAreas` and `preferredZones`, each `["central", "north"]`, and `"schemaVersion": 2`. '
-           "Ahmad and Priya got `serviceAreas` the same way."),
-
-    step("5.6", "Step 2, readers switch: run the old and the new query",
-         body="Each team that reads the zones now moves to `serviceAreas`, when it is ready. The first query is the "
-              "rides team's query from 4.2, unchanged; the second is the same query with the new name.",
-         ask="Which drivers will each query find?"),
-    code("%%mongodb\n" + MATCH + "\n" + NEW_MATCH, label="5.6"),
-    answer("**Both find Ahmad and Daniel.** Every driver now carries both names, so Daniel is back in the rides team's "
-           "results, and the rides team can switch to `serviceAreas` whenever it is ready. Ahmad's profile also gained two "
-           "fields, `serviceAreas` and `schemaVersion`, and the old query did not notice: it reads only the fields it names. "
-           "Ignoring the fields it does not use is the other half of a tolerant reader."),
-
-    step("5.7", "Step 3, contract: remove the old name",
-         body="Once no reader uses `preferredZones`, the profile team removes it, from the profiles marked "
-              "`schemaVersion: 2` only: those are known to carry `serviceAreas`, so no profile loses its zones. "
-              "Then the cell runs both queries again."),
-    code("%%mongodb\n" + CONTRACT + "\n" + MATCH + "\n" + NEW_MATCH, label="5.7"),
-    expect("`Matched: 3, Modified: 3`. The old query returns `(no results)`; the new one returns Ahmad and Daniel. "
-           "A reader still on the old name would now find no drivers, which is why this step waits until every "
-           "reader has switched."),
+    step("5.6", "Check in the API, with the same contract",
+         body="The app does not write to MongoDB itself: it calls the profile team's API, which saves the profile. "
+              "`save_preferences` is a sketch of one call. It checks the profile it would save against the same "
+              "`PROFILE_CONTRACT`, with Python's `jsonschema` library, before it writes anything, and answers with an "
+              "HTTP status, as an API does. The cell sends the request from Siti's old app."),
+    code(API, label="5.6"),
+    expect("`400 Bad Request: 'serviceAreas' is a required property`. The API says what is wrong, so the old app can "
+           "ask Siti to update it. A request from the updated app, with `serviceAreas`, passes the check and is saved."),
     md(r'''
-### Expand, switch, contract
+### What each check catches
 
-''' + _table(("Step", "What changes", "Which reader notices"), STEPS) + r'''
+''' + _table(("Check", "Catches", "Misses"), CATCHES) + r'''
 
-`$rename` would do it in one step: every driver's zones would move at once, and every reader of `preferredZones` would lose every driver, as the rides team lost Daniel in Part 4.
+So teams use all three. The database's validator is the backstop: when the API checks first, it should never fire.
+
+**The readers' tests.** Neither the API nor the database would have caught Part 4's rename. Both check the contract as the profile team writes it, and in Part 4 the profile team chose `serviceAreas` on purpose, so its validator would have accepted Daniel. Only the rides team knew that its query read `preferredZones`. A **consumer test** writes that down: the rides team writes a test of what it reads (a standard car in central must be found), and the profile team runs every reader's tests in its build, before each release. In Part 4, that test would have failed before the new sign-up screen shipped. This is called consumer-driven contract testing; Pact is one tool for it.
+
+### Across companies, both sides check
+
+To charge a fare, RideLink's payments team sends a `ChargeRequest` to a payment gateway, which is another company. The gateway publishes the contract, in JSON Schema. Neither company can read the other's code or run its tests, so each checks every message at its own door:
+
+- **The gateway checks RideLink's request**, and refuses one that breaks its contract.
+- **RideLink checks its request before sending it**, so a mistake is caught before any money can move.
+- **RideLink checks what comes back.** The gateway's replies, and the messages it sends later (webhooks), are input from outside, so RideLink checks them before acting on them.
+
+The 06 lab writes the `ChargeRequest` contract and runs RideLink's check. Topic 7 does the same between companies with XML: e-invoices, checked on both sides against an XSD that a standards body publishes.
 
 ### What Part 5 showed
 
-- **Safe or breaking depends on the readers.** Adding a field or a value breaks only a reader that reads every field or expects a fixed list. Renaming, retyping or removing a field breaks every reader of it.
-- **A tolerant reader** reads only the fields it uses, and keeps a default for values it does not know. It makes additions safe.
-- **Expand, switch, contract** makes a rename in three steps, none of which breaks a reader.
-- **`schemaVersion`** records which shape a profile is in, so a change can pick out the profiles in the right shape.
+- **Check the data first.** In a query, `$jsonSchema` finds the documents that break a contract, before anything is rejected.
+- **Then switch the check on.** A validator in error mode rejects every write that breaks the contract, whoever sends it. On a busy collection, warn mode first logs what it would reject.
+- **Three places.** The API checks each request and says why; the database checks every write, whoever sends it; the readers' tests catch the owner's own changes before they ship.
+- **Across companies, both sides check** every message against the published contract.
 
-Nothing stops an old version of the app from saving `preferredZones` tomorrow, or a typo from reaching the database. Part 6 asks where the contract should be checked.
+The close asks when a document store is the wrong choice, and looks ahead to the 06 lab.
 '''),
-    check(r'''
-_names = ["plans", "rides", "users"]
-_built = {name: list(db[name].find({}, {"_id": 0})) for name in _names}
-checkpoint(6)
-_rebuilt = {name: list(db[name].find({}, {"_id": 0})) for name in _names}
-print("checkpoint(6) rebuilds the end of Part 5:", repr(_built) == repr(_rebuilt))
-''', label="check-6"),
 ])
 
-P5 = "Part 5 · Changing the profile"
+P5 = "Part 5 · Checking the contract"
 
 
 @slide_fn
 def p5_title(C, O):
     body = '''
 <p class="eyebrow">Part 5 · 20 min</p>
-<h1>How do we change the profile without breaking its readers?</h1>
-<p class="lede">Safe and breaking changes, a new kind of user, and a rename in three steps.</p>
-''' + recap("Part 4 showed", "A reader’s query is its own assumption about the profile’s shape. When the shape changed, "
-                             "the rides team lost Daniel, with no error. A contract writes the assumptions down.")
+<h1>Where should the contract be checked?</h1>
+<p class="lede">In three places, each run by a different team: the database, the profile team’s API, and the readers’ own tests.</p>
+''' + recap("Part 4 showed", "A query is its reader’s assumption, and a contract writes the assumptions down. Adding is "
+                             "safe for a tolerant reader; a rename goes in three steps. The database checked none of it.")
     return slide("p5-title", body=body, cls="opener", footer=False, notes="""
-Part 4 ended with the profile team still wanting serviceAreas, and Daniel missing from the rides team’s results. Readers also rely on more than the contract promises: Hyrum’s law. This part makes that change without losing anyone, after first asking which changes are safe at all.""")
+Part 4 ended with a gap: nothing stops an old version of the app from saving preferredZones. This part checks the contract in three places. The profile team runs two of them: the API, which checks each request before it saves anything, and the database’s validator, which checks every write, whoever sends it. Each reading team writes the third: tests of what it reads, which the profile team runs before each release. We start with the database, MongoDB’s own check. The notebook ends the part with a payment to another company, where both sides check.""")
 
 
 @slide_fn
-def p5_sort(C, O):
-    rows = "".join(f"<tr><td>{_plain(a)}</td><td>{_plain(b)}</td><td>{_plain(c)}</td></tr>"
-                   for a, b, c in CHANGES)
+def p5_siti(C, O):
     body = f'''
-<table class="t">
-<tr class="thead"><th style="width:21%">Change</th><th style="width:36%">Example</th><th style="width:43%">Breaks a reader that</th></tr>
-{rows}
-</table>
-<p class="note good fragment">Adding is safe for a tolerant reader: one that reads only the fields it uses, and keeps a default for values it does not know.</p>
-<p class="note bad fragment">Renaming, retyping or removing breaks every reader of that field. It needs steps.</p>'''
-    return slide("p5-sort", eyebrow=P5, title="Which changes are safe?", body=body, notes="""
-Every example but one is something they have seen, or will run in this part; the type change is last week’s year query meeting a year saved as text. Ask the room to sort the five into safe and breaking before you reveal the two lines. The catch is the first two: adding broke Part 1’s SELECT * job, and 5.3 shows a new value breaking a reader. Safe depends on how the readers are written. This is where Part 4’s tolerant reader gets its name.""")
-
-
-@slide_fn
-def p5_admin(C, O):
-    body = f'''
-{panel_code(C["5.2"], lang="mongo")}
 <div class="cols">
+{panel_code(C["5.2"], lang="mongo")}
 {panel_docs(O["5.2"], width=60)}
-<div class="grow stack">
-<p class="note good">The promotions read asks for role: passenger, so a new role never reaches it.</p>
 </div>
-</div>'''
-    return slide("p5-admin", eyebrow=P5, tags=[CHECKPOINT, turn("5.1", "5.3"), run("5.2")],
-                 title="A new kind of user: a corporate admin", body=body, notes="""
-Your turn: 5.1 to 5.3, about five minutes. 5.1 is the Part 5 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Then 5.2, and stop at 5.3’s question.
+<p class="note bad">Siti drives a standard car in central, and the rides team’s query misses her: her old app saved preferredZones.</p>'''
+    return slide("p5-siti", eyebrow=P5, tags=[CHECKPOINT, turn("5.1", "5.3"), run("5.2")],
+                 title="Siti signs up with an old version of the app", body=body, notes="""
+Your turn: 5.1 to 5.3, about five minutes. 5.1 is the Part 5 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Its users are the 7 from the seed and Daniel (4.3), and every driver’s zones are under serviceAreas now. Then 5.2 and 5.3.
 
-RideLink starts selling rides to companies: a company’s admin books rides for its staff. Grace Lim is the first, with a new role and a company field. No other profile changed. The second statement is the promotions read from 2.5, unchanged: it still returns the three passengers. Sarah has 2890 points now, after 2.6.""")
+Apps update when their users choose to, so some phones still run versions from before the rename. 4.8 removed preferredZones from the data, not from the old apps. This is Daniel’s case the other way round: now the old name is the wrong one. Nothing checked what her app sent.""")
 
 
 @slide_fn
-def p5_home(C, O):
+def p5_audit(C, O):
     body = f'''
 <div class="cols">
 {panel_code(C["5.3"], lang="py")}
 <div class="grow stack">
-{panel_out(O["5.3"], cls="fragment")}
-<p class="note bad fragment">The strict reader expected passenger, driver or merchant, and failed on Grace.</p>
-<p class="note good fragment">The tolerant reader keeps a default for roles it does not know.</p>
-<p class="note fragment">So a contract should say whether a list of values may grow.</p>
+{panel_out(O["5.3"])}
+<p class="note bad">Siti’s profile is wrong: preferredZones, not serviceAreas.</p>
+<p class="note">A validator checks writes, not the profiles already saved. So the team finds those first, and fixes them.</p>
 </div>
 </div>'''
-    return slide("p5-home", eyebrow=P5, tags=[run("5.3"), ASK],
-                 title="Grace’s role is new. What will each reader do?", body=body, notes="""
-The app opens on a home screen chosen by the role. Two ways to write the lookup: square brackets, or .get with a default. Ask what each will print for Grace, then reveal. The strict one fails with a KeyError, which the cell catches and prints. Nothing warned the team that wrote it: Grace’s profile was saved without a complaint.
+    return slide("p5-audit", eyebrow=P5, tags=[run("5.3")],
+                 title="Check the data first: which profiles break the contract?", body=body, notes="""
+The profile team writes down the part of the contract a machine can check, as JSON Schema. The three roles come from RideLink’s schema document, section 6. In a query, $jsonSchema matches the documents that keep the contract; $nor finds the rest: here, only Siti. MongoDB validates a document when it is written, so a validator switched on now would leave her profile as it is; the team fixes it first, in 5.4.
 
-Adding a value looks like an addition, so it looks safe; it is safe only for readers written to expect new values. If the contract says the list of roles may grow, the home screen team knows to keep a default: as Part 4 put it, a contract also says what readers may not rely on. A validator with a fixed list of roles would reject Grace’s profile outright: Part 6 comes back to that. The 06 lab’s question 3(e) asks the same thing.""")
-
-
-@slide_fn
-def p5_expand(C, O):
-    daniel = excerpt(compact(O["5.5"], 60), ['"serviceAreas"', '"preferredZones"', '"schemaVersion"'])
-    body = f'''
-<div class="cols">
-{panel_code(C["5.4"], lang="mongo")}
-<div class="grow stack">
-{panel_out(O["5.4"], label="5.4 · Output")}
-{panel_out(daniel, label="5.5 · Lines to read")}
-</div>
-</div>
-<p class="note good">Daniel now has both names, and schemaVersion&#160;2, which marks a profile with the new name. No schemaVersion means version&#160;1.</p>'''
-    return slide("p5-expand", eyebrow=P5, tags=[turn("5.4", "5.7"), run("5.4"), run("5.5")],
-                 title="Step 1, expand: give every driver both names", body=body, notes="""
-The profile team still wants serviceAreas. Step 1 gives every driver both names, with the same zones. Your turn: 5.4 to 5.7, about six minutes. The first update copies preferredZones into serviceAreas for Ahmad and Priya; the second copies Daniel’s serviceAreas into preferredZones. The square brackets make each update a pipeline, as in Part 3’s aggregate, so a value starting with a dollar sign is the document’s own field. From now on, the sign-up screen writes both names too.
-
-5.5 looks at Daniel, who signed up in 4.3 with serviceAreas only. The new field sits at the end of preferences: MongoDB keeps fields in the order they were added, and no reader should rely on that order.""")
+It says type, not MongoDB’s bsonType: MongoDB reads both, and Python’s jsonschema reads type, so 5.6 can use the same dictionary. The fixed list of roles is the 06 lab’s question 3(e): a new role, such as a corporate admin, would be rejected until someone adds it to the list.""")
 
 
 @slide_fn
-def p5_both(C, O):
-    old, new = _results(O["5.6"])
+def p5_error(C, O):
     body = f'''
 <div class="cols">
-{panel_code(C["5.6"], lang="mongo")}
+{panel_code(C["5.5"], lang="py")}
 <div class="grow stack">
-{panel_docs(old, width=60, cls="fragment", label="Old name")}
-{panel_docs(new, width=60, cls="fragment", label="New name")}
+<p class="note good">5.4 fixed Siti’s profile with a $rename, and the rides team now finds her. No reader uses preferredZones any more.</p>
+{panel_out(O["5.5"], cls="fragment")}
+<p class="note bad fragment">Rejected, but without a reason: Siti’s app has nothing to show her.</p>
 </div>
-</div>
-<p class="note good fragment">Both find Ahmad and Daniel. The rides team can switch whenever it is ready.</p>'''
-    return slide("p5-both", eyebrow=P5, tags=[run("5.6"), ASK],
-                 title="Step 2, readers switch: who does each query find?", body=body, notes="""
-The first query is the rides team’s query from 4.2, unchanged; the second uses the new name. Ask which drivers each will find, then reveal. Daniel is back. Point out that Ahmad gained two fields, serviceAreas and schemaVersion, and the old query did not notice: it reads only the fields it names. That is the other half of a tolerant reader.""")
+</div>'''
+    return slide("p5-error", eyebrow=P5, tags=[turn("5.4", "5.6"), run("5.5"), ASK],
+                 title="The validator, in error mode: what happens to Siti’s write?", body=body, notes="""
+Your turn: 5.4 to 5.6, about five minutes. Run 5.4, then stop at 5.5’s question. 5.4 fixes Siti’s profile: Part 4 said $rename would break every reader of preferredZones at once; now there are none. She now gets rides.
+
+No profile breaks the contract, so the team puts it on the users collection as a validator, in error mode. %%mongodb has no collMod, so this is PyMongo, with the db from the Helpers cell. Her old app sends the whole preferences object, with preferredZones and no serviceAreas. Ask what will happen, then reveal. Nothing changes: her zones stay central and west. MongoDB 4.4, which the setup installs, gives no reason; versions 5.0 and later add one, but even then the reason reaches the app only if someone passes it on.
+
+Switching a check on is itself a change that can break someone. Here the team checked its data first. On a busy collection it would also run the validator in warn mode for a while: MongoDB saves every write and logs each one that breaks the contract. Then it fixes what the log shows, and only then switches to error. The same idea as Part 4’s expand, switch, contract; the notebook has a paragraph on it.""")
 
 
 @slide_fn
-def p5_contract(C, O):
-    chunks = _results(O["5.7"])
-    assert len(chunks) == 2 and chunks[0].startswith("Matched:"), chunks
-    update, old = chunks[0].split("\n", 1)
+def p5_api(C, O):
     body = f'''
 <div class="cols">
-{panel_code(C["5.7"], lang="mongo")}
+{panel_code(C["5.6"], lang="py")}
 <div class="grow stack">
-{panel_out(update)}
-{panel_docs(old, width=60, label="Old name")}
-{panel_docs(chunks[1], width=60, label="New name")}
+{panel_out(O["5.6"])}
+<p class="note good">The API answers with the reason, so the old app can ask Siti to update it.</p>
+<p class="note">One contract, two checks: MongoDB and jsonschema read the same dictionary.</p>
 </div>
-</div>
-<p class="note warn">A reader still on the old name now finds no drivers. Contract only once every reader has switched: $rename, in one step, would do this to every reader at once.</p>'''
-    return slide("p5-contract", eyebrow=P5, tags=[run("5.7")],
-                 title="Step 3, contract: remove the old name", body=body, notes="""
-The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.
+</div>'''
+    return slide("p5-api", eyebrow=P5, tags=[run("5.6")],
+                 title="The API checks first, and says why", body=body, notes="""
+The app never writes to MongoDB itself: it calls the profile team’s API. save_preferences is a sketch of one call: it checks the profile it would save, with the jsonschema library, and reaches the update only if the check passes. 400 tells the app that its request was wrong, and why. A request from the updated app, with serviceAreas, passes and is saved. The validator stays on behind the API, for every write that does not come through it.""")
 
-Sum up the three steps: at no point did a reader break. During expand and the switch, both names work; the contract step waits until nobody reads the old one. The cost is time and a few extra writes, and someone has to know who the readers are, which is Part 4’s contract again. The notebook has the three steps as a table.""")
+
+@slide_fn
+def p5_catches(C, O):
+    rows = "".join(f"<tr><td>{_plain(a)}</td><td>{_plain(b)}</td><td>{_plain(c)}</td></tr>"
+                   for a, b, c in CATCHES)
+    body = f'''
+<table class="t">
+<tr class="thead"><th style="width:22%">Check</th><th style="width:36%">Catches</th><th style="width:42%">Misses</th></tr>
+{rows}
+</table>
+<p class="note good fragment">Only a consumer test would have caught Part 4’s rename: the rides team tests what it reads, and the profile team runs every reader’s tests before each release.</p>
+<p class="note fragment">So teams use all three. The database is the backstop: when the API checks first, its validator should never fire.</p>'''
+    return slide("p5-catches", eyebrow=P5, title="Each check catches a different mistake", body=body, notes="""
+Read the Misses column: each check’s gap is covered by another. A script or a data fix that writes straight to MongoDB skips the API, which is why the validator stays on. The order matters too: the cheap check at the door first, the database as the floor under it.
+
+The API and the validator check the contract as the profile team writes it. In Part 4 the profile team chose serviceAreas on purpose, so its validator would have accepted Daniel; only the rides team knew that its query read preferredZones. Its test can be as small as: a standard car in central is found by our query. This is consumer-driven contract testing; Pact is one tool for it. The readers write the tests; the owner runs them.
+
+The notebook ends Part 5 with a payment to another company: RideLink’s ChargeRequest to a payment gateway, where each side checks every message against the published contract, because neither can run the other’s tests. The 06 lab writes that contract and runs RideLink’s check; Topic 7 does the same between companies with XML.""")

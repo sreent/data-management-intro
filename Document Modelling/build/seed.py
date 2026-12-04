@@ -38,26 +38,20 @@ def _array_after(js, marker):
     raise ValueError(f"no array after {marker}")
 
 
-DESIGN_B_COLLECTIONS = ["users_b", "savedPlaces_b", "preferences_b", "vehicles_b",
-                        "earnings_b", "paymentMethods_b", "menuItems_b"]
-
-
 def _load():
     js = re.sub(r"^\s*//.*$", "", SEED_JS.read_text(), flags=re.M)
     plans = json.loads(_array_after(js, "db.plans.insertMany("))
     users = json.loads(_array_after(js, "db.users.insertMany("))
-    design_b = {name: json.loads(_array_after(js, f"db.{name}.insertMany("))
-                for name in DESIGN_B_COLLECTIONS}
     plan_ids = {p["planId"] for p in plans}
     assert all(u["subscriptionSnapshot"]["planId"] in plan_ids
                for u in users if "subscriptionSnapshot" in u)
-    return plans, users, design_b
+    return plans, users
 
 
-PLANS, USERS, DESIGN_B = _load()
+PLANS, USERS = _load()
 
 # Part 3: Sarah's rides, all with Ahmad (the only GrabCar driver in the seed).
-# 3.3 inserts the first four and 3.5 the fifth (seed-data.md, Walkthrough 5).
+# 3.2 inserts the first four and 3.4 the fifth (seed-data.md, Walkthrough 5).
 RIDES = [
     {"rideId": f"R-100{i}", "passengerId": "passenger-1001", "driverId": "driver-5582",
      "fare": fare, "date": date}
@@ -73,12 +67,7 @@ DANIEL = {"userId": "driver-5584", "displayName": "Daniel Koh", "role": "driver"
                       "plateNumber": "SKA4321B", "vehicleType": "standard"},
           "preferences": {"maxDistance": 15, "serviceAreas": ["central", "north"], "autoAccept": True}}
 
-# Part 5: RideLink starts selling rides to companies. A company's admin books rides for its
-# staff, so the profile gets a new role (seed-data.md, Walkthrough 7).
-ADMIN = {"userId": "admin-0001", "displayName": "Grace Lim", "role": "corporate_admin",
-         "company": "Example Logistics Pte Ltd"}
-
-# Part 6: Siti signs up with an old version of the driver app, from before the rename, which
+# Part 5: Siti signs up with an old version of the driver app, from before the rename, which
 # still saves "preferredZones" (seed-data.md, Walkthrough 8).
 SITI = {"userId": "driver-5585", "displayName": "Siti Rahman", "role": "driver", "driverType": "grabcar",
         "vehicle": {"make": "Toyota", "model": "Vios", "year": 2019,
@@ -109,11 +98,10 @@ def _data_json(value, width=140, indent=0, lead=0):
 
 
 def helpers_data():
-    """The Helpers cell's lines that define PLANS, USERS, RIDES, DESIGN_B, DANIEL, ADMIN and SITI."""
+    """The Helpers cell's lines that define PLANS, USERS, RIDES, DANIEL and SITI."""
     out = []
     for name, docs, loader in (("PLANS", PLANS, "json"), ("USERS", USERS, "json"), ("RIDES", RIDES, "json"),
-                               ("DESIGN_B", DESIGN_B, "json"), ("DANIEL", DANIEL, "json"),
-                               ("ADMIN", ADMIN, "json"), ("SITI", SITI, "json")):
+                               ("DANIEL", DANIEL, "json"), ("SITI", SITI, "json")):
         text = _data_json(docs)
         assert json.loads(text) == docs
         assert "'''" not in text
