@@ -1,6 +1,7 @@
 """Part 1 — RideLink: one app, many teams. The profile in MySQL tables."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, lines,
-                 panel_code, panel_out, panel_table, affected, turn, run, ASK, slide, _plain)
+                 panel_code, panel_out, panel_table, affected, turn, run, ASK, slide, _plain,
+                 blank_code, fill_answer, panel_answer, FILL)
 
 SECTIONS["s1"] = {"description": "Part 1: RideLink’s profile in MySQL tables, and what it costs every team that reads it",
                   "start": "p1-title"}
@@ -13,6 +14,9 @@ JOIN PaymentMethods p ON p.user_id = u.user_id
 WHERE u.user_id = '{user}'
 ORDER BY s.place_id, p.pm_id;
 '''
+# 1.2 with blanks: students write each join's column (1.3 runs the complete query for Rani)
+HOME_BLANKS = HOME_SCREEN.replace("ON s.user_id", "ON ___").replace("ON p.user_id", "ON ___")
+assert HOME_BLANKS.count("___") == 2
 
 CELLS.extend([
     md(r'''
@@ -80,8 +84,13 @@ UNION ALL SELECT 'PaymentMethods', COUNT(*) FROM PaymentMethods;
 
     step("1.2", "Load Sarah's home screen with one query",
          body="The home screen needs Sarah's name, her saved places and her payment methods. One query joins the three tables. "
-              "Sarah has 2 saved places and 2 payment methods."),
-    code("%%sql" + HOME_SCREEN.format(user="passenger-1001"), label="1.2"),
+              "Sarah has 2 saved places and 2 payment methods.",
+         task="in each `JOIN`, the column of that table that points to the user. `s` and `p` are the tables' short "
+              "names; 1.1 created the columns."),
+    blank_code("%%sql" + HOME_BLANKS.format(user="passenger-1001"), label="1.2",
+               answers=["s.user_id", "p.user_id"], done="%%sql" + HOME_SCREEN.format(user="passenger-1001")),
+    fill_answer("1.2", "%%sql" + HOME_BLANKS.format(user="passenger-1001"), "sql",
+                "Each table's `user_id` points to the row in `Users` it belongs to: the foreign keys 1.1 created."),
     expect("**4 rows.** Row multiplication: the join pairs every saved place with every payment method (2 × 2), "
            "so each place appears twice, each payment method appears twice, and Sarah's name appears four times. "
            "The app has to remove the duplicates."),
@@ -228,7 +237,26 @@ def p1_tables(C, O):
 </div>'''
     return slide("p1-tables", eyebrow=P1, tags=[turn("1.1", "1.4"), run("1.1")],
                  title="In tables, the profile is spread over three tables", body=body, notes="""
-Your turn: 1.1 to 1.4, about five minutes in all. Run 1.1 together, then 1.2, and stop at 1.3’s question. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
+Your turn: 1.1 to 1.4, about seven minutes in all. Run 1.1 together; 1.2 has two blanks to fill in, then stop at 1.3’s question. Point out the payment table: a card has last4 and no balance, a wallet the reverse, so every row has an empty column.""")
+
+
+@slide_fn
+def p1_home(C, O):
+    body = f'''
+<p class="lede">The home screen needs Sarah’s name, saved places and payment methods: one query over three tables.</p>
+<div class="cols">
+{panel_code(C["1.2"], lang="sql")}
+<div class="grow stack">
+{panel_answer([("s.user_id", "points each saved place to its user"),
+               ("p.user_id", "points each payment method to its user")])}
+{panel_table(O["1.2#table"], cls="fragment", label="1.2 · Sarah", status=affected(O["1.2"]))}
+</div>
+</div>'''
+    return slide("p1-home", eyebrow=P1, tags=[FILL, run("1.2")],
+                 title="Sarah’s home screen: which columns join the tables?", body=body, notes="""
+Fill in the blanks: about two minutes. The tables slide before this one shows the columns, and 1.1 created them. Each JOIN needs the column of its table that points to the user. Reveal the answer, then what the query prints.
+
+Sarah’s 4 rows are row multiplication, from Topic 4: the join pairs each saved place with each payment method (2 × 2), so her name comes back four times and the app has to remove the duplicates. Every team that reads the profile writes a query like this one.""")
 
 
 @slide_fn
@@ -240,17 +268,15 @@ def p1_join(C, O):
 <p class="lede">Sarah has 2 saved places and 2 payment methods. Rani has none, and one payment method.</p>
 <div class="cols">
 <div class="grow stack">
-{panel_code(C["1.2"], lang="sql")}
+{panel_code(C["1.3"], lang="sql")}
 {rani}
 </div>
 {panel_table(O["1.2#table"], label="1.2 · Sarah", status=affected(O["1.2"]))}
 </div>
 <p class="note bad fragment">No rows, and no error: an inner join drops a user who is missing from any joined table.</p>'''
-    return slide("p1-join", eyebrow=P1, tags=[run("1.2"), run("1.3"), ASK],
+    return slide("p1-join", eyebrow=P1, tags=[run("1.3"), ASK],
                  title="4 rows for Sarah. What will Rani get?", body=body, notes="""
-Sarah’s 4 rows are row multiplication, from Topic 4: the join pairs each saved place with each payment method (2 × 2), so her name comes back four times and the app has to remove the duplicates.
-
-Then ask for answers before anyone runs 1.3. Most people expect one row, for her payment method. Rani’s home screen would be blank, and no error says why: the first quiet failure of the day. A LEFT JOIN would keep her, padded with NULL; 1.4 uses one.""")
+1.3 is the same query, for Rani; Sarah’s 4 rows from 1.2 stay on the right. Ask for answers before anyone runs it. Most people expect one row, for her payment method. Rani’s home screen would be blank, and no error says why: the first quiet failure of the day. A LEFT JOIN would keep her, padded with NULL; 1.4 uses one.""")
 
 
 def _between(src, first_marker, last_marker):

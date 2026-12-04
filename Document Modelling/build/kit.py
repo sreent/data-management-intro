@@ -43,14 +43,17 @@ def block(first, last, title):
     return md(f"### Your turn: {first}–{last} · {title}")
 
 
-def step(label, title, body=None, ask=None):
+def step(label, title, body=None, ask=None, task=None):
     """Markdown heading for a numbered step, inside its block. `ask` is the
-    question students answer before running the cell."""
+    question students answer before running the cell; `task` says what to
+    write in a cell with blanks (blank_code)."""
     parts = [f"#### ▶ {label} {title}"]
     if body:
         parts.append(body.strip())
     if ask:
         parts.append(f"**Before you run:** {ask.strip()}")
+    if task:
+        parts.append(f"**Fill in the blanks:** {task.strip()}")
     return md("\n\n".join(parts))
 
 
@@ -61,6 +64,39 @@ def expect(text):
 def answer(text):
     return md("<details><summary><strong>Answer</strong></summary>\n\n"
               + text.strip() + "\n\n</details>")
+
+
+# Cells students complete. ___ marks each blank; the notebook keeps the blanks, and the
+# local test copy runs the completed cell, so the outputs the slides show are the answer's.
+BLANK = "___"
+FILLS = {}  # label -> the answers for its blanks, in order
+
+
+def fill(src, answers):
+    """`src` with each ___ replaced, in order, by its answer."""
+    parts = src.split(BLANK)
+    assert len(parts) == len(answers) + 1, (len(parts) - 1, answers)
+    return parts[0] + "".join(a + p for a, p in zip(answers, parts[1:]))
+
+
+def blank_code(src, label, answers, done):
+    """A cell with blanks. `done` is the complete cell the rest of the build uses;
+    filling the blanks must give exactly that."""
+    src = src.strip("\n")
+    assert fill(src, answers) == done.strip("\n"), label
+    FILLS[label] = list(answers)
+    return code(src, label=label, test=done)
+
+
+def filled(C, label):
+    """The completed code of a cell with blanks, for a slide that shows it done."""
+    return fill(C[label], FILLS[label])
+
+
+def fill_answer(label, src, lang, why):
+    """The collapsed Answer under a cell with blanks: the completed cell, then why."""
+    fence = {"sql": "sql", "mongo": "javascript", "py": "python"}[lang]
+    return answer(f"```{fence}\n{fill(src.strip(chr(10)), FILLS[label])}\n```\n\n{why.strip()}")
 
 
 # ------------------------------------------------------------------ slides
@@ -121,9 +157,20 @@ def lines(src, first, last=None):
 def panel_code(src_lines, lang="py", cls=""):
     if isinstance(src_lines, str):
         src_lines = src_lines.split("\n")
-    body = "<br>".join(_highlight(l, lang) for l in src_lines)
+    body = "<br>".join(_highlight(l, lang).replace(BLANK, f'<span class="blank">{BLANK}</span>')
+                       for l in src_lines)
     classes = ("code " + cls).strip()
     return f'<div class="{classes}"><p class="mono">{body}</p></div>'
+
+
+def panel_answer(rows, cls="fragment", label="Answer"):
+    """What fills each blank, and why: the answer a fill-in slide reveals on click.
+    `rows` is [(value, why), ...]; the values line up in one column."""
+    width = max(len(v) for v, _ in rows) * 14.4 + 8
+    body = "".join(f'<div class="ans"><p class="mono filled" style="width:{width:.0f}px">{esc(v)}</p>'
+                   f'<p class="why">{esc(w)}</p></div>' for v, w in rows)
+    classes = ("out " + cls).strip()
+    return f'<div class="{classes}"><p class="label">{esc(label)}</p>{body}</div>'
 
 
 def panel_out(text, cls="", label="Output"):
@@ -219,6 +266,7 @@ def turn(first, last):
 
 
 ASK = pill("ask", "Before you run", "Clock")
+FILL = pill("ask", "Fill in the blanks", "Wrench")
 CHECKPOINT = pill("checkpoint", "Checkpoint", "Database")
 
 # Ocean's state marks: a circle in the state's tone (kelp-700, amber-700, coral-700) with

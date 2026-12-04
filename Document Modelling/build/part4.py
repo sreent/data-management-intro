@@ -3,8 +3,9 @@ import json
 import re
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap, excerpt, compact)
-from seed import DANIEL
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap, excerpt, compact,
+                 blank_code, fill_answer, panel_answer, FILL)
+from seed import DANIEL, USERS
 
 SECTIONS["s4"] = {"description": "Part 4: what the profile’s readers rely on, the contract that writes it down, "
                                  "which changes are safe, and a rename in three steps",
@@ -14,6 +15,18 @@ SECTIONS["s4"] = {"description": "Part 4: what the profile’s readers rely on, 
 MATCH = '''db.users.find({"vehicle.vehicleType": "standard",
                "preferences.preferredZones": "central"},
               {"_id": 0, "displayName": 1})'''
+# 4.2's blanks: the two paths (4.3, 4.7 and 4.8 reuse MATCH as it is)
+MATCH_BLANKS = MATCH.replace('"vehicle.vehicleType"', '"___"').replace('"preferences.preferredZones"', '"___"')
+assert MATCH_BLANKS.count("___") == 2
+
+# Ahmad's profile, in part, from the seed: where 4.2's two fields are
+_AHMAD = next(u for u in USERS if u["userId"] == "driver-5582")
+_v, _p, _j = _AHMAD["vehicle"], _AHMAD["preferences"], lambda x: json.dumps(x, ensure_ascii=False)
+AHMAD_PART = (
+    f'{{"displayName": {_j(_AHMAD["displayName"])}, "role": {_j(_AHMAD["role"])},\n'
+    f' "vehicle": {{"make": {_j(_v["make"])}, "model": {_j(_v["model"])}, ..., "vehicleType": {_j(_v["vehicleType"])}}},\n'
+    f' "preferences": {{"maxDistance": {_j(_p["maxDistance"])}, "preferredZones": {_j(_p["preferredZones"])}, ...}},\n'
+    f' ...}}')
 
 SIGN_UP = '''db.users.insertMany([
   {"userId": "driver-5584", "displayName": "Daniel Koh",
@@ -146,9 +159,15 @@ Every team that reads the profile relies on its shape: the field names, what is 
 
     step("4.2", "Run the rides team's matching query",
          body="To offer a ride in the central zone that needs a standard car, the rides team asks the profile for "
-              "drivers whose `vehicle.vehicleType` is `standard` and whose `preferences.preferredZones` include "
-              "`central`."),
-    code("%%mongodb\n" + MATCH, label="4.2"),
+              "drivers who have a standard car and work in the central zone. Ahmad's profile, in part:\n\n"
+              "```\n" + AHMAD_PART + "\n```",
+         task="the path to each of the two fields, in dot notation: the outer field, a dot, then the field inside "
+              "it, as in the films lab's `\"releases.country\"`."),
+    blank_code("%%mongodb\n" + MATCH_BLANKS, label="4.2",
+               answers=["vehicle.vehicleType", "preferences.preferredZones"], done="%%mongodb\n" + MATCH),
+    fill_answer("4.2", "%%mongodb\n" + MATCH_BLANKS, "mongo",
+                "`vehicleType` is inside `vehicle`, and `preferredZones` inside `preferences`. `preferredZones` is a "
+                "list: matching it to one value finds the lists that contain that value."),
     expect('`{"displayName": "Ahmad Ibrahim"}`: Ahmad is the only GrabCar driver so far.'),
 
     step("4.3", "Daniel signs up",
@@ -276,16 +295,18 @@ After the break. Parts 1 to 3 stored the profile; Parts 4 and 5 are about the ag
 @slide_fn
 def p4_match(C, O):
     body = f'''
+{panel_out(AHMAD_PART, label="Ahmad’s profile, in part")}
 <div class="cols">
 {panel_code(C["4.2"], lang="mongo")}
 <div class="grow stack">
-{panel_docs(O["4.2"], width=60)}
-<p class="note">The rides team reads a driver’s vehicle and zones. Ahmad is the only GrabCar driver so far.</p>
+{panel_answer([("vehicle.vehicleType", "the car’s type, inside vehicle"),
+               ("preferences.preferredZones", "the zones, inside preferences")])}
+{panel_docs(O["4.2"], width=60, cls="fragment")}
 </div>
 </div>'''
-    return slide("p4-match", eyebrow=P4, tags=[CHECKPOINT, turn("4.1", "4.4"), run("4.2")],
+    return slide("p4-match", eyebrow=P4, tags=[CHECKPOINT, turn("4.1", "4.4"), FILL, run("4.2")],
                  title="The rides team’s query: a standard car, in central", body=body, notes="""
-Your turn: 4.1 to 4.4, about six minutes. Everyone runs 4.1, the Part 4 checkpoint, then 4.2, and stops at 4.3’s question. A real matching query has more conditions; two are enough here: a standard car, and the central zone. This is the ride matching row of Part 1’s table of teams.""")
+Your turn: 4.1 to 4.4, about eight minutes. Everyone runs 4.1, the Part 4 checkpoint, then fills in 4.2’s two blanks, runs it, and stops at 4.3’s question. Ahmad’s profile, at the top, shows where the two fields are; the paths use dot notation, as in the films lab. Reveal the answer, then the output: Ahmad is the only GrabCar driver so far. A real matching query has more conditions; two are enough here: a standard car, and the central zone. This is the ride matching row of Part 1’s table of teams.""")
 
 
 @slide_fn
