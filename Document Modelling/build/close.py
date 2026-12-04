@@ -101,7 +101,7 @@ Topic 11 follows one ride through RideLink's stores. In its design, the ride and
 
 ### Next: test today's answer in the 06 lab
 
-Today argued for one design. The 06 lab, about two hours, builds the other one too, runs the same tasks on both, and asks for a verdict that cites the results. It opens with a short warm-up: finding and correcting one element in an array, which neither the films lab nor today covered.
+Today argued for one design. The 06 lab, about two hours, builds the other one too, runs the same tasks on both, and asks for a verdict that cites the results. It opens with a short warm-up on arrays: finding one element, as in the films lab, then correcting it, which neither the films lab nor today covered.
 
 ''' + _table(("In the lab", "What it tests from today"), LAB) + r'''
 
@@ -176,7 +176,7 @@ def close_lab(C, O):
 </table>
 <p class="note">Then Topic 7: contracts between companies, written in XML.</p>'''
     return slide("close-lab", eyebrow=CLOSE, title="Next: test today’s answer in the 06 lab", body=body, notes="""
-About two hours, and it follows today’s parts in order. It opens with a short warm-up that neither last week’s films lab nor today covered: finding and correcting one element in an array. Design B is the other extreme from Part 3: every part of the profile in a collection of its own. Running the same tasks on both designs gives the evidence for the verdict. The change of their own repeats Part 4’s steps with a new role and a new type; the checks repeat Part 5 on new data, including the ChargeRequest from the end of Part 5 in the notebook.
+About two hours, and it follows today’s parts in order. It opens with a short warm-up on arrays: finding one element, as in last week’s films lab, then correcting it, which neither the films lab nor today covered. Design B is the other extreme from Part 3: every part of the profile in a collection of its own. Running the same tasks on both designs gives the evidence for the verdict. The change of their own repeats Part 4’s steps with a new role and a new type; the checks repeat Part 5 on new data, including the ChargeRequest from the end of Part 5 in the notebook.
 
 The index part is Topic 5’s EXPLAIN in MongoDB’s form, explain("executionStats"), on the rides team’s matching query. Two lines to read: the stage, COLLSCAN for a scan of every document or IXSCAN for an index, and totalDocsExamined, the number of documents read.
 
