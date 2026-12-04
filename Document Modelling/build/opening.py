@@ -220,11 +220,11 @@ def question(C, O):
 <div class="cols">
 <div class="grow stack">
 <p class="eyebrow">Last week</p>
-<p class="lede">In the films lab you stored films as JSON documents, filtered on fields, arrays and nested documents, and changed a film in place with $set.</p>
+<p class="lede">In the JSON and MongoDB code-along you stored the shop’s orders as JSON documents, filtered on fields, arrays and nested documents, and corrected a line in place with $set.</p>
 </div>
 <div class="card quote">
 <p class="label">Last week’s slide</p>
-<p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions (next topic!)”</p>
+<p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions”</p>
 </div>
 </div>
 <p class="eyebrow">Today’s question</p>

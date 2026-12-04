@@ -88,7 +88,7 @@ It starts where the code-along ended: the same RideLink data, every driver's zon
 
 | Part | What it tests from the code-along |
 |---|---|
-| 1 · Warm-up: find one element in a list, then correct it (~15 min) | The films lab's `$elemMatch`, and Part 2's updates |
+| 1 · Warm-up: find one element in a list, then correct it (~15 min) | The JSON and MongoDB code-along's `$elemMatch` and `$`, and Part 2's updates |
 | 2 · What goes where: Design B, beside today's design (~30 min) | Part 3's three questions |
 | 3 · A change of your own: a new value, a new type, in steps (~25 min) | Part 4: safe changes; expand, switch, contract |
 | 4 · Check it: a menu contract, warn then error, a reader's test (~25 min) | Part 5: the data first, then three places |
