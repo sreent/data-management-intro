@@ -267,7 +267,7 @@ Each part of the code-along starts from these documents: its checkpoint loads th
 | 5.3 | quantity sold and revenue per product | Gadget Y 2, 159.98; Gadget X 2, 99.98; Widget A 6, 59.94; Widget B 3, 44.97; Cable USB-C 6, 29.94. Screen 24" is not listed. |
 | 5.4 | orders per customer (`$lookup`) | Alice 2, Bob 2, Carol 2, Dave 1, Eve 0 |
 
-> The SQL beside 4.2, 5.3 and 5.4 in the code-along gives the same on seed-data.sql, except 4.2: there `trg_orderline_after_update` recomputes `order_total` as `DECIMAL(10,2)`, 44.94.
+> The SQL shown beside the steps in the code-along gives the same on seed-data.sql, with two differences. At 4.2, `trg_orderline_after_update` recomputes `order_total` as `DECIMAL(10,2)`: 44.94. At 4.9, the foreign key from payments refuses the `DELETE`, and nothing is deleted.
 
 ---
 

@@ -185,9 +185,9 @@ This shop keeps its money as plain numbers, as written in `seed-data.sql`, so fr
     code(DELETE, label="4.9"),
     answer("**2: orders 101 and 102,** Alice's. Order 103 is from April but `shipped`; 105 and 107 are "
            "completed, but from July and August. Their lines and payments were inside them, so they went too, "
-           "and nothing checked. In MySQL, `ON DELETE CASCADE` deleted the lines, but the foreign key from "
-           "`payments` refused the `DELETE`: *Cannot delete or update a parent row: a foreign key constraint "
-           "fails*. And `deleteMany({})`, with an empty filter, deletes every order."),
+           "and nothing checked. In MySQL, the foreign key from `payments` refused the `DELETE`, so nothing was "
+           "deleted: *Cannot delete or update a parent row: a foreign key constraint fails*. `ON DELETE CASCADE` "
+           "covers the lines, not the payments. And `deleteMany({})`, with an empty filter, deletes every order."),
     md(r'''
 ### What Part 4 showed
 
@@ -317,7 +317,7 @@ def p4_delete(C, O):
                  body=body, notes="""
 Completed and before 1 July 2024: Alice’s 101 and 102. 103 is from April but shipped, not completed. The dates are text in year-month-day order, so $lt compares them as dates.
 
-What was inside the documents went with them. In MySQL, ON DELETE CASCADE deleted the lines, but the payments’ foreign key refused: a payment must keep its order. MongoDB has no foreign keys; deleteMany({}) would delete every order.""")
+What was inside the documents went with them. In MySQL, the payments’ foreign key refused the DELETE, and nothing went: ON DELETE CASCADE covers the lines, but a payment must keep its order. MongoDB has no foreign keys; deleteMany({}) would delete every order.""")
 
 
 @slide_fn
