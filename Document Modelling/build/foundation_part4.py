@@ -1,7 +1,7 @@
 """JSON and MongoDB code-along, Part 4 — Correct one line of an order, and other changes."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, blank_code,
                  fill_answer, panel_code, panel_answer, panel_docs, panel_out, recap, turn, run, ASK, FILL,
-                 CHECKPOINT, slide, esc)
+                 CHECKPOINT, slide)
 
 P4 = "Part 4 · Correct an element"
 
@@ -83,7 +83,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 4 — Correct one line of an order, and other changes (~25 min)
+## Part 4 — Correct one line of an order, and other changes (~30 min)
 
 Carol's order 106 is still pending, so she can change it. In MySQL, each change to an order's lines was an `UPDATE`, `INSERT` or `DELETE` on `order_lines`, and a trigger kept `orders.order_total` in step with the lines (Topic 5). Here the lines are inside the order and no trigger runs: each update changes a line and the total together.
 '''),
@@ -113,7 +113,11 @@ Carol's order 106 is still pending, so she can change it. In MySQL, each change 
          body="BSON's `Decimal128` stores a decimal amount exactly, as MySQL's `DECIMAL` does. `%%mongodb` cannot "
               "write one, so this cell is Python, with PyMongo's `db` from the Helpers cell. It makes the same "
               "addition in Python, then in a document of its own, in a collection called `money`: once as "
-              "doubles, and once as `Decimal128`."),
+              "doubles, and once as `Decimal128`.\n\n"
+              "The document goes in with `insert_one`, which adds one document to a collection. The first insert "
+              "makes the collection: MongoDB needs no `CREATE TABLE` first. `insert_many` adds a list of "
+              "documents, as the checkpoint cells do to load the shop; in `%%mongodb`, the two are `insertOne` "
+              "and `insertMany`. `drop` deletes the collection, so the cell starts afresh each time it runs."),
     code(MONEY, label="4.3"),
     expect("`In Python: 44.940000000000005`: the double is not MongoDB's doing. Then the document, with "
            "`'as_double': 44.940000000000005` and `'as_decimal': Decimal128('44.94')`."),
@@ -159,13 +163,13 @@ This shop keeps its money as plain numbers, as written in `seed-data.sql`, so fr
 
     block("4.7", "4.9", "Two ways to get an update wrong, and deleting"),
     step("4.7", "Carol cancels: an update with no operator",
-         body="Carol cancels order 106. This update has the new status, but no operator.",
-         ask="What will happen?"),
+         body="Carol cancels order 106. This update has the new status, but no operator."),
     code(NO_OPERATOR, label="4.7"),
-    answer("**It is refused:** `update only works with $ operators`. `updateOne` and `updateMany` take "
-           "operators, which say what to change: `{\"$set\": {\"status\": \"cancelled\"}}` sets `status` and "
-           "keeps the rest. Replacing a whole document is a command of its own, `replaceOne`, which 4.8 runs. (The older `update` "
-           "command, still in many tutorials, took a document with no operator as a whole new document.)"),
+    expect("`MongoDB error: update only works with $ operators`: the update is refused. `updateOne` and "
+           "`updateMany` take operators, which say what to change: `{\"$set\": {\"status\": \"cancelled\"}}` sets "
+           "`status` and keeps the rest. Replacing a whole document is a command of its own, `replaceOne`, which "
+           "4.8 runs. (The older `update` command, still in many tutorials, took a document with no operator as "
+           "a whole new document.)"),
 
     step("4.8", "Carol cancels: replaceOne",
          body="`replaceOne` replaces the whole document with the one it is given, and keeps only the `_id`.",
@@ -180,14 +184,14 @@ This shop keeps its money as plain numbers, as written in `seed-data.sql`, so fr
          body="The shop moves its completed orders from before 1 July 2024 to an archive, then deletes them here. "
               "`deleteMany` deletes every document that matches its filter. Dates here are text in year-month-day "
               "order, so comparing them as text compares the dates. `distinct` then lists the `_id` of each order "
-              "left.\n\nIn SQL:\n\n```sql\n" + SQL["4.9"] + "\n```",
-         ask="How many orders will it delete? What happens to their lines and payments?"),
+              "left.\n\nIn SQL:\n\n```sql\n" + SQL["4.9"] + "\n```"),
     code(DELETE, label="4.9"),
-    answer("**2: orders 101 and 102,** Alice's. Order 103 is from April but `shipped`; 105 and 107 are "
-           "completed, but from July and August. Their lines and payments were inside them, so they went too, "
-           "and nothing checked. In MySQL, the foreign key from `payments` refused the `DELETE`, so nothing was "
-           "deleted: *Cannot delete or update a parent row: a foreign key constraint fails*. `ON DELETE CASCADE` "
-           "covers the lines, not the payments. And `deleteMany({})`, with an empty filter, deletes every order."),
+    expect("`Deleted 2 document(s)`, then the 5 orders left, 103 to 107: Alice's orders 101 and 102 are gone. "
+           "Order 103 is from April but `shipped`; 105 and 107 are completed, but from July and August. The "
+           "lines and payments of 101 and 102 were inside them, so they went too, and nothing checked. In "
+           "MySQL, the foreign key from `payments` refused the `DELETE`, so nothing was deleted: *Cannot delete "
+           "or update a parent row: a foreign key constraint fails*. `ON DELETE CASCADE` covers the lines, not "
+           "the payments. And `deleteMany({})`, with an empty filter, deletes every order."),
     md(r'''
 ### What Part 4 showed
 
@@ -198,6 +202,7 @@ This shop keeps its money as plain numbers, as written in `seed-data.sql`, so fr
 | add an element to an array; remove the elements that meet a condition | `$push`; `$pull` |
 | add to a number | `$inc`: as doubles, 39.95 + 4.99 gave 44.940000000000005; as `Decimal128`, 44.94 |
 | change a field and keep the rest | `$set`: not an update with no operator, nor `replaceOne` by mistake |
+| add a document; a list of documents | `insertOne`; `insertMany` (`insert_one` and `insert_many` in Python): the first insert makes the collection |
 | delete documents | `deleteMany(filter)`: what is inside them goes too |
 
 In MySQL, a trigger kept the total in step and a foreign key protected the payments. Here, each update keeps the total in step itself, and nothing protects the payments.
@@ -210,7 +215,7 @@ SECTIONS["s4"] = {"description": "Part 4: correct one line of an order, and othe
 @slide_fn
 def p4_title(C, O):
     body = '''
-<p class="eyebrow">Part 4 · 25 min</p>
+<p class="eyebrow">Part 4 · 30 min</p>
 <h1>Correct one line of an order, and other changes</h1>
 <p class="lede">Carol’s pending order 106: one more cable, a line in, a line out. Then a rename, a cancellation gone wrong, and a delete.</p>
 ''' + recap("Part 3 showed", "A condition on an array asks whether any element meets it; two conditions can be met "
@@ -238,8 +243,11 @@ def p4_money(C, O):
     body = f'''
 {panel_code(C["4.3"], lang="py")}
 {panel_out(O["4.3"])}
-<p class="note good">Decimal128 stores cents exactly, as MySQL’s DECIMAL does. This shop keeps plain numbers, so from here each update sets the total, worked out to the cent.</p>'''
-    return slide("p4-money", eyebrow=P4, tags=[run("4.3")], title="Money, exactly: Decimal128", body=body, notes="""
+<p class="note">insert_one adds a document, and the first insert makes the collection: no CREATE TABLE. Decimal128 stores cents exactly, as MySQL’s DECIMAL does; this shop keeps plain numbers.</p>'''
+    return slide("p4-money", eyebrow=P4, tags=[run("4.3")], title="A document in, and money exactly: Decimal128",
+                 body=body, notes="""
+The document goes in with insert_one: one document, into a collection that the first insert makes, so there is no CREATE TABLE. insert_many adds a list; the checkpoint cells load the shop with it. In %%mongodb the two are insertOne and insertMany. drop deletes the collection, so the cell starts afresh each time.
+
 %%mongodb cannot write a Decimal128, so this cell is Python, with PyMongo, the driver an app would use. Python gives the same 44.940000000000005: doubles, not MongoDB. A shop should keep money as Decimal128, or as whole cents. This one keeps the seed’s plain numbers, so the next updates set each total, worked out to the cent, as the app would.""")
 
 
@@ -299,7 +307,7 @@ def p4_cancel(C, O):
 <p class="note fragment">The update Carol needed: {{"$set": {{"status": "cancelled"}}}}. replaceOne kept the _id and dropped everything else, with no error.</p>'''
     return slide("p4-cancel", eyebrow=P4, tags=[turn("4.7", "4.9"), run("4.7"), run("4.8"), ASK],
                  title="Carol cancels: two ways to get it wrong", body=body, notes="""
-Your turn: 4.7 to 4.9, about six minutes. Each has a question; answer it before running the cell.
+Your turn: 4.7 to 4.9, about five minutes. 4.7 runs as it is; answer 4.8’s question before running it; then run 4.9.
 
 4.7: an update with no operator is refused. The older update() command, still in many tutorials, took such a document as a whole new document. 4.8 does that deliberately: replaceOne is for replacing a whole document, and order 106 loses its customer, lines and total without a word. Part 5’s checkpoint loads it again.""")
 
@@ -313,26 +321,9 @@ def p4_delete(C, O):
 </div>
 <p class="note bad fragment">Orders 101 and 102 went, with their lines and payments, and nothing checked. In MySQL, the foreign key from payments refused this DELETE.</p>
 <p class="note fragment">deleteMany({{}}), with an empty filter, deletes every order.</p>'''
-    return slide("p4-delete", eyebrow=P4, tags=[run("4.9"), ASK], title="Delete the old completed orders: how many?",
+    return slide("p4-delete", eyebrow=P4, tags=[run("4.9")],
+                 title="Delete old orders: their lines and payments go too",
                  body=body, notes="""
 Completed and before 1 July 2024: Alice’s 101 and 102. 103 is from April but shipped, not completed. The dates are text in year-month-day order, so $lt compares them as dates.
 
 What was inside the documents went with them. In MySQL, the payments’ foreign key refused the DELETE, and nothing went: ON DELETE CASCADE covers the lines, but a payment must keep its order. MongoDB has no foreign keys; deleteMany({}) would delete every order.""")
-
-
-@slide_fn
-def p4_summary(C, O):
-    rows = [
-        ("Change the element the query found", '"lines.$.quantity"'),
-        ("Change every element a filter matches", '"lines.$[line].name", array_filters'),
-        ("Add an element; remove elements", "$push; $pull, with a condition"),
-        ("Add to a number", "$inc: exact only as Decimal128"),
-        ("Change a field, keep the rest", "$set: not replaceOne"),
-        ("Delete documents", "deleteMany(filter): what is inside goes too"),
-    ]
-    trs = "".join(f'<tr><td>{esc(a)}</td><td><p class="mono">{esc(b)}</p></td></tr>' for a, b in rows)
-    body = f'''
-<table class="t"><tr class="thead"><th style="width:44%">To</th><th style="width:56%">Write</th></tr>{trs}</table>
-<p class="note">In MySQL, a trigger kept the total in step and a foreign key protected the payments. Here, each update keeps the total in step itself, and nothing protects the payments.</p>'''
-    return slide("p4-summary", eyebrow=P4, title="What Part 4 showed: changing documents", body=body, notes="""
-The rows in the order of the part. The note is the trade: what was a table’s job in MySQL, a trigger or a foreign key, is now the job of whoever writes the update.""")

@@ -186,7 +186,7 @@ This part checks the data the profile team already has, then switches on the dat
            "and `west`. The database refuses the write but does not say why, so Siti's app has nothing useful to "
            "show her. (MongoDB 4.4, which the setup installs, gives no reason; versions 5.0 and later add one.)"),
     md(r'''
-**Switching a check on is itself a change**, and it can break someone. Here the team checked its data first (5.3) and fixed what it found (5.4), and only then rejected writes. On a large collection, with many versions of the app writing to it, there is one more step: with `validationAction: "warn"`, MongoDB saves every write and logs each one that breaks the contract, so the team can find the apps that still send the old shape before it rejects anything. Warn, fix, then error: the same idea as Part 4's expand, switch, contract.
+**Switching a check on is itself a change**, and it can break someone. Here the team checked its data first (5.3) and fixed what it found (5.4), and only then rejected writes. On a large collection, with many versions of the app writing to it, there is one more step: with `validationAction: "warn"`, MongoDB saves every write and logs each one that breaks the contract, so the team can find the apps that still send the old shape before it rejects anything. Warn, fix, then error: the same idea as Part 4's rename, which removed the old name only after every reader had switched.
 '''),
 
     step("5.6", "Check in the API, with the same contract",
@@ -296,7 +296,7 @@ Your turn: 5.4 to 5.6, about five minutes. Run 5.4, then stop at 5.5’s questio
 
 No profile breaks the contract, so the team puts it on the users collection as a validator, in error mode. %%mongodb has no collMod, so this is PyMongo, with the db from the Helpers cell. Her old app sends the whole preferences object, with preferredZones and no serviceAreas. Ask what will happen, then reveal. Nothing changes: her zones stay central and west. MongoDB 4.4, which the setup installs, gives no reason; versions 5.0 and later add one, but even then the reason reaches the app only if someone passes it on.
 
-Switching a check on is itself a change that can break someone. Here the team checked its data first. On a busy collection it would also run the validator in warn mode for a while: MongoDB saves every write and logs each one that breaks the contract. Then it fixes what the log shows, and only then switches to error. The same idea as Part 4’s expand, switch, contract; the notebook has a paragraph on it.""")
+Switching a check on is itself a change that can break someone. Here the team checked its data first. On a busy collection it would also run the validator in warn mode for a while: MongoDB saves every write and logs each one that breaks the contract. Then it fixes what the log shows, and only then switches to error. The same idea as Part 4’s rename in three steps; the notebook has a paragraph on it.""")
 
 
 @slide_fn
@@ -324,7 +324,7 @@ def p5_catches(C, O):
 <tr class="thead"><th style="width:22%">Check</th><th style="width:36%">Catches</th><th style="width:42%">Misses</th></tr>
 {rows}
 </table>
-<p class="note good fragment">Only a consumer test would have caught Part 4’s rename: the rides team tests what it reads, and the profile team runs every reader’s tests before each release.</p>
+<p class="note good fragment">Only a consumer test would have caught Part 4’s rename. The API and the validator check the contract as the profile team writes it, and the profile team renamed the field on purpose. The rides team’s test checks what it reads, and the profile team runs it before each release.</p>
 <p class="note fragment">So teams use all three. The database is the backstop: when the API checks first, its validator should never fire.</p>'''
     return slide("p5-catches", eyebrow=P5, title="Each check catches a different mistake", body=body, notes="""
 Read the Misses column: each check’s gap is covered by another. A script or a data fix that writes straight to MongoDB skips the API, which is why the validator stays on. The order matters too: the cheap check at the door first, the database as the floor under it.

@@ -38,7 +38,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 3 — Search an array: any line, or one line that meets every condition? (~20 min)
+## Part 3 — Search an array: any line, or one line that meets every condition? (~15 min)
 
 Each order's lines are an array of objects. Dot notation reaches into an array too: `"lines.name"` is the `name` of each line. A condition on it asks whether **any** line meets it. With two conditions, that rule has a catch.
 '''),
@@ -52,11 +52,11 @@ Each order's lines are an array of objects. Dot notation reaches into an array t
 
     step("3.2", "Orders with a Cable line",
          body="Which orders have a Cable USB-C line? In MySQL, the lines were rows of `order_lines`, and the "
-              "product's name was in `products`.\n\nIn SQL:\n\n```sql\n" + SQL["3.2"] + "\n```",
-         ask="Order 103 has three lines, and only one of them is a Cable. Will order 103 be found?"),
+              "product's name was in `products`.\n\nIn SQL:\n\n```sql\n" + SQL["3.2"] + "\n```"),
     code('%%mongodb\ndb.orders.find({"lines.name": "Cable USB-C"}, {"status": 1})', label="3.2"),
-    answer("**Yes: orders 103, 106 and 107.** One line that meets the condition is enough. Each order comes "
-           "back once, however many of its lines match; the SQL needed `DISTINCT` for that."),
+    expect("3 documents, orders 103, 106 and 107. One line that meets the condition is enough: order 103 has "
+           "three lines, and only its third is a Cable. Each order comes back once, however many of its lines "
+           "match; the SQL needed `DISTINCT` for that."),
 
     step("3.3", "A Cable line of 3 or more",
          body="The warehouse packs every Cable line of 3 or more in a box, and wants the orders that have one. "
@@ -115,7 +115,7 @@ def sql_panel(label):
 @slide_fn
 def p3_title(C, O):
     body = '''
-<p class="eyebrow">Part 3 · 20 min</p>
+<p class="eyebrow">Part 3 · 15 min</p>
 <h1>Search an array: any line, or one line that meets every condition?</h1>
 <p class="lede">The lines of an order are an array of objects. A condition on them has a catch.</p>
 ''' + recap("Part 2 showed", "A filter is a document of conditions; a projection picks the fields; sort, limit "
@@ -138,9 +138,9 @@ def p3_any(C, O):
 <p class="note fragment">One line that matches is enough: order 103 is found by its third line.</p>
 </div>
 </div>'''
-    return slide("p3-any", eyebrow=P3, tags=[CHECKPOINT, turn("3.1", "3.3"), run("3.2"), ASK],
-                 title="Order 103 has one Cable among three lines. Found?", body=body, notes="""
-Your turn: 3.1 to 3.3, about six minutes. 3.1 is the Part 3 checkpoint, only for anyone who skipped a cell or restarted. Answer 3.2’s question, then run it; stop at 3.3’s question.
+    return slide("p3-any", eyebrow=P3, tags=[CHECKPOINT, turn("3.1", "3.3"), run("3.2")],
+                 title="Orders with a Cable line: any line will do", body=body, notes="""
+Your turn: 3.1 to 3.3, about five minutes. 3.1 is the Part 3 checkpoint, only for anyone who skipped a cell or restarted. Run 3.2, then stop at 3.3’s question.
 
 "lines.name" is the name of each line. A condition on a field in an array asks: does any element have it? Order 103 comes back once, though only its third line matches; in SQL, the join made one row per matching line, so it needed DISTINCT.""")
 

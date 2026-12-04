@@ -12,6 +12,7 @@ drivers = [{"userId": f"driver-{7000 + i}", "displayName": f"Driver {7000 + i}",
                             "autoAccept": i % 2 == 0},
             "schemaVersion": 2}
            for i in range(1000)]
+db.users.delete_many({"userId": {"$in": [driver["userId"] for driver in drivers]}})   # from an earlier run
 result = db.users.insert_many(drivers)
 print("Inserted:", len(result.inserted_ids), "drivers")
 print("users:", db.users.count_documents({}), "documents")
@@ -56,7 +57,8 @@ The rides team's query from the code-along, the drivers with a standard car in t
     step("5.2", "1,000 more drivers",
          body="RideLink has more than four drivers. The cell makes 1,000 more GrabCar drivers, the same ones every "
               "time: each one's vehicle type and two zones are picked in turn from fixed lists. They keep the "
-              "contract, so the validator accepts them."),
+              "contract, so the validator accepts them. The cell first deletes any it made before, so running it "
+              "twice still leaves 1,000."),
     code(DRIVERS, label="5.2"),
     expect("`Inserted: 1000 drivers`, then `users: 1011 documents`."),
 

@@ -44,10 +44,13 @@ From here on, RideLink's profiles live in MongoDB: one **document** per user, in
     step("2.1", "Load RideLink's users (Part 2 checkpoint)",
          body="`checkpoint(2)`, from the Helpers cell, loads RideLink's 7 users (3 passengers, 2 drivers and 2 merchants) "
               "into `users`, and its 4 subscription plans into `plans`. It is also Part 2's checkpoint: "
-              "run it again whenever you want to start Part 2 afresh. "
+              "run it again whenever you want to start Part 2 afresh. `role_fields()` then lists the fields "
+              "that only one role's documents have. "
               "If your Colab restarted, run the Setup cells first. After the checkpoint, run this part's cells in order up to where the class is."),
-    code("checkpoint(2)", label="2.1"),
-    expect("`Checkpoint: start of Part 2`, then `plans: 4 documents` and `users: 7 documents`."),
+    code("checkpoint(2)\nrole_fields()", label="2.1"),
+    expect("`Checkpoint: start of Part 2`, then `plans: 4 documents` and `users: 7 documents`. Then the fields "
+           "that only one role's documents have: a passenger's `savedPlaces`, a driver's `vehicle`, a merchant's "
+           "`menu`, and more. Each document has the fields of its role, with no empty columns for the others."),
 
     step("2.2", "Load Sarah's home screen with one read",
          body="The home screen needs the same fields as in 1.2: Sarah's display name, her saved places and her payment methods. "
@@ -100,9 +103,9 @@ db.users.find({"role": "passenger"}, {"_id": 0, "displayName": 1, "rewardPoints"
     md(r'''
 Both changes are to one document, so MongoDB applies them together: no reader ever sees the gym without the points. In tables, this is an `INSERT` into `SavedPlaces` and an `UPDATE` of `Users`, and only a transaction makes the pair all-or-nothing.
 
-### Last week's slide, corrected
+### Last week's claim, tested
 
-Last week's slide said MongoDB has "not-so-great support for joins (or complex queries) or transactions".
+Last week's code-along ended on a claim you will often read: MongoDB has "not-so-great support for joins (or complex queries) or transactions".
 
 - **MongoDB does have multi-document transactions:** since version 4.0 on replica sets, and since 4.2 on sharded clusters. They cost more than single-document writes, and the server in this notebook, one standalone `mongod`, cannot run them at all.
 - **Most profile updates need none.** 2.5 changed one document, all at once. Keeping each user's profile in one document is what makes that possible.
@@ -114,7 +117,7 @@ Money moving between accounts (payment settlement) changes several records that 
 
 - **One read, in the app's shape.** Sarah's home screen came back as one document, with nothing to rebuild.
 - **Empty, not missing.** Rani's empty `savedPlaces` list is part of her document, so no join can lose her.
-- **Each document has its own fields.** Passengers, drivers and merchants share one collection, each document with the fields of its role, and no NULL columns.
+- **Each document has its own fields.** Passengers, drivers and merchants share one collection, each document with the fields of its role, and no NULL columns (2.1).
 - **No migration.** Rani's wheelchair need went into her document alone, and the promotions read did not notice.
 - **One update, one document.** Sarah's new place and her points changed together, with no transaction.
 
@@ -147,14 +150,20 @@ From here on, MongoDB. Anyone whose MongoDB install was slow should have it now;
 
 @slide_fn
 def p2_load(C, O):
+    # 2.1 prints the checkpoint's counts, then each role's own fields: the table's last column
+    lines = O["2.1"].split("\n")
+    cut = lines.index("Fields only one role has:")
+    printed = dict(line.strip().split(": ", 1) for line in lines[cut + 1:])
     rows = []
     for role, names, own in role_table():
+        assert printed[role] == ", ".join(own), (role, printed[role])
         fields = ", ".join(own[:4]) + (", …" if len(own) > 4 else "")
         rows.append(f"<tr><td>{esc(role)}</td><td>{esc(', '.join(names))}</td><td>{esc(fields)}</td></tr>")
+    counts = "\n".join(lines[:cut])
     body = f'''
 <div class="cols">
 {panel_code(C["2.1"], lang="py", cls="w-small")}
-{panel_out(O["2.1"], cls="grow")}
+{panel_out(counts, cls="grow")}
 </div>
 <table class="t">
 <tr class="thead"><th style="width:15%">Role</th><th style="width:38%">Users</th><th style="width:47%">Fields only this role has</th></tr>
@@ -162,7 +171,7 @@ def p2_load(C, O):
 </table>'''
     return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, turn("2.1", "2.3"), run("2.1")],
                  title="RideLink’s users: three roles in one collection", body=body, notes="""
-Your turn: 2.1 to 2.3, about five minutes. Run 2.1, then stop at 2.2’s question. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
+Your turn: 2.1 to 2.3, about five minutes. Run 2.1, then stop at 2.2’s question. 2.1 is also Part 2’s checkpoint, and its role_fields() prints the table’s last column: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
 
 Fields differ within a role too: Ahmad drives passengers, so his document has a vehicle; Priya delivers food on a scooter, so hers has a bike. The matching team has to know that a driver has one or the other, and nothing in the database says so. Part 4 comes back to that.""")
 
@@ -190,7 +199,8 @@ def p2_wheelchair(C, O):
 <div class="cols">
 {panel_docs(O["2.4"], width=56, cls="fragment")}
 <div class="grow stack">
-<p class="note good fragment">Nothing breaks. Only Rani’s document changed, with no migration, and the promotions read names the fields it uses.</p>
+<p class="note good fragment">Nothing breaks. Only Rani’s document changed, with no migration.</p>
+<p class="note fragment">Fair to SQL: 1.6 broke SELECT *, read by position. A query that named its columns would have survived it too, as this read names the fields it uses.</p>
 <p class="note warn fragment">But nothing records that the promotions team reads rewardPoints. Part 4 comes back to that.</p>
 </div>
 </div>'''
@@ -213,7 +223,7 @@ def p2_atomic(C, O):
 </div>'''
     return slide("p2-atomic", eyebrow=P2, tags=[FILL, run("2.5")],
                  title="Sarah’s gym and 50 points: one update, one document", body=body, notes="""
-Fill in the blanks: about two minutes. The step lists three operators: $set sets a value, $push adds to a list, $inc adds to a number. savedPlaces is a list and rewardPoints a number. Reveal the answer, then the output. Anyone who used $set has overwritten Sarah’s places or points: 2.1 resets Part 2, and so does running the cell twice, which gives Sarah a second Gym.
+Fill in the blanks: about two minutes. The step lists three operators: $set sets a value, $push adds to a list, $inc adds to a number. savedPlaces is a list and rewardPoints a number. Reveal the answer, then the output. Anyone who used $set has overwritten Sarah’s places or points, and anyone who ran 2.5 twice has given Sarah a second Gym: either way, running 2.1 resets Part 2.
 
 A write to one document is atomic in MongoDB, however many fields it changes: no reader ever sees the gym without the points.""")
 
@@ -223,7 +233,7 @@ def p2_corrected(C, O):
     body = '''
 <div class="cols">
 <div class="card quote">
-<p class="label">Last week’s slide</p>
+<p class="label">Last week’s claim</p>
 <p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions”</p>
 </div>
 <div class="grow stack">
@@ -232,5 +242,5 @@ def p2_corrected(C, O):
 <p class="note fragment">MongoDB has multi-document transactions too (since 4.0), but most profile updates need none. Settlement stays relational: see the close.</p>
 </div>
 </div>'''
-    return slide("p2-corrected", eyebrow=P2, title="Last week’s slide, corrected", body=body, notes="""
+    return slide("p2-corrected", eyebrow=P2, title="Last week’s claim, tested", body=body, notes="""
 Answer the question from the start of the lecture. Joins first: the profile is one document, so the home screen needs none. The line was about transactions in general; the design answer is to make the common operation touch one document, and to keep data whose operations span many records somewhere built for that. Multi-document transactions need a replica set (4.0) or a sharded cluster (4.2); on our standalone Colab server, starting one fails with “Transaction numbers are only allowed on a replica set member or mongos”. Relational databases store JSON too: MySQL has a JSON column type, PostgreSQL has jsonb.""")

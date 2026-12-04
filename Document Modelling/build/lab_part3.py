@@ -66,7 +66,7 @@ CHANGES_ANSWER = '''
 | Merchants get a `halal` field | Add a field | Only a reader that reads every field, like the code-along's `SELECT *` job in Part 1. Safe for a reader that ignores fields it does not know |
 | A new role, `corporate_admin` | Add a value | A reader that expects a fixed list of roles, such as the validator: 3.3 shows it |
 | `rewardPoints` becomes an object | Change a type | The home screen and the promotions team, which read it as a number: 3.5 to 3.7 make it in steps |
-| `temperature` becomes `aircon` | Rename a field | Every reader of the old name: expand, switch, contract, as with the code-along's rename |
+| `temperature` becomes `aircon` | Rename a field | Every reader of the old name: expand, switch, then remove the old name, as with the code-along's rename |
 | `loungeAccess` is removed | Remove a field | Every reader that still reads it: the readers switch to the plan first, then the field goes |
 '''
 
@@ -95,7 +95,7 @@ The code-along sorted five kinds of change into safe and not safe, then made one
     step("3.3", "Grace signs up as a corporate admin",
          body="RideLink for Business signs up its first company admin, Grace Lee, who books rides for a client "
               "company's staff. Grace's profile has a new role, `corporate_admin`. The cell saves it with PyMongo, as the "
-              "code-along's 5.5 did, so that it can print why a write is refused.",
+              "code-along's 5.5 did, so that it can catch a refused write and print MongoDB's message.",
          ask="The `users` collection has the code-along's validator on it, in error mode. What will happen?"),
     code(SIGN_UP, label="3.3"),
     answer("**`Rejected: Document failed validation`.** The contract's list of roles, from 5.3 of the code-along, "
@@ -140,20 +140,20 @@ The code-along sorted five kinds of change into safe and not safe, then made one
                 "`rewards.points` is `points` inside `rewards`, in dot notation, as in the code-along's 4.2."),
     expect("`Matched: 1, Modified: 1`, then Sarah and Wei Ming."),
 
-    step("3.7", "Step 3, contract: remove the old field",
+    step("3.7", "Step 3: remove the old field",
          body="Every reader has switched, so the old field goes. Then the cell runs the promotions team's old query, "
               "as a team that never switched would, and its new one.",
          ask="What will the old query, on `rewardPoints`, find now?"),
     code(CONTRACT, label="3.7"),
     answer("**Nobody: `(no results)`, and no error.** A condition on a field that no document has matches no "
            "document, as Daniel's profile showed in the code-along's 4.3 and 4.4. A reader that never switched would lose "
-           "every passenger without a sound. That is why the contract step comes only after every reader has "
+           "every passenger without a sound. That is why the last step comes only after every reader has "
            "switched, and why Part 4's readers' tests matter. The new query still finds Sarah and Wei Ming."),
     md(r'''
 ### What Part 3 showed
 
 - **A new value is a change to the contract.** The validator's list of roles refused Grace until the list grew. Readers that expect a fixed list are told first.
-- **A new type is a new name.** Changing a type in place breaks every reader at once. With a new name, the change goes in the same steps as a rename: expand, switch, contract.
+- **A new type is a new name.** Changing a type in place breaks every reader at once. With a new name, the change goes in the same steps as a rename: expand, switch, remove the old name.
 - **The last step is silent if a reader was missed.** The old query found nobody, with no error.
 '''),
     rebuild_check(4),

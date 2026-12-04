@@ -80,11 +80,10 @@ A MongoDB database holds collections, and a collection holds documents. The shop
     step("2.4", "Orders over $50",
          body="A condition can use an operator: `{\"order_total\": {\"$gt\": 50}}` is SQL's `order_total > 50`. "
               "The others: `$gte`, `$lt`, `$lte`, `$ne` (not equal), `$in` and `$nin` (in a list, or not).\n\n"
-              + sql_md("2.4"),
-         ask="Which orders are over $50?"),
+              + sql_md("2.4")),
     code('%%mongodb\ndb.orders.find({"order_total": {"$gt": 50}}, {"order_total": 1})', label="2.4"),
-    answer("**Orders 104 (129.98) and 105 (79.99).** Order 102, at 49.99, is not over 50. `$gt` compares a "
-           "number with numbers: an `order_total` saved as text, `\"129.98\"`, would not match at all."),
+    expect("2 documents, orders 104 (129.98) and 105 (79.99). Order 102, at 49.99, is not over 50. `$gt` "
+           "compares a number with numbers: an `order_total` saved as text, `\"129.98\"`, would not match at all."),
 
     step("2.5", "The three largest orders, and a count",
          body="`sort` orders the results by a field: `-1` is largest first, `1` smallest first. `limit` keeps the "
@@ -209,9 +208,9 @@ def p2_operators(C, O):
 </div>
 </div>
 <p class="note">The others: $gte, $lt, $lte, $ne, $in and $nin.</p>'''
-    return slide("p2-operators", eyebrow=P2, tags=[turn("2.4", "2.7"), run("2.4"), ASK],
-                 title="Orders over $50: which?", body=body, notes="""
-Your turn: 2.4 to 2.7, about eight minutes. Answer 2.4’s question first; 2.6 has blanks to fill in; 2.7 asks a question too.
+    return slide("p2-operators", eyebrow=P2, tags=[turn("2.4", "2.7"), run("2.4")],
+                 title="Orders over $50: an operator in the filter", body=body, notes="""
+Your turn: 2.4 to 2.7, about seven minutes. 2.4 and 2.5 run as they are; 2.6 has blanks to fill in; answer 2.7’s question before running it.
 
 An operator goes in a document of its own, as the value of the field: {"$gt": 50}. MongoDB compares values of the same kind: a number with numbers, text with text. An order_total saved as text would silently drop out of this query; remember it for next week’s lecture on changing a document’s shape.""")
 
@@ -257,23 +256,3 @@ def p2_missing(C, O):
     return slide("p2-missing", eyebrow=P2, tags=[run("2.7"), ASK], title="Which orders have no payment?",
                  body=body, notes="""
 Topic 4’s anti-join, as one condition: {"$exists": false} finds the documents without the field. Order 104 is paid but not shipped, so it has its payment. Only Carol’s pending order 106 has none.""")
-
-
-@slide_fn
-def p2_summary(C, O):
-    rows = [
-        ("WHERE status = 'completed'", '{"status": "completed"}'),
-        ("WHERE order_total > 50", '{"order_total": {"$gt": 50}}'),
-        ("SELECT order_id, order_total", '{"order_total": 1}, as the projection'),
-        ("ORDER BY order_total DESC LIMIT 3", '.sort({"order_total": -1}).limit(3)'),
-        ("COUNT(*)", "countDocuments({...})"),
-        ("JOIN payments ... WHERE p.method = 'card'", '{"payment.method": "card"}'),
-        ("LEFT JOIN payments ... IS NULL", '{"payment": {"$exists": false}}'),
-    ]
-    trs = "".join(f'<tr><td><p class="mono">{esc(a)}</p></td><td><p class="mono">{esc(b)}</p></td></tr>'
-                  for a, b in rows)
-    body = f'''
-<table class="t"><tr class="thead"><th style="width:48%">In SQL</th><th style="width:52%">In MongoDB</th></tr>{trs}</table>
-<p class="note">Part 3: the array of lines inside each order, where a filter has a catch.</p>'''
-    return slide("p2-summary", eyebrow=P2, title="What Part 2 showed: find, beside SQL", body=body, notes="""
-A reference to keep: every query in Part 2, both ways. The last two rows are where documents differ most from tables: the payment is inside its order, so the join and the anti-join become a condition on a field.""")

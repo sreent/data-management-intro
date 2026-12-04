@@ -13,7 +13,8 @@ IMPORT = '''db.users.insertMany([
 ])'''
 # the cell inserts lab_setup.AMINAH, field for field and in the same order, so checkpoint(5) can replay it
 assert json.dumps(json.loads(IMPORT[len("db.users.insertMany("):-1])) == json.dumps([AMINAH])
-ARRIVES = "%%mongodb\n" + IMPORT + "\n" + UNDER_6_A.strip("\n").split("\n", 1)[1]
+CLEAR = 'db.users.deleteMany({"userId": "merchant-0893"})'   # so the import can run again
+ARRIVES = "%%mongodb\n" + CLEAR + "\n" + IMPORT + "\n" + UNDER_6_A.strip("\n").split("\n", 1)[1]
 
 AUDIT = MENU_ITEM_SRC + '''
 PROFILE_CONTRACT["properties"]["menu"] = {"type": "array", "items": MENU_ITEM}
@@ -39,7 +40,8 @@ db.command("collMod", "users",
            validationAction="warn")
 
 new_item = {"itemName": "Chicken Soup", "price": "3.00", "category": "sides"}
-db.users.update_one({"userId": "merchant-0891"}, {"$push": {"menu": new_item}})
+db.users.update_one({"userId": "merchant-0891", "menu.itemName": {"$ne": "Chicken Soup"}},
+                    {"$push": {"menu": new_item}})
 print("Saved:", db.users.find_one({"userId": "merchant-0891"})["menu"][-1])
 
 logged = [json.loads(line) for line in client.admin.command("getLog", "global")["log"]
@@ -136,10 +138,12 @@ The code-along checked the contract in three places, and checked the data first.
          body="A new merchant, Aminah Nasi Lemak, joins RideLink. Its menu was not typed into the app: a script "
               "imported it from a spreadsheet and wrote it straight to MongoDB, so the profile team's API never saw "
               "it. The validator checks only what the contract says, and the contract says nothing about menus. The "
-              "cell saves the profile, with `insertMany` and a list of one, as the code-along's 3.4 did, then runs the "
-              "food team's query from 2.6."),
+              "import first deletes any profile of Aminah's that it saved before, so that it can run again; then it "
+              "saves the profile, with `insertMany` and a list of one, as the code-along's 3.4 did. The cell then runs "
+              "the food team's query from 2.6."),
     code(ARRIVES, label="4.2"),
-    expect("`Inserted 1 document(s)`, then 5 items under $6, with Aminah's Teh Tarik but without the Nasi Lemak, at "
+    expect("`Deleted 0 document(s)` (1 if you run the cell again), then `Inserted 1 document(s)`, then 5 items "
+           "under $6, with Aminah's Teh Tarik but without the Nasi Lemak, at "
            "$4.80. The import saved its price as text, `\"4.80\"`, and MongoDB compares a number only with numbers. "
            "Nothing failed."),
 
@@ -169,8 +173,9 @@ The code-along checked the contract in three places, and checked the data first.
          body="Many versions of the merchant app write to `users`, so the profile team switches the new contract on "
               "in **warn** mode first: MongoDB saves every write, and logs each one that breaks the contract, so the "
               "team can find the apps that still send the old shape. Then Ah Huat adds a soup from an old version of "
-              "the merchant app, which sends prices as text. The cell reads MongoDB's log, which PyMongo reaches "
-              "through the `admin` database.",
+              "the merchant app, which sends prices as text. The app adds an item only if the menu has none of that "
+              "name yet, so running the cell twice adds the soup once. The cell then reads MongoDB's log, which "
+              "PyMongo reaches through the `admin` database.",
          ask="Will MongoDB save Ah Huat's new item?"),
     code(WARN, label="4.5"),
     answer("**Yes: in warn mode MongoDB saves it,** and logs `Document would fail validation`, with the whole "
@@ -182,13 +187,14 @@ The code-along checked the contract in three places, and checked the data first.
               "so the team switches to error mode. Then a phone that still runs the old app adds another soup."),
     code(ERROR, label="4.6"),
     expect("`Profiles that break the contract: 0`, then `Rejected: Document failed validation`. Warn, fix, then "
-           "error: the same order as the code-along's expand, switch, contract."),
+           "error: the same care as the code-along's rename, which removed the old name only after every reader had switched."),
 
     md("### A reader's test, and a message to another company: 4.7–4.8"),
     step("4.7", "The food team's test",
          body="The validator checks the contract as the profile team writes it, so it cannot stop the profile team "
               "itself. Suppose the team decides to save prices as text, `\"5.50\"`, to keep the cents exact as "
-              "payment messages do (4.8). It would change `MENU_ITEM` to match, and the validator would agree. Only "
+              "payment messages do (4.8). (`Decimal128`, from the JSON and MongoDB code-along's 4.3, would keep them "
+              "exact as numbers.) It would change `MENU_ITEM` to match, and the validator would agree. Only "
               "the food team knows that its query compares `price` with a number. Its test writes that down: it "
               "saves an item the way the profile team's code saves one, into a test database, then runs the food "
               "team's query. The profile team runs every reader's test in its build, before each release.",

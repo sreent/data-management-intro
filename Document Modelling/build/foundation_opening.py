@@ -30,7 +30,7 @@ This notebook goes with the JSON and MongoDB lecture. Each step on a slide has a
 
 **If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that loads the shop's documents; after it, run that part's cells in order up to where the class is.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~20 min | Part 3 ~20 min | Break 10 min | Part 4 ~25 min | Part 5 ~15 min | Close ~5 min | **Total 2 h, including the break**
+**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~20 min | Part 3 ~15 min | Break 10 min | Part 4 ~30 min | Part 5 ~15 min | Close ~5 min | **Total 2 h, including the break**
 
 **Tools required:** Google Colab with MongoDB (`%%mongodb` magic via `cellspell`, and PyMongo)
 
@@ -179,9 +179,9 @@ def plan(C, O):
     rows = [
         ("1", "JSON: objects, arrays and values, on one order", "15"),
         ("2", "Find: filters, operators, projection, sort and dot notation, beside SQL", "20"),
-        ("3", "Search an array: any line, or one line that meets every condition?", "20"),
+        ("3", "Search an array: any line, or one line that meets every condition?", "15"),
         ("", "Break", "10"),
-        ("4", "Correct one line of an order, and other changes", "25"),
+        ("4", "Correct one line of an order, and other changes", "30"),
         ("5", "Add it up: the aggregation pipeline", "15"),
         ("", "Close: what you can do now, and a claim for next week", "5"),
     ]
