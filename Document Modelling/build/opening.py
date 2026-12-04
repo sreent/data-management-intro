@@ -190,7 +190,7 @@ def cover(C, O):
 <p class="eyebrow">Data Models · Topic 6 · Code-along lecture</p>
 <h1>Document Modelling</h1>
 <p class="sub">Why a document store, how services agree on JSON, and how to change a shared document without breaking other teams</p>
-<p class="byline">Tarapong Sreenuch · 5 December 2026</p>
+<p class="byline">Tarapong Sreenuch</p>
 </div>
 {panel_code(profile, lang="json", cls="cover-code")}
 </div>'''
