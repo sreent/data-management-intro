@@ -4,7 +4,7 @@ The canonical document schema used across Chapters 1, 6, and 11. Chapter 1 intro
 
 **3 collections (Design A)** | **9 collections (Design B)** | **RideLink super-app domain** | **MongoDB 4.4+**
 
-> The lab dataset (`lab-data.js`, generated for the earlier Topic 6 lab) predates two fields described here: `planId` in `subscriptionSnapshot`, and `recentRides`.
+> `lab-data.js` (200 users, both designs) was generated for the earlier Topic 6 lab. The current 06 lab does not use it: it starts from the data the Topic 6 code-along ends with. `lab-data.js` also predates two fields described here: `planId` in `subscriptionSnapshot`, and `recentRides`.
 
 ---
 
@@ -162,7 +162,7 @@ One document per ride. The slide-ready seed has none: Part 3 of the Topic 6 code
 
 ### Collection summary
 
-| Collection | Documents (slide-ready) | Documents (lab) | Referenced by |
+| Collection | Documents (slide-ready) | Documents (`lab-data.js`) | Referenced by |
 |-----------|------------------------|-----------------|---------------|
 | `users_b` | 7 | ~200 | — (root) |
 | `savedPlaces_b` | 5 | ~350 | `userId` → `users_b` |
