@@ -13,51 +13,61 @@ db.users.find({"savedPlaces.label": "Gym",
                "savedPlaces.label": 1, "savedPlaces.lastUsed": 1})
 '''
 
+# 1.3: the students write the whole filter
+GYM_FILTER = GYM_QUERY.replace("\n", "\n" + " " * 14)
 ELEM = '''
 %%mongodb
-db.users.find(''' + GYM_QUERY.replace("\n", "\n" + " " * 14) + ''',
+db.users.find(''' + GYM_FILTER + ''',
               {"_id": 0, "displayName": 1})
 '''
-assert ELEM.count('"$elemMatch"') == 1
-ELEM_BLANKS = ELEM.replace('"$elemMatch"', '"___"')
+ELEM_BLANKS = ELEM.replace(GYM_FILTER, "___")
 
+# 1.4: the query, which has to match the element, and the update, with $ in each path.
+# The cell prints Sarah's places, not 1.3's query, so it does not give 1.3's answer away.
+VISIT_QUERY = '{"userId": "passenger-1001", "savedPlaces.label": "Gym"}'
+VISIT_UPDATE = '''{"$set": {"savedPlaces.$.lastUsed": "2025-01-23",
+                             "savedPlaces.$.frequency": "weekly"}}'''
 GYM_VISIT = '''
 %%mongodb
-db.users.updateOne({"userId": "passenger-1001", "savedPlaces.label": "Gym"},
-                   {"$set": {"savedPlaces.$.lastUsed": "2025-01-23",
-                             "savedPlaces.$.frequency": "weekly"}})
-db.users.find(''' + GYM_QUERY.replace("\n", "\n" + " " * 14) + ''',
-              {"_id": 0, "displayName": 1})
+db.users.updateOne(''' + VISIT_QUERY + ''',
+                   ''' + VISIT_UPDATE + ''')
+db.users.findOne({"userId": "passenger-1001"},
+                 {"_id": 0, "savedPlaces.label": 1, "savedPlaces.lastUsed": 1,
+                  "savedPlaces.frequency": 1})
 '''
-assert GYM_VISIT.count("savedPlaces.$.") == 2
-GYM_VISIT_BLANKS = GYM_VISIT.replace("savedPlaces.$.", "savedPlaces.___.")
+assert GYM_VISIT.count(VISIT_QUERY) == 1 and GYM_VISIT.count(VISIT_UPDATE) == 1
+GYM_VISIT_BLANKS = GYM_VISIT.replace(VISIT_QUERY, "___").replace(VISIT_UPDATE, "___")
 
+# 1.5: the filter that $[item] uses
+MAINS_FILTER = '{"item.category": "mains"}'
 MAINS = '''
 result = db.users.update_one(
     {"userId": "merchant-0891"},
     {"$inc": {"menu.$[item].price": 0.5}},
-    array_filters=[{"item.category": "mains"}])
+    array_filters=[''' + MAINS_FILTER + '''])
 print("Matched:", result.matched_count, "Modified:", result.modified_count)
 for item in db.users.find_one({"userId": "merchant-0891"})["menu"]:
     print(f'{item["itemName"]:22} {item["category"]:8} {item["price"]:.2f}')
 '''
+MAINS_BLANKS = MAINS.replace(MAINS_FILTER, "___")
 
+# 1.6: the whole update
+PULL_UPDATE = '{"$pull": {"menu": {"itemName": "Hot Tea"}}}'
 PULL = '''
 %%mongodb
 db.users.updateOne({"userId": "merchant-0891"},
-                   {"$pull": {"menu": {"itemName": "Hot Tea"}}})
+                   ''' + PULL_UPDATE + ''')
 db.users.findOne({"userId": "merchant-0891"}, {"_id": 0, "menu.itemName": 1})
 '''
-assert PULL.count('"$pull"') == 1 and PULL.count('"Hot Tea"') == 1
-PULL_BLANKS = PULL.replace('"$pull"', '"___"').replace('"Hot Tea"', '"___"')
+PULL_BLANKS = PULL.replace(PULL_UPDATE, "___")
 
 CELLS.extend([
     md(r'''
 ---
 
-## Part 1 — Warm-up: find one element in a list, then correct it (~15 min)
+## Part 1 — Warm-up: find one element in a list, then correct it (~20 min)
 
-In the JSON and MongoDB code-along you found an order by two fields of the same line with `$elemMatch`, and corrected an order's lines in place. RideLink's profiles are full of lists too: saved places, payment methods, a merchant's menu. This warm-up does both on RideLink's lists: it finds one element of a list, then corrects it in place.
+RideLink's profiles are full of lists: saved places, payment methods, a merchant's menu. This warm-up reaches inside them: it finds one element of a list, then corrects elements in place, without rewriting the list. Each step gives the rule, and you write the query.
 
 ### Find one element: 1.1–1.3
 '''),
@@ -83,47 +93,61 @@ In the JSON and MongoDB code-along you found an order by two fields of the same 
            "send Sarah an offer for a gym she has never been to."),
 
     step("1.3", "One element that meets both conditions",
-         body="`$elemMatch` asks for one element that meets all the conditions inside it, as with an order's lines in the JSON and MongoDB code-along.",
-         task="the operator that makes both conditions apply to the same saved place."),
-    blank_code(ELEM_BLANKS, label="1.3", answers=["$elemMatch"], done=ELEM),
+         body="1.2 found Sarah because each condition was met by a different saved place. `$elemMatch` asks for one "
+              "element of a list that meets all the conditions inside it, together: "
+              "`{\"list\": {\"$elemMatch\": {conditions}}}`. Inside it, each condition names a field of the element "
+              "itself, without the list's name in front.",
+         task="the filter, for the passengers with one saved place whose `label` is `Gym` and whose `lastUsed` is on "
+              "or after `2025-01-01`."),
+    blank_code(ELEM_BLANKS, label="1.3", answers=[GYM_FILTER], done=ELEM),
     fill_answer("1.3", ELEM_BLANKS, "mongo",
-                "Inside `$elemMatch`, both conditions must hold for the same element of `savedPlaces`."),
+                "`$elemMatch` holds both conditions on the same saved place. Inside it, `label` and `lastUsed` are the "
+                "fields of one place: written `\"savedPlaces.label\"` there, they would match no place, and the query "
+                "would find nobody."),
     expect('''`{"displayName": "Wei Ming Lim"}` only: Wei Ming's Gym is the one saved place with the label and '''
            "the date."),
 
     md("### Correct one element: 1.4–1.6"),
     step("1.4", "Sarah goes to her gym",
-         body="On 23 January 2025 Sarah goes to her gym, and the app records it on her Gym place: `lastUsed`, and "
-              "`frequency`, which she sets to weekly. The query part finds her profile *and* the element, with "
-              "`\"savedPlaces.label\": \"Gym\"`. In the update, `$` stands for the first element that the query "
-              "matched. Then the cell runs 1.3's query again.",
-         task="the character that stands for the element the query matched, in both paths."),
-    blank_code(GYM_VISIT_BLANKS, label="1.4", answers=["$", "$"], done=GYM_VISIT),
+         body="On 23 January 2025 Sarah goes to her gym, and the app records it on her Gym place: `lastUsed` becomes "
+              "`2025-01-23`, and `frequency`, which she sets, becomes `weekly`. In an update, `$` in a path stands "
+              "for the element of the list that the query matched: `\"list.$.field\"` is that element's field. So "
+              "the query has to match the element, not only the profile. The cell then prints Sarah's saved places.",
+         task="the query, which finds Sarah's profile and her Gym; and the update, which sets the Gym's two fields."),
+    blank_code(GYM_VISIT_BLANKS, label="1.4", answers=[VISIT_QUERY, VISIT_UPDATE], done=GYM_VISIT),
     fill_answer("1.4", GYM_VISIT_BLANKS, "mongo",
-                "`$` is the position of the element the query matched: Sarah's Gym, the third of her saved places. "
-                "Without it, `\"savedPlaces.lastUsed\"` names a field of the list itself, and MongoDB refuses the "
-                "update: `Cannot create field 'lastUsed' in element {savedPlaces: [ ... ]}`."),
-    expect("`Matched: 1, Modified: 1`, then Sarah and Wei Ming: Sarah's Gym now meets both conditions."),
+                "The condition `\"savedPlaces.label\": \"Gym\"` matches Sarah's Gym, the third of her saved places, "
+                "and `$` stands for it. Without that condition, `$` has no element to stand for, and MongoDB refuses "
+                "the update: *The positional operator did not find the match needed from the query.* Without the "
+                "`$`, `\"savedPlaces.lastUsed\"` names a field of the list itself: *Cannot create field 'lastUsed' in "
+                "element {savedPlaces: [ ... ]}*."),
+    expect("`Matched: 1, Modified: 1`, then Sarah's three saved places: the Gym, last, now has `lastUsed` "
+           "`2025-01-23` and `frequency` `weekly`, and Home and Office are as they were. Run 1.3 again: it finds "
+           "Sarah now too."),
 
     step("1.5", "Ah Huat raises the price of every main",
          body="Ah Huat raises the price of every main by 50 cents. `$` would change only the first main that the "
-              "query matched. `$[item]` changes every element that its filter matches: here, `item.category` is "
-              "`mains`. `%%mongodb` cannot pass the filter, so this cell uses PyMongo's `db`, from the Helpers cell, "
-              "as the code-along's 5.5 did. It prints Ah Huat's menu after the update.",
-         ask="Which items will change?"),
-    code(MAINS, label="1.5"),
-    answer("**The three mains:** Roasted Chicken Rice 6.00, Steamed Chicken Rice 5.50 and Char Siew Rice 6.50. The "
-           "two drinks keep their prices. One update changed three elements of one document: `Modified` counts "
-           "documents, so it says 1."),
+              "query matched. `$[item]` in a path stands for every element that matches a filter named `item`, "
+              "which `array_filters` gives; in that filter, `item.` comes before each of the element's fields. "
+              "`%%mongodb` cannot pass `array_filters`, so this cell uses PyMongo's `db`, from the Helpers cell, as "
+              "the code-along's 5.5 did. It prints Ah Huat's menu after the update.",
+         task="the filter that `$[item]` uses: the items whose `category` is `mains`."),
+    blank_code(MAINS_BLANKS, label="1.5", answers=[MAINS_FILTER], done=MAINS),
+    fill_answer("1.5", MAINS_BLANKS, "py",
+                "`item` is the name in `$[item]`, so the filter's field is `item.category`. One update changed three "
+                "elements of one document: `Modified` counts documents, so it says 1."),
+    expect("`Matched: 1 Modified: 1`, then Ah Huat's menu: the three mains cost 50 cents more, Roasted Chicken Rice "
+           "6.00, Steamed Chicken Rice 5.50 and Char Siew Rice 6.50, and Iced Barley and Hot Tea keep their prices."),
 
     step("1.6", "Ah Huat stops selling Hot Tea",
-         body="`$pull` removes from a list every element that matches a condition, written like a query on the "
-              "elements. The cell then shows the names on Ah Huat's menu.",
-         task="the update operator that removes elements from a list, and the name of the item to remove."),
-    blank_code(PULL_BLANKS, label="1.6", answers=["$pull", "Hot Tea"], done=PULL),
+         body="`$pull` removes from a list every element that meets a condition: "
+              "`{\"$pull\": {\"list\": condition}}`, with the condition written like a query on one element. The "
+              "cell then shows the names on Ah Huat's menu.",
+         task="the update that removes Hot Tea from Ah Huat's menu."),
+    blank_code(PULL_BLANKS, label="1.6", answers=[PULL_UPDATE], done=PULL),
     fill_answer("1.6", PULL_BLANKS, "mongo",
-                "`$pull` takes a condition on the elements, `{\"itemName\": \"Hot Tea\"}`, and removes every element "
-                "that meets it: here, one."),
+                "`$pull` takes the list, `menu`, and a condition on its elements, `{\"itemName\": \"Hot Tea\"}`: every "
+                "element that meets it goes, here one."),
     expect("`Matched: 1, Modified: 1`, then four items: Roasted Chicken Rice, Steamed Chicken Rice, Char Siew Rice "
            "and Iced Barley."),
     md(r'''
