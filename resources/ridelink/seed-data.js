@@ -92,6 +92,7 @@ db.users.insertMany([
         "loungeAccess": true,
         "rewardPoints": 15200,
         "subscriptionSnapshot": {
+            "planId": "plan-premium",
             "planNameAtSignUp": "GrabCar Premium",
             "priceAtSignUp": 29.99,
             "signUpDate": "2023-06-01"
@@ -141,6 +142,7 @@ db.users.insertMany([
             "incentiveProgress": {"ridesCompleted": 42, "target": 50, "bonus": 120.00}
         },
         "subscriptionSnapshot": {
+            "planId": "plan-premium",
             "planNameAtSignUp": "GrabCar Premium",
             "commissionRateAtSignUp": 0.20,
             "signUpDate": "2024-01-15"
@@ -176,6 +178,7 @@ db.users.insertMany([
             "incentiveProgress": {"deliveriesCompleted": 95, "target": 100, "bonus": 50.00}
         },
         "subscriptionSnapshot": {
+            "planId": "plan-grabfood-partner",
             "planNameAtSignUp": "GrabFood Partner",
             "commissionRateAtSignUp": 0.30,
             "signUpDate": "2024-03-10"
@@ -211,6 +214,7 @@ db.users.insertMany([
             {"code": "AHHUAT10", "discount": 0.10, "validUntil": "2025-03-31"}
         ],
         "subscriptionSnapshot": {
+            "planId": "plan-grabfood-partner",
             "planNameAtSignUp": "GrabFood Partner",
             "commissionRateAtSignUp": 0.30,
             "signUpDate": "2023-11-01"
@@ -243,6 +247,7 @@ db.users.insertMany([
         ],
         "promotions": [],
         "subscriptionSnapshot": {
+            "planId": "plan-grabfood-standard",
             "planNameAtSignUp": "GrabFood Standard",
             "commissionRateAtSignUp": 0.35,
             "signUpDate": "2024-02-15"

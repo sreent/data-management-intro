@@ -1,0 +1,151 @@
+/* Topic 6 code-along deck in Ocean, drawn for slides ("Paper"): a white page that holds up
+   on a projector and takes a pen on a tablet. Type does the work; a box appears only where
+   it means something. The code cell is drawn as an Ocean field, where someone types:
+   mist-100 inside an edge of 3.4 : 1. Output and cards carry a rule above instead of a box,
+   and a state (works, caution, fails) gets Ocean's mark before its words (kit.mark). */
+section {
+  --page: #ffffff;
+  --text: #0f2236;
+  --muted: #4a5d72;
+  --faint: #5f7387;
+  --line: #dbe3ea;
+  --line-strong: #c3cfda;
+  --line-control: #7d8ca0;
+  --sunken: #ecf1f5;
+  --accent: #1d5fb0;
+  --accent-text: #ffffff;
+  --accent-soft: #e4eefb;
+  --good: #1c7547;
+  --good-bg: #e0f2e7;
+  --warn: #8f5a00;
+  --warn-bg: #fdf0d5;
+  --bad: #b83a2e;
+  --bad-bg: #fde7e3;
+  --own: #0b716d;
+  --own-bg: #ddf3f1;
+  --code-kw: #1d5fb0;
+  --code-str: #8f5a00;
+  --code-com: #4a5d72;
+  background: var(--page);
+  color: var(--text);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: 28px;
+  line-height: 1.4;
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  counter-increment: page;
+}
+
+h1 { font-size: 88px; font-weight: 600; line-height: 1.08; color: var(--text); }
+h2 { font-size: 56px; font-weight: 600; line-height: 1.12; color: var(--text); }
+h3 { font-size: 36px; font-weight: 600; line-height: 1.2; color: var(--text); }
+p { font-size: 28px; line-height: 1.4; }
+
+/* Heading block: eyebrow and step tags on one line, then the title */
+.head { display: flex; flex-direction: column; gap: 12px; }
+.topline { display: flex; flex-direction: row; justify-content: space-between; align-items: center; min-height: 48px; }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.tags { display: flex; flex-direction: row; gap: 16px; align-items: center; }
+
+/* Step pills, Ocean's badges. Your turn = the first slide of a run block and Run = the cell
+   this slide shows (blue: what someone can do); Before you run = waiting on the room (amber);
+   Checkpoint = the notebook's own helper (lagoon) */
+.pill { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 8px 22px; border-radius: 24px; }
+.pill p { font-size: 24px; font-weight: 600; line-height: 1.3; }
+.pill x-icon { width: 26px; height: 26px; }
+.run { background: var(--accent); }
+.run p { color: var(--accent-text); }
+.run x-icon { color: var(--accent-text); }
+.ask { background: var(--warn-bg); }
+.ask p { color: var(--warn); }
+.ask x-icon { color: var(--warn); }
+.turn { background: var(--accent-soft); }
+.turn p { color: var(--accent); }
+.turn x-icon { color: var(--accent); }
+.checkpoint { background: var(--own-bg); }
+.checkpoint p { color: var(--own); }
+.checkpoint x-icon { color: var(--own); }
+
+.lede { font-size: 28px; color: var(--muted); }
+.cols { display: flex; flex-direction: row; gap: 40px; align-items: flex-start; }
+.grow { flex: 1; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+
+/* The code cell, drawn as an Ocean field, and its output under a rule */
+.code { background: var(--sunken); border: 2px solid var(--line-control); border-radius: 6px; padding: 28px 36px; }
+.mono { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.4; white-space: nowrap; }
+.code .mono { color: var(--text); }
+.kw { color: var(--code-kw); }
+.str { color: var(--code-str); }
+.com { color: var(--code-com); }
+.out { border-top: 2px solid var(--line-strong); padding: 18px 0px 0px 0px; display: flex; flex-direction: column; gap: 6px; }
+.out .mono { color: var(--text); }
+.label { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--faint); }
+.w-out { width: 420px; }
+.w-small { width: 300px; }
+.w-sarah { width: 820px; }
+.w-wide { width: 640px; }
+
+/* Notes: plain words. A state gets its mark before the words, with no box */
+.note { font-size: 28px; color: var(--text); }
+.note p { font-size: 28px; line-height: 1.4; color: var(--text); }
+.note.bad { display: flex; flex-direction: row; gap: 20px; align-items: flex-start; }
+.note.good { display: flex; flex-direction: row; gap: 20px; align-items: flex-start; }
+.note.warn { display: flex; flex-direction: row; gap: 20px; align-items: flex-start; }
+.mark { flex-shrink: 0; }
+
+/* Cards: columns under a rule */
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.card { border-top: 3px solid var(--text); padding: 22px 0px 0px 0px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.card .body { font-size: 28px; color: var(--muted); }
+.quote { width: 700px; }
+.quote-text { font-size: 36px; line-height: 1.3; color: var(--text); }
+ul.list { font-size: 28px; color: var(--text); }
+ul.list li { margin-bottom: 12px; }
+
+table.t { font-size: 28px; color: var(--text); width: 100%; }
+.band { background: var(--sunken); }
+
+/* Table diagram: each table is a box with an edge a projector keeps */
+.schema { display: flex; flex-direction: row; align-items: center; gap: 24px; }
+.tbl { flex: 1; border: 2px solid var(--line-control); border-radius: 6px; padding: 18px 30px; display: flex; flex-direction: column; gap: 8px; }
+.tbl.main { border: 2px solid var(--accent); }
+.tname { font-size: 28px; font-weight: 600; color: var(--text); }
+.tbl .mono { color: var(--muted); line-height: 1.3; }
+.link { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 120px; }
+.arrow { width: 96px; height: 48px; background: var(--muted); }
+.linklabel { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; color: var(--faint); }
+.link.wide { width: 300px; }
+.tbl .what { font-size: 24px; line-height: 1.3; color: var(--muted); }
+.op { font-size: 56px; font-weight: 600; line-height: 1; color: var(--muted); }
+.runrow { display: flex; flex-direction: row; align-items: center; gap: 40px; }
+
+/* Footer: one pinned row */
+.footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; flex-direction: row; justify-content: space-between; }
+.ftext { font-size: 24px; color: var(--faint); }
+.pn::after { content: counter(page); }
+
+/* Openers: the cover, part titles, the question and the break, under the accent bar */
+.opener { justify-content: center; padding: 128px; }
+.opener .eyebrow { color: var(--accent); }
+.opener .lede { color: var(--muted); font-size: 36px; }
+.bar { width: 120px; height: 12px; border-radius: 6px; background: var(--accent); }
+.statement { max-width: 1500px; }
+.cover-grid { display: flex; flex-direction: row; gap: 64px; align-items: center; }
+.cover-text { flex: 1; display: flex; flex-direction: column; gap: 28px; }
+.sub { font-size: 36px; line-height: 1.3; color: var(--muted); }
+.byline { font-size: 28px; color: var(--faint); }
+.cover-code { width: 880px; }
+/* On a part's title slide: what the part before it showed, under a rule */
+.recap { border-top: 2px solid var(--line-strong); padding: 18px 0px 0px 0px; display: flex; flex-direction: column; gap: 8px; max-width: 1500px; }
+.recap .body { font-size: 28px; color: var(--text); }
+
+/* Click-to-reveal steps */
+.fragment { opacity: 0; transform: translateY(8px); transition: opacity 240ms ease-out, transform 240ms ease-out; }
+.fragment.visible { opacity: 1; transform: translateY(0px); }
+
+/* %%sql results, as Colab shows them: a plain table under the row count */
+table.rt { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; color: var(--text); }
