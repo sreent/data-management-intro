@@ -23,16 +23,24 @@ broken = {"$nor": [{"$jsonSchema": PROFILE_CONTRACT}]}
 for profile in db.users.find(broken):
     print(profile["displayName"], "breaks the contract")
 '''
-assert AUDIT.count('"price", "category"]') == 1 and AUDIT.count('{"type": "number"}') == 1
-AUDIT_BLANKS = AUDIT.replace('"price", "category"]', '"price", "___"]').replace('{"type": "number"}', '{"type": "___"}')
+REQUIRED = '["itemName", "price", "category"]'
+assert AUDIT.count(REQUIRED) == 1 and AUDIT.count('{"type": "number"}') == 1
+AUDIT_BLANKS = AUDIT.replace(REQUIRED, "___").replace('{"type": "number"}', '{"type": ___}')
 
+# 4.4: the students write both corrections, each with $, as in 1.4
+FIXES = ['{"userId": "merchant-0893", "menu.itemName": "Nasi Lemak"}', '{"$set": {"menu.$.price": 4.8}}',
+         '{"userId": "merchant-0893", "menu.itemName": "Teh Tarik"}', '{"$set": {"menu.$.category": "drinks"}}']
 FIX = '''
-db.users.update_one({"userId": "merchant-0893", "menu.itemName": "Nasi Lemak"},
-                    {"$set": {"menu.$.price": 4.8}})
-db.users.update_one({"userId": "merchant-0893", "menu.itemName": "Teh Tarik"},
-                    {"$set": {"menu.$.category": "drinks"}})
+db.users.update_one({0},
+                    {1})
+db.users.update_one({2},
+                    {3})
 print("Profiles that break the contract:", db.users.count_documents(broken))
-'''
+'''.format(*FIXES)
+FIX_BLANKS = FIX
+for piece in FIXES:
+    assert FIX_BLANKS.count(piece) == 1
+    FIX_BLANKS = FIX_BLANKS.replace(piece, "___")
 
 WARN = '''
 db.command("collMod", "users",
@@ -82,7 +90,7 @@ print("Today's release:", food_team_test(save_today))
 print("Next release:   ", food_team_test(save_next))
 '''
 assert READER_TEST.count('{"$lt": 6}') == 1 and READER_TEST.count("found == 1") == 1
-READER_TEST_BLANKS = READER_TEST.replace('{"$lt": 6}', '{"$lt": ___}').replace("found == 1", "found == ___")
+READER_TEST_BLANKS = READER_TEST.replace('{"price": {"$lt": 6}}', "___").replace("found == 1", "found == ___")
 
 CHARGE = r'''
 from jsonschema import validate, ValidationError
@@ -122,7 +130,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 4 — Check it (~25 min)
+## Part 4 — Check it (~30 min)
 
 The code-along checked the contract in three places, and checked the data first. Here you write a new part of the contract, for the menu, check the data against it, switch the check on in warn mode and then in error mode, write one reader's test, and check a message that goes to another company.
 '''),
@@ -149,23 +157,28 @@ The code-along checked the contract in three places, and checked the data first.
 
     step("4.3", "Write the menu's contract, and check the data first",
          body="The food team reads each item's name, price and category, and compares prices with numbers. The "
-              "profile team writes that down as JSON Schema: each item has an `itemName`, which is text, a `price`, "
-              "which is a number, and a `category`. It adds the menu to `PROFILE_CONTRACT`, then finds the profiles "
-              "that break the contract, with `$nor`, as in the code-along's 5.3.",
-         task="the third field that every item must have, and the type of `price` in JSON Schema."),
-    blank_code(AUDIT_BLANKS, label="4.3", answers=["category", "number"], done=AUDIT),
+              "profile team writes that down as JSON Schema, as the code-along's contract is written: `required` "
+              "lists the fields every item must have, and `properties` gives a field's type. It adds the menu to "
+              "`PROFILE_CONTRACT`, then finds the profiles that break the contract, with `$nor`, as in 3.4.",
+         task="the fields every item must have, and the type of `price`."),
+    blank_code(AUDIT_BLANKS, label="4.3", answers=[REQUIRED, '"number"'], done=AUDIT),
     fill_answer("4.3", AUDIT_BLANKS, "py",
-                "Every item needs a `category`, and `price` is a `number`, which in MongoDB matches integers and "
-                "decimals alike."),
-    expect("`Aminah breaks the contract`: the Nasi Lemak's price is text, and the Teh Tarik has no category. Every "
-           "other menu keeps the contract."),
+                "The three fields the food team reads are required, and `price` is a `number`, which in MongoDB "
+                "matches integers and decimals alike. A field that `properties` gives a type but `required` leaves "
+                "out may be missing; when it is there, it must have that type. Aminah's menu breaks both rules: the "
+                "Nasi Lemak's price is text, and the Teh Tarik has no `category`."),
+    expect("`Aminah breaks the contract`, and nobody else."),
 
     step("4.4", "Fix the data, then check again",
-         body="The profile team asks Aminah for the right values and corrects the menu with `$`, as in Part 1: the "
-              "Nasi Lemak's price as a number, and the Teh Tarik's category. Then it checks again. (4.4 to 4.6 use "
-              "`broken` from 4.3. If 4.3 still prints the reminder about blanks, fill them in from its Answer and run "
-              "it first.)"),
-    code(FIX, label="4.4"),
+         body="The profile team asks Aminah for the right values: the Nasi Lemak costs 4.8, as a number, and the Teh "
+              "Tarik is a drink, in the category `drinks`. It corrects each item in place, as in 1.4, then checks "
+              "again. (4.4 to 4.6 use `broken` from 4.3. If 4.3 still prints the reminder about blanks, fill them in "
+              "from its Answer and run it first.)",
+         task="the two updates: each finds Aminah's profile, `merchant-0893`, and the item, and sets the one field."),
+    blank_code(FIX_BLANKS, label="4.4", answers=FIXES, done=FIX),
+    fill_answer("4.4", FIX_BLANKS, "py",
+                "Each query names the item, `\"menu.itemName\"`, so that `$` stands for it, as in 1.4. The price goes "
+                "in as a number, `4.8`: as text, `\"4.80\"`, it would still break the contract."),
     expect("`Profiles that break the contract: 0`."),
 
     md("### Warn, then error: 4.5–4.6"),
@@ -193,16 +206,18 @@ The code-along checked the contract in three places, and checked the data first.
     step("4.7", "The food team's test",
          body="The validator checks the contract as the profile team writes it, so it cannot stop the profile team "
               "itself. Suppose the team decides to save prices as text, `\"5.50\"`, to keep the cents exact as "
-              "payment messages do (4.8). (`Decimal128`, from the JSON and MongoDB code-along's 4.3, would keep them "
-              "exact as numbers.) It would change `MENU_ITEM` to match, and the validator would agree. Only "
-              "the food team knows that its query compares `price` with a number. Its test writes that down: it "
-              "saves an item the way the profile team's code saves one, into a test database, then runs the food "
-              "team's query. The profile team runs every reader's test in its build, before each release.",
-         task="the price below which the query looks, and how many items it should find."),
-    blank_code(READER_TEST_BLANKS, label="4.7", answers=["6", "1"], done=READER_TEST),
+              "payment messages do (4.8); MongoDB's `Decimal128` type would keep them exact as numbers. It would "
+              "change `MENU_ITEM` to match, and the validator would agree.\n\n"
+              "Only the food team knows that its query compares `price` with a number. Its test writes that down: it "
+              "saves one item the way the profile team's code saves it, into a test database, then counts the items "
+              "that the food team's own condition finds. The profile team runs every reader's test in its build, "
+              "before each release.",
+         task="the food team's condition, as its query in 2.7 has it, and how many items the test should find."),
+    blank_code(READER_TEST_BLANKS, label="4.7", answers=['{"price": {"$lt": 6}}', "1"], done=READER_TEST),
     fill_answer("4.7", READER_TEST_BLANKS, "py",
-                "The test saves one item, Kaya Toast at $2.80, and the food team's query looks for items under $6, so "
-                "it should find exactly 1."),
+                "The test saves one item, Kaya Toast at $2.80, and runs the food team's condition, items under $6, so "
+                "it should find exactly 1. Saved as text, `\"2.80\"`, the item is not found: `$lt` compares a number "
+                "only with numbers."),
     expect("`Today's release: pass`, then `Next release:    FAIL: an item under $6 was not found`. The test fails in "
            "the profile team's build, before the release ships: the team keeps prices as numbers, or changes them "
            "in steps, with the food team, as in Part 3."),
@@ -211,21 +226,21 @@ The code-along checked the contract in three places, and checked the data first.
          body="To charge Sarah for her last ride, R-1005, RideLink's payments team sends a `ChargeRequest` to a "
               "payment gateway, which is another company: the code-along's Part 5 ends with it. The gateway publishes "
               "its contract in JSON Schema, and RideLink checks each request against it before sending, so a mistake "
-              "is caught before any money can move. Three of its rules are about money:\n\n"
-              "- **The amount is text with exactly two decimals,** `\"16.50\"`. Most programs read a JSON number as a "
-              "binary fraction: in Python, `0.1 + 0.2` is `0.30000000000000004`.\n"
+              "is caught before any money moves. Three of its rules are about money:\n\n"
+              "- **The amount is text with exactly two decimals,** `\"16.50\"`: most programs read a JSON number as "
+              "a binary fraction, and in Python `0.1 + 0.2` is `0.30000000000000004`.\n"
               "- **The currency comes from a fixed list.**\n"
               "- **Nothing goes that the contract does not name,** so a card number can never travel in place of the "
               "card's token.\n\n"
-              "The `idempotencyKey` lets the gateway spot a request that arrives twice, so a retry never charges Sarah "
-              "twice. The cell checks three requests: a correct one, one with the amount as a number, and one with a "
-              "card number added.",
+              "The cell checks three requests: a correct one, one with the amount as a number, and one with a card "
+              "number added. It is Python, so JSON Schema's `true` and `false` are written `True` and `False`.",
          task="the type of `amount`, and the value of `additionalProperties` that refuses any field the contract "
               "does not name."),
     blank_code(CHARGE_BLANKS, label="4.8", answers=["string", "False"], done=CHARGE),
     fill_answer("4.8", CHARGE_BLANKS, "py",
                 "`amount` is a `string`, which the `pattern` holds to two decimals; `additionalProperties: False` "
-                "refuses any field that `properties` does not name."),
+                "refuses any field that `properties` does not name. The `idempotencyKey` lets the gateway spot a "
+                "request that arrives twice, so a retry never charges Sarah twice."),
     expect("`Sent: 16.50 SGD for R-1005`, then two requests that are not sent: `16.5 is not of type 'string'`, and "
            "`Additional properties are not allowed ('cardNumber' was unexpected)`."),
     md(r'''

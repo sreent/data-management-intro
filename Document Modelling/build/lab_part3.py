@@ -15,15 +15,19 @@ except WriteError as error:
     print("Rejected:", error.details["errmsg"])
 '''
 
+# 3.4: the students write the whole new list; the cell then checks the profiles already saved
+ROLES = '["passenger", "driver", "merchant", "corporate_admin"]'
 NEW_ROLE = '''
-PROFILE_CONTRACT["properties"]["role"]["enum"] = ["passenger", "driver", "merchant", "corporate_admin"]
+PROFILE_CONTRACT["properties"]["role"]["enum"] = ''' + ROLES + '''
 db.command("collMod", "users",
            validator={"$jsonSchema": PROFILE_CONTRACT},
            validationAction="error")
+print("Profiles that break the new contract:",
+      db.users.count_documents({"$nor": [{"$jsonSchema": PROFILE_CONTRACT}]}))
 db.users.insert_one(dict(grace))
 print(db.users.find_one({"userId": "admin-2001"}, {"_id": 0}))
 '''
-NEW_ROLE_BLANKS = NEW_ROLE.replace('"merchant", "corporate_admin"]', '"merchant", "___"]')
+NEW_ROLE_BLANKS = NEW_ROLE.replace(ROLES, "___")
 
 EXPAND = '''
 %%mongodb
@@ -32,15 +36,20 @@ db.users.updateMany({"rewardPoints": {"$exists": true}},
 db.users.find({"role": "passenger"},
               {"_id": 0, "displayName": 1, "rewardPoints": 1, "rewards": 1})
 '''
-EXPAND_BLANKS = EXPAND.replace('"$rewardPoints"', '"$___"')
+EXPAND_SET = '{"rewards": {"points": "$rewardPoints"}}'
+assert EXPAND.count(EXPAND_SET) == 1
+EXPAND_BLANKS = EXPAND.replace(EXPAND_SET, "___")
 
+# 3.6: the students write the update that keeps both fields right; the cell shows both
+BOTH_POINTS = '{"$inc": {"rewardPoints": 30, "rewards.points": 30}}'
 SWITCH = '''
 %%mongodb
 db.users.updateOne({"userId": "passenger-1001"},
-                   {"$inc": {"rewardPoints": 30, "rewards.points": 30}})
+                   ''' + BOTH_POINTS + ''')
+db.users.findOne({"userId": "passenger-1001"}, {"_id": 0, "rewardPoints": 1, "rewards": 1})
 db.users.find({"rewards.points": {"$gte": 1000}}, {"_id": 0, "displayName": 1})
 '''
-SWITCH_BLANKS = SWITCH.replace('find({"rewards.points"', 'find({"___"')
+SWITCH_BLANKS = SWITCH.replace(BOTH_POINTS, "___")
 
 CONTRACT = '''
 %%mongodb
@@ -74,9 +83,9 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 3 — A change of your own, in steps (~25 min)
+## Part 3 — A change of your own, in steps (~30 min)
 
-The code-along sorted five kinds of change into safe and not safe, then made one, the rename of `preferredZones`, in three steps. Here you sort five new changes, then make two of them: a new value, and a new type.
+The code-along sorted five kinds of change into safe and not safe, then made one, the rename of `preferredZones`, in three steps: expand, switch, then remove the old name, a pattern known as *expand and contract*. Here you sort five new changes, then make two of them: a new value, and a new type.
 '''),
     step("3.1", "Rebuild the database (Part 3 checkpoint)",
          body="`checkpoint(3)` rebuilds the data as it stands at the end of Part 2, Design B included. Run it if you "
@@ -103,42 +112,51 @@ The code-along sorted five kinds of change into safe and not safe, then made one
            "do not expect a fixed list, and the validator expects one."),
 
     step("3.4", "Change the contract first, then sign Grace up",
-         body="So the contract changes first. The profile team adds the role to `PROFILE_CONTRACT`'s list, puts the "
-              "new contract on `users`, as the code-along's 5.5 did, and saves Grace's profile again. The readers "
-              "that expect a fixed list of roles, such as a home screen that shows each role its own page, are told "
-              "before the first corporate admin arrives.",
-         task="the new role, in the contract's list."),
-    blank_code(NEW_ROLE_BLANKS, label="3.4", answers=["corporate_admin"], done=NEW_ROLE),
+         body="So the contract changes first. The profile team gives `PROFILE_CONTRACT` a new list of roles, puts the "
+              "new contract on `users`, as the code-along's 5.5 did, checks that every profile already saved keeps "
+              "it, with `$nor` as in the code-along's 5.3, and saves Grace's profile again. The readers that expect "
+              "a fixed list of roles, such as a home screen that shows each role its own page, are told before the "
+              "first corporate admin arrives.",
+         task="the contract's new list of roles."),
+    blank_code(NEW_ROLE_BLANKS, label="3.4", answers=[ROLES], done=NEW_ROLE),
     fill_answer("3.4", NEW_ROLE_BLANKS, "py",
-                "With `corporate_admin` in the list, Grace's profile keeps the contract, and the validator accepts it."),
-    expect("Grace's profile, with `'role': 'corporate_admin'`. (3.4 uses `grace` from 3.3: run 3.3 first. If you "
-           "run 3.4 twice, Grace is saved twice: run 3.1 to start Part 3 again.)"),
+                "The list keeps the three roles that the profiles already have, and adds the new one. With "
+                "`corporate_admin` alone, the count would be 9: every other profile would break the contract, and "
+                "the validator would refuse the next write to any of them."),
+    expect("`Profiles that break the new contract: 0`, then Grace's profile, with `'role': 'corporate_admin'`. (3.4 "
+           "uses `grace` from 3.3: run 3.3 first. If you run 3.4 twice, Grace is saved twice: run 3.1 to start Part "
+           "3 again.)"),
 
     md("### A new type, in three steps: 3.5–3.7"),
     step("3.5", "Step 1, expand: add the new field beside the old one",
          body="The promotions team reads `rewardPoints` as a number: its offer goes to passengers with 1,000 points "
               "or more. The profile team wants the points in an object, `rewards`, so that points about to expire "
-              "can sit beside the balance later. Changing the type in place would break the promotions team at once, "
-              "so the new type gets a new name, and the change goes in the code-along's three steps. Step 1: every "
-              "profile with `rewardPoints` also gets `rewards.points`, with the same value. As in the code-along's "
-              "4.5, the update is a pipeline, in square brackets, so that `\"$rewardPoints\"` means the value of "
-              "that field. No `schemaVersion` is needed this time: a profile that has `rewards` has the new type.",
-         task="the field whose value `rewards.points` copies."),
-    blank_code(EXPAND_BLANKS, label="3.5", answers=["rewardPoints"], done=EXPAND),
+              "can sit beside the balance later. A type changed in place would break the promotions team at once, "
+              "so the new type gets a new name, and the change goes in three steps.\n\n"
+              "Step 1 gives every profile with `rewardPoints` a `rewards.points` with the same value. The update is a "
+              "pipeline, in square brackets, as in the code-along's 4.5: in a pipeline, a text value that starts with "
+              "`$` stands for the value of the field it names.",
+         task="the `$set` stage's document: the new field `rewards`, an object whose `points` is the profile's own "
+              "`rewardPoints`."),
+    blank_code(EXPAND_BLANKS, label="3.5", answers=[EXPAND_SET], done=EXPAND),
     fill_answer("3.5", EXPAND_BLANKS, "mongo",
-                "`\"$rewardPoints\"` is the value of each profile's own `rewardPoints`, so each passenger's "
-                "`rewards.points` starts equal to it."),
+                "`\"$rewardPoints\"` stands for each profile's own value, so each passenger's `rewards.points` starts "
+                "equal to it; without the `$`, every passenger would get the text `\"rewardPoints\"`. No "
+                "`schemaVersion` is needed this time: a profile that has `rewards` has the new type."),
     expect("`Matched: 3, Modified: 3`, then the three passengers, each with both fields: Sarah 2890, Wei Ming 15200 "
            "and Rani 450."),
 
     step("3.6", "Step 2, the readers switch",
-         body="While the readers switch, every write keeps both fields: when Sarah earns 30 points for a ride, the "
-              "app adds 30 to each. The promotions team switches its query to the new field.",
-         task="the new field, in dot notation, in the promotions team's query."),
-    blank_code(SWITCH_BLANKS, label="3.6", answers=["rewards.points"], done=SWITCH),
+         body="While the readers switch, some read the old field and some the new, so both have to stay right. "
+              "Sarah earns 30 points for a ride. The cell then shows her two fields, and runs the promotions team's "
+              "query, switched to the new field.",
+         task="the update for Sarah's 30 points, while both fields are in use."),
+    blank_code(SWITCH_BLANKS, label="3.6", answers=[BOTH_POINTS], done=SWITCH),
     fill_answer("3.6", SWITCH_BLANKS, "mongo",
-                "`rewards.points` is `points` inside `rewards`, in dot notation, as in the code-along's 4.2."),
-    expect("`Matched: 1, Modified: 1`, then Sarah and Wei Ming."),
+                "One `$inc` adds 30 to both fields, `rewards.points` in dot notation, so they stay equal. A write that "
+                "changed only `rewards.points` would leave every reader of `rewardPoints` with Sarah's old balance."),
+    expect("`Matched: 1, Modified: 1`, then Sarah's two fields, both 2920, then Sarah and Wei Ming, found by the new "
+           "field."),
 
     step("3.7", "Step 3: remove the old field",
          body="Every reader has switched, so the old field goes. Then the cell runs the promotions team's old query, "
