@@ -83,6 +83,13 @@ p { font-size: 28px; line-height: 1.4; }
 .out { border-top: 2px solid var(--line-strong); padding: 18px 0px 0px 0px; display: flex; flex-direction: column; gap: 6px; }
 .out .mono { color: var(--text); }
 .label { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--faint); }
+/* A cell students complete: each blank in amber; the answer, revealed on click, in kelp */
+.blank { color: var(--warn); font-weight: 600; }
+.nw { white-space: nowrap; }
+.ans { display: flex; flex-direction: row; gap: 24px; align-items: flex-start; }
+.ans .mono { flex-shrink: 0; }
+.ans .filled { color: var(--good); font-weight: 600; }
+.why { font-size: 24px; line-height: 1.4; color: var(--text); }
 .w-out { width: 420px; }
 .w-small { width: 300px; }
 .w-sarah { width: 820px; }
@@ -99,6 +106,7 @@ p { font-size: 28px; line-height: 1.4; }
 /* Cards: columns under a rule */
 .cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; }
 .cards.two { grid-template-columns: 1fr 1fr; }
+.cards.four { grid-template-columns: 1fr 1fr 1fr 1fr; }
 .card { border-top: 3px solid var(--text); padding: 22px 0px 0px 0px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .card .body { font-size: 28px; color: var(--muted); }
 .quote { width: 700px; }
@@ -123,9 +131,11 @@ table.t { font-size: 28px; color: var(--text); width: 100%; }
 .op { font-size: 56px; font-weight: 600; line-height: 1; color: var(--muted); }
 .runrow { display: flex; flex-direction: row; align-items: center; gap: 40px; }
 
-/* Footer: one pinned row */
+/* Footer: one pinned row, the outer two equal so the middle one is centred */
 .footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; flex-direction: row; justify-content: space-between; }
 .ftext { font-size: 24px; color: var(--faint); }
+.footer .ftext:first-child, .footer .pn { flex: 1; }
+.pn { text-align: right; }
 .pn::after { content: counter(page); }
 
 /* Openers: the cover, part titles, the question and the break, under the accent bar */

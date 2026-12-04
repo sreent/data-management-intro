@@ -2,7 +2,8 @@
 import json
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, recap)
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, recap,
+                 blank_code, fill_answer, panel_answer, FILL)
 from part4 import NEW_MATCH, _plain, _table
 from seed import SITI
 
@@ -50,6 +51,9 @@ broken = {"$nor": [{"$jsonSchema": PROFILE_CONTRACT}]}
 for profile in db.users.find(broken):
     print(profile["displayName"], "breaks the contract")
 '''
+# 5.3's blanks: the zones' name, required and a list
+assert AUDIT.count('"serviceAreas"') == 2
+AUDIT_BLANKS = AUDIT.replace('"serviceAreas"', '"___"')
 
 # 5.4: Siti's profile is fixed
 FIX = '''
@@ -114,7 +118,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 5 — Where should the contract be checked? (~20 min)
+## Part 5 — Where should the contract be checked? (~22 min)
 
 Nothing in Part 4 stops an old version of the app from saving `preferredZones` again. The contract can be checked in three places:
 
@@ -126,7 +130,8 @@ This part checks the data the profile team already has, then switches on the dat
     step("5.1", "Rebuild the database (Part 5 checkpoint)",
          body="`checkpoint(5)` rebuilds RideLink's data as it stands at the end of Part 4: the plans, Sarah's rides, "
               "and 8 users, the 7 from the seed and Daniel. Every driver's zones are under `serviceAreas` now. "
-              "Run it if you skipped a cell or your Colab restarted."),
+              "Run it if you skipped a cell or your Colab restarted. If your Colab restarted, run the Setup cells "
+              "first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(5)", label="5.1"),
     expect("`Checkpoint: start of Part 5`, then `plans: 4 documents`, `rides: 5 documents` and `users: 8 documents`."),
 
@@ -143,11 +148,16 @@ This part checks the data the profile team already has, then switches on the dat
     step("5.3", "Write the contract as JSON Schema, and find the profiles that break it",
          body="The profile team writes down the part of the contract that a machine can check, as **JSON Schema**: "
               "every profile has a `userId`, which is text, and a `role`, from a list; a profile with `preferences` "
-              "has `serviceAreas` in them, as a list. The roles are the three in RideLink's schema document "
+              "has the driver's zones in them, as a list. The roles are the three in RideLink's schema document "
               "(`resources/ridelink/schema.md`, section 6). Before a check rejects anything, the team checks the data "
               "it already has. In a query, `$jsonSchema` matches the documents that keep the contract, and `$nor` "
-              "turns it round, to find the ones that break it."),
-    code(AUDIT, label="5.3"),
+              "turns it round, to find the ones that break it.",
+         task="the name of the zones field, twice: in `required`, and in `properties`. The contract uses the name "
+              "that the rides team's query reads since the rename in Part 4."),
+    blank_code(AUDIT_BLANKS, label="5.3", answers=["serviceAreas", "serviceAreas"], done=AUDIT),
+    fill_answer("5.3", AUDIT_BLANKS, "py",
+                "Since Part 4's rename, the rides team's query reads `preferences.serviceAreas`, so that is the name "
+                "the contract requires, as a list."),
     expect("`Siti Rahman breaks the contract`: her zones are under `preferredZones`, and the contract requires "
            "`serviceAreas`. Every other profile keeps it. A check on writes would not have found her profile, "
            "which is already saved, so the team fixes it first."),
@@ -165,7 +175,9 @@ This part checks the data the profile team already has, then switches on the dat
               "**validator**, which MongoDB checks on every write. `%%mongodb` has no `collMod`, so the cell uses "
               "PyMongo's `db`, from the Helpers cell. It counts the profiles that break the contract, which should be "
               "none, then sets the validator with `validationAction=\"error\"`: a write that breaks the contract is "
-              "rejected. Then Siti's old app saves her preferences: she adds the east zone.",
+              "rejected. Then Siti's old app saves her preferences: she adds the east zone. (5.5 and 5.6 use "
+              "`PROFILE_CONTRACT` and `broken` from 5.3. If 5.3 still prints the reminder about blanks, fill them in "
+              "from its Answer and run it first.)",
          ask="What will happen to Siti's write?"),
     code(ERROR, label="5.5"),
     answer("**MongoDB rejects it:** `Profiles that break the contract: 0`, then `Rejected: Document failed "
@@ -221,12 +233,12 @@ P5 = "Part 5 · Checking the contract"
 @slide_fn
 def p5_title(C, O):
     body = '''
-<p class="eyebrow">Part 5 · 20 min</p>
+<p class="eyebrow">Part 5 · 22 min</p>
 <h1>Where should the contract be checked?</h1>
-<p class="lede">In three places, each run by a different team: the database, the profile team’s API, and the readers’ own tests.</p>
+<p class="lede">In three places: the database, the profile team’s API, and the readers’ own tests.</p>
 ''' + recap("Part 4 showed", "A query is its reader’s assumption, and a contract writes the assumptions down. Adding is "
                              "safe for a tolerant reader; a rename goes in three steps. The database checked none of it.")
-    return slide("p5-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p5-title", body=body, cls="opener", notes="""
 Part 4 ended with a gap: nothing stops an old version of the app from saving preferredZones. This part checks the contract in three places. The profile team runs two of them: the API, which checks each request before it saves anything, and the database’s validator, which checks every write, whoever sends it. Each reading team writes the third: tests of what it reads, which the profile team runs before each release. We start with the database, MongoDB’s own check. The notebook ends the part with a payment to another company, where both sides check.""")
 
 
@@ -240,7 +252,7 @@ def p5_siti(C, O):
 <p class="note bad">Siti drives a standard car in central, and the rides team’s query misses her: her old app saved preferredZones.</p>'''
     return slide("p5-siti", eyebrow=P5, tags=[CHECKPOINT, turn("5.1", "5.3"), run("5.2")],
                  title="Siti signs up with an old version of the app", body=body, notes="""
-Your turn: 5.1 to 5.3, about five minutes. 5.1 is the Part 5 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Its users are the 7 from the seed and Daniel (4.3), and every driver’s zones are under serviceAreas now. Then 5.2 and 5.3.
+Your turn: 5.1 to 5.3, about seven minutes. 5.1 is the Part 5 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Its users are the 7 from the seed and Daniel (4.3), and every driver’s zones are under serviceAreas now. Then 5.2, and 5.3, which has two blanks to fill in.
 
 Apps update when their users choose to, so some phones still run versions from before the rename. 4.8 removed preferredZones from the data, not from the old apps. This is Daniel’s case the other way round: now the old name is the wrong one. Nothing checked what her app sent.""")
 
@@ -251,16 +263,20 @@ def p5_audit(C, O):
 <div class="cols">
 {panel_code(C["5.3"], lang="py")}
 <div class="grow stack">
-{panel_out(O["5.3"])}
-<p class="note bad">Siti’s profile is wrong: preferredZones, not serviceAreas.</p>
+<p class="note">The contract is written in JSON Schema. $nor finds the profiles that break it.</p>
+{panel_answer([("serviceAreas", "both blanks: the name the rides team reads since Part 4")])}
+{panel_out(O["5.3"], cls="fragment")}
+<p class="note bad fragment">Siti’s profile is wrong: preferredZones, not serviceAreas.</p>
 <p class="note">A validator checks writes, not the profiles already saved. So the team finds those first, and fixes them.</p>
 </div>
 </div>'''
-    return slide("p5-audit", eyebrow=P5, tags=[run("5.3")],
+    return slide("p5-audit", eyebrow=P5, tags=[FILL, run("5.3")],
                  title="Check the data first: which profiles break the contract?", body=body, notes="""
+Fill in the blanks: about two minutes. Both blanks are the same name: the one the rides team’s query reads since Part 4’s rename. Reveal the answer, then the output.
+
 The profile team writes down the part of the contract a machine can check, as JSON Schema. The three roles come from RideLink’s schema document, section 6. In a query, $jsonSchema matches the documents that keep the contract; $nor finds the rest: here, only Siti. MongoDB validates a document when it is written, so a validator switched on now would leave her profile as it is; the team fixes it first, in 5.4.
 
-It says type, not MongoDB’s bsonType: MongoDB reads both, and Python’s jsonschema reads type, so 5.6 can use the same dictionary. The fixed list of roles is the 06 lab’s question 3(e): a new role, such as a corporate admin, would be rejected until someone adds it to the list.""")
+It says type, not MongoDB’s bsonType: MongoDB reads both, and Python’s jsonschema reads type, so 5.6 can use the same dictionary. The fixed list of roles comes back in the 06 lab: a new role, such as a corporate admin, would be rejected until someone adds it to the list.""")
 
 
 @slide_fn

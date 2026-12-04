@@ -3,8 +3,9 @@ import json
 import re
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap, excerpt, compact)
-from seed import DANIEL
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap, excerpt, compact,
+                 blank_code, fill_answer, panel_answer, FILL)
+from seed import DANIEL, USERS
 
 SECTIONS["s4"] = {"description": "Part 4: what the profile’s readers rely on, the contract that writes it down, "
                                  "which changes are safe, and a rename in three steps",
@@ -14,6 +15,18 @@ SECTIONS["s4"] = {"description": "Part 4: what the profile’s readers rely on, 
 MATCH = '''db.users.find({"vehicle.vehicleType": "standard",
                "preferences.preferredZones": "central"},
               {"_id": 0, "displayName": 1})'''
+# 4.2's blanks: the two paths (4.3, 4.7 and 4.8 reuse MATCH as it is)
+MATCH_BLANKS = MATCH.replace('"vehicle.vehicleType"', '"___"').replace('"preferences.preferredZones"', '"___"')
+assert MATCH_BLANKS.count("___") == 2
+
+# Ahmad's profile, in part, from the seed: where 4.2's two fields are
+_AHMAD = next(u for u in USERS if u["userId"] == "driver-5582")
+_v, _p, _j = _AHMAD["vehicle"], _AHMAD["preferences"], lambda x: json.dumps(x, ensure_ascii=False)
+AHMAD_PART = (
+    f'{{"displayName": {_j(_AHMAD["displayName"])}, "role": {_j(_AHMAD["role"])},\n'
+    f' "vehicle": {{"make": {_j(_v["make"])}, "model": {_j(_v["model"])}, ..., "vehicleType": {_j(_v["vehicleType"])}}},\n'
+    f' "preferences": {{"maxDistance": {_j(_p["maxDistance"])}, "preferredZones": {_j(_p["preferredZones"])}, ...}},\n'
+    f' ...}}')
 
 SIGN_UP = '''db.users.insertMany([
   {"userId": "driver-5584", "displayName": "Daniel Koh",
@@ -59,7 +72,7 @@ HYRUM = ("With a sufficient number of users of an API, it does not matter what y
 # that the change breaks.
 CHANGES = [
     ("Add a field", "`accessibility`, in Part 2", "reads every field, like Part 1's `SELECT *` job"),
-    ("Add a value", "a new role, `corporate_admin` (the 06 lab, question 3(e))", "expects a fixed list of values"),
+    ("Add a value", "a new role, `corporate_admin` (the 06 lab)", "expects a fixed list of values"),
     ("Rename a field", "`preferredZones` to `serviceAreas`", "still reads the old name, like the rides team in 4.3"),
     ("Change a type", "a film's `year` saved as text, `\"2011\"`", "compares it with numbers, like last week's year query"),
     ("Remove a field", "`preferredZones`, in 4.8", "still reads it"),
@@ -133,22 +146,29 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 4 — How do we change the profile without breaking its readers? (~25 min)
+## Part 4 — How do we change the profile without breaking its readers? (~27 min)
 
 Every team that reads the profile relies on its shape: the field names, what is nested where, and the type of each value. MongoDB checks none of it. This part runs the rides team's query on the drivers' profiles, writes down what the readers rely on, the **contract**, and then makes the change the profile team wants without breaking any reader.
 '''),
     block("4.1", "4.4", "The rides team's query"),
     step("4.1", "Rebuild the database (Part 4 checkpoint)",
          body="`checkpoint(4)` rebuilds RideLink's data as it stands at the end of Part 3. Everyone runs this one: "
-              "it also catches up anyone whose Colab reset during the break."),
+              "it also catches up anyone whose Colab reset during the break. If yours did, run the Setup cells "
+              "first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(4)", label="4.1"),
     expect("`Checkpoint: start of Part 4`, then `plans: 4 documents`, `rides: 5 documents` and `users: 7 documents`."),
 
     step("4.2", "Run the rides team's matching query",
          body="To offer a ride in the central zone that needs a standard car, the rides team asks the profile for "
-              "drivers whose `vehicle.vehicleType` is `standard` and whose `preferences.preferredZones` include "
-              "`central`."),
-    code("%%mongodb\n" + MATCH, label="4.2"),
+              "drivers who have a standard car and work in the central zone. Ahmad's profile, in part:\n\n"
+              "```\n" + AHMAD_PART + "\n```",
+         task="the path to each of the two fields, in dot notation: the outer field, a dot, then the field inside "
+              "it, as in the films lab's `\"releases.country\"`."),
+    blank_code("%%mongodb\n" + MATCH_BLANKS, label="4.2",
+               answers=["vehicle.vehicleType", "preferences.preferredZones"], done="%%mongodb\n" + MATCH),
+    fill_answer("4.2", "%%mongodb\n" + MATCH_BLANKS, "mongo",
+                "`vehicleType` is inside `vehicle`, and `preferredZones` inside `preferences`. `preferredZones` is a "
+                "list: matching it to one value finds the lists that contain that value."),
     expect('`{"displayName": "Ahmad Ibrahim"}`: Ahmad is the only GrabCar driver so far.'),
 
     step("4.3", "Daniel signs up",
@@ -226,7 +246,8 @@ Adding a field or a value is safe for a **tolerant reader**: one that reads only
            "names, which is what makes a reader tolerant of new fields."),
 
     step("4.8", "Step 3, contract: remove the old name",
-         body="Once no reader uses `preferredZones`, the profile team removes it, from the profiles marked "
+         body="*Contract* here is the opposite of expand: the profile shrinks back to one name. "
+              "Once no reader uses `preferredZones`, the profile team removes it, from the profiles marked "
               "`schemaVersion: 2` only: those are known to carry `serviceAreas`, so no profile loses its zones. "
               "Then the cell runs both queries again."),
     code("%%mongodb\n" + CONTRACT + "\n" + MATCH + "\n" + NEW_MATCH, label="4.8"),
@@ -264,28 +285,30 @@ P4 = "Part 4 · Changing the profile"
 @slide_fn
 def p4_title(C, O):
     body = '''
-<p class="eyebrow">Part 4 · 25 min</p>
+<p class="eyebrow">Part 4 · 27 min</p>
 <h1>How do we change the profile without breaking its readers?</h1>
 <p class="lede">The rides team’s query, the contract that writes down what it relies on, and a rename in three steps.</p>
 ''' + recap("Before the break", "Each profile is one document, shaped by how the app reads it. A part moves out "
                                 "only if it grows without limit, is shared, or has a life of its own.")
-    return slide("p4-title", body=body, cls="opener", footer=False, notes="""
-After the break. Parts 1 to 3 stored the profile; Parts 4 and 5 are about the agreement between the teams that read it. Start with 4.1, the Part 4 checkpoint: everyone runs it, and it catches up anyone whose Colab reset during the break.""")
+    return slide("p4-title", body=body, cls="opener", notes="""
+After the break. Parts 1 to 3 stored the profile; Parts 4 and 5 are about the agreement between the teams that read it. Start with 4.1, the Part 4 checkpoint: everyone runs it, and it catches up anyone whose Colab reset during the break. Anyone whose Colab disconnected runs the four Setup cells first.""")
 
 
 @slide_fn
 def p4_match(C, O):
     body = f'''
+{panel_out(AHMAD_PART, label="Ahmad’s profile, in part")}
 <div class="cols">
 {panel_code(C["4.2"], lang="mongo")}
 <div class="grow stack">
-{panel_docs(O["4.2"], width=60)}
-<p class="note">The rides team reads a driver’s vehicle and zones. Ahmad is the only GrabCar driver so far.</p>
+{panel_answer([("vehicle.vehicleType", "the car’s type, inside vehicle"),
+               ("preferences.preferredZones", "the zones, inside preferences")])}
+{panel_docs(O["4.2"], width=60, cls="fragment")}
 </div>
 </div>'''
-    return slide("p4-match", eyebrow=P4, tags=[CHECKPOINT, turn("4.1", "4.4"), run("4.2")],
+    return slide("p4-match", eyebrow=P4, tags=[CHECKPOINT, turn("4.1", "4.4"), FILL, run("4.2")],
                  title="The rides team’s query: a standard car, in central", body=body, notes="""
-Your turn: 4.1 to 4.4, about six minutes. Everyone runs 4.1, the Part 4 checkpoint, then 4.2, and stops at 4.3’s question. A real matching query has more conditions; two are enough here: a standard car, and the central zone. This is the ride matching row of Part 1’s table of teams.""")
+Your turn: 4.1 to 4.4, about eight minutes. Everyone runs 4.1, the Part 4 checkpoint, then fills in 4.2’s two blanks, runs it, and stops at 4.3’s question. Ahmad’s profile, at the top, shows where the two fields are; the paths use dot notation, as in the films lab. Reveal the answer, then the output: Ahmad is the only GrabCar driver so far. A real matching query has more conditions; two are enough here: a standard car, and the central zone. This is the ride matching row of Part 1’s table of teams.""")
 
 
 @slide_fn
@@ -337,7 +360,7 @@ def p4_sort(C, O):
 <p class="note good fragment">Adding is safe for a tolerant reader: one that reads only the fields it uses, and keeps a default for values it does not know.</p>
 <p class="note bad fragment">Renaming, retyping or removing breaks every reader of that field. It needs steps.</p>'''
     return slide("p4-sort", eyebrow=P4, title="Which changes are safe?", body=body, notes="""
-The profile team still wants serviceAreas. Before the change, ask which kinds of change are safe at all. Three examples are from today; the new role is the 06 lab’s question 3(e), and the type change is last week’s year query meeting a year saved as text. Ask the room to sort the five into safe and breaking before you reveal the two lines.
+The profile team still wants serviceAreas. Before the change, ask which kinds of change are safe at all. Three examples are from today; the new role comes back in the 06 lab, and the type change is last week’s year query meeting a year saved as text. Ask the room to sort the five into safe and breaking before you reveal the two lines.
 
 The catch is the first two. Adding a field broke Part 1’s SELECT * job, and a new value breaks a reader that expects a fixed list, such as a home screen chosen by role with no default for a role it does not know. Safe depends on how the readers are written. The next block makes the breaking change from 4.3, the rename, in steps.""")
 
@@ -356,7 +379,7 @@ def p4_expand(C, O):
 <p class="note good">Daniel now has both names, and schemaVersion&#160;2, which marks a profile with the new name. No schemaVersion means version&#160;1.</p>'''
     return slide("p4-expand", eyebrow=P4, tags=[turn("4.5", "4.8"), run("4.5"), run("4.6")],
                  title="Step 1, expand: give every driver both names", body=body, notes="""
-Step 1 gives every driver both names, with the same zones. Your turn: 4.5 to 4.8, about six minutes. The first update copies preferredZones into serviceAreas for Ahmad and Priya; the second copies Daniel’s serviceAreas into preferredZones. The square brackets make each update a pipeline, as in Part 3’s aggregate, so a value starting with a dollar sign is the document’s own field. From now on, the sign-up screen writes both names too.
+Step 1 gives every driver both names, with the same zones. Your turn: 4.5 to 4.8, about six minutes. Run 4.5 and 4.6, then stop at 4.7’s question. The first update copies preferredZones into serviceAreas for Ahmad and Priya; the second copies Daniel’s serviceAreas into preferredZones. The square brackets make each update a pipeline, as in Part 3’s aggregate, so a value starting with a dollar sign is the document’s own field. From now on, the sign-up screen writes both names too.
 
 4.6 looks at Daniel, who signed up in 4.3 with serviceAreas only. The new field sits at the end of preferences: MongoDB keeps fields in the order they were added, and no reader should rely on that order.""")
 
@@ -392,9 +415,9 @@ def p4_contract(C, O):
 {panel_docs(chunks[1], width=60, label="New name")}
 </div>
 </div>
-<p class="note warn">A reader still on the old name now finds no drivers. Contract only once every reader has switched: $rename, in one step, would do this to every reader at once.</p>'''
+<p class="note warn">Contract, the opposite of expand, waits until every reader has switched: a reader still on the old name now finds no drivers. $rename, in one step, would do this to every reader at once.</p>'''
     return slide("p4-contract", eyebrow=P4, tags=[run("4.8")],
                  title="Step 3, contract: remove the old name", body=body, notes="""
-The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.
+Say it aloud: contract here is the opposite of expand, back to one name; it is not the contract that writes down what readers rely on. The update removes preferredZones only from profiles marked schemaVersion 2, which are known to have serviceAreas, so no profile loses its zones. In real life this step waits until every team has confirmed the switch, often weeks later; the lecture runs it now.
 
 Sum up the three steps: at no point did a reader break. During expand and the switch, both names work; the contract step waits until nobody reads the old one. The cost is time and a few extra writes, and someone has to know who the readers are, which is the contract again. The notebook has the three steps as a table.""")

@@ -2,7 +2,8 @@
 import json
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap)
+                 panel_code, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap,
+                 blank_code, fill_answer, panel_answer, FILL)
 from seed import RIDES, ride_summary
 
 SECTIONS["s3"] = {"description": "Part 3: what stays in the profile document and what gets a collection of its own: "
@@ -32,6 +33,9 @@ def _push(rides):
 INSERT_RIDES = "%%mongodb\ndb.rides.insertMany([\n" + ",\n".join(_ride(r) for r in RIDES[:4]) + "\n])"
 PUSH_FOUR = "%%mongodb\n" + _push(RIDES[:4]) + "\n" + RECENT
 NEW_RIDE = "%%mongodb\ndb.rides.insertMany([\n" + _ride(RIDES[4]) + "])\n" + _push(RIDES[4:]) + "\n" + RECENT
+# 3.4's blanks: the ride's collection, and the $slice value
+assert NEW_RIDE.count("db.rides.insertMany") == 1 and NEW_RIDE.count('"$slice": -3') == 1
+NEW_RIDE_BLANKS = NEW_RIDE.replace("db.rides.insertMany", "db.___.insertMany").replace('"$slice": -3', '"$slice": ___')
 
 # 3.5 and 3.6: Ahmad's plan (seed-data.md, Walkthrough 3)
 PLAN = '''
@@ -69,7 +73,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 3 — What stays in the profile, and what moves out? (~25 min)
+## Part 3 — What stays in the profile, and what moves out? (~27 min)
 
 Part 2 kept each profile in one document. Should *everything* about a user go in it? Three questions decide it for each part of the profile:
 
@@ -84,7 +88,8 @@ RideLink's seed data also has the other extreme, **Design B**: every part of the
     block("3.1", "3.4", "Sarah's rides"),
     step("3.1", "Rebuild the database (Part 3 checkpoint)",
          body="`checkpoint(3)` rebuilds RideLink's data as it stands at the end of Part 2. "
-              "Run it if you skipped a cell or your Colab restarted."),
+              "Run it if you skipped a cell or your Colab restarted. If your Colab restarted, run the Setup cells "
+              "first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(3)", label="3.1"),
     expect("`Checkpoint: start of Part 3`, then `plans: 4 documents` and `users: 7 documents`."),
 
@@ -105,11 +110,17 @@ RideLink's seed data also has the other extreme, **Design B**: every part of the
            "`recentRides` field before: `$push` created it, with no migration, as in 2.4."),
 
     step("3.4", "Sarah's fifth ride: two writes",
-         body="A new ride is written twice: the ride into `rides`, and its summary into Sarah's profile, with the same "
-              "`$slice`. (`insertMany` with a list of one ride: `insertOne` prints the new document's `_id`, which is "
-              "different every time.)"),
-    code(NEW_RIDE, label="3.4"),
-    expect("`Inserted 1 document(s)`, `Matched: 1, Modified: 1`, then R-1003, R-1004 and R-1005."),
+         body="A new ride is written twice: the ride itself, then its summary into Sarah's profile. (`insertMany` "
+              "with a list of one ride: `insertOne` prints the new document's `_id`, which is different every time.)",
+         task="the collection the ride goes into, as in 3.2, and the `$slice` value that keeps the last three "
+              "summaries, as in 3.3."),
+    blank_code(NEW_RIDE_BLANKS, label="3.4", answers=["rides", "-3"], done=NEW_RIDE),
+    fill_answer("3.4", NEW_RIDE_BLANKS, "mongo",
+                "Rides have a collection of their own (3.2). The profile keeps a copy of the last three, so "
+                "`$slice` is `-3`, as in 3.3."),
+    expect("`Inserted 1 document(s)`, `Matched: 1, Modified: 1`, then R-1003, R-1004 and R-1005. "
+           "(If you run the cell twice, the ride is saved twice, and Sarah's profile lists R-1005 twice: "
+           "run 3.1 to start Part 3 again.)"),
     md(r'''
 **A copy, kept small.** The home screen still loads Sarah's recent rides with her profile, in one read. The price is a second write for every ride, and a copy that has to be kept up to date: if the second write failed, Sarah's recent rides would skip that ride, and nothing would put it back. `"$slice": -3` keeps the copy small however many rides Sarah takes, and the full history stays in `rides`. The driver's name in each summary is a snapshot: the name at the time of the ride.
 '''),
@@ -163,12 +174,12 @@ P3 = "Part 3 · Shaping the profile"
 @slide_fn
 def p3_title(C, O):
     body = '''
-<p class="eyebrow">Part 3 · 25 min</p>
+<p class="eyebrow">Part 3 · 27 min</p>
 <h1>What stays in the profile, and what moves out?</h1>
 <p class="lede">Three questions decide. Then Sarah’s rides, and Ahmad’s subscription plan.</p>
 ''' + recap("Part 2 showed", "One document per user comes back in one read, in the app’s shape; each document has its own fields; "
                                  "a new field needs no migration; and one update to one document is all or nothing.")
-    return slide("p3-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p3-title", body=body, cls="opener", notes="""
 Recap Part 2 in a sentence. The catch, which Part 4 takes up: nothing in the database records which fields each team reads.
 
 Part 2 argued for one document per profile. Should everything about a user go in it? This part asks three questions of each piece of the profile, then tries them on Sarah’s rides and Ahmad’s plan.""")
@@ -187,7 +198,7 @@ def p3_questions(C, O):
     return slide("p3-questions", eyebrow=P3, title="Three questions for each part of the profile", body=body, notes="""
 These questions decide each part on its own. Ask the room about saved places (no, no, no: they stay) and about rides (yes to the first and the third). The next block gives rides a collection of their own, and keeps a small copy in the profile.
 
-Design B answers yes for everything. Loading Ahmad’s profile from it takes a $match and four $lookup stages over five collections, and the app still digs his vehicle out of a list: Part 1’s join and load_profile again, in MongoDB. RideLink’s seed-data.md traces it as Walkthrough 4. The lab’s Parts 2 and 4 build Design B and run the same tasks on both designs.""")
+Design B answers yes for everything. Loading Ahmad’s profile from it takes a $match and four $lookup stages over five collections, and the app still digs his vehicle out of a list: Part 1’s join and load_profile again, in MongoDB. RideLink’s seed-data.md traces it as Walkthrough 4. The 06 lab builds Design B and runs the same tasks on both designs.""")
 
 
 @slide_fn
@@ -197,11 +208,11 @@ def p3_recent(C, O):
 {panel_code(C["3.3"], lang="mongo")}
 <div class="cols">
 {panel_docs(O["3.3"], width=90, cls="fragment")}
-<p class="note grow fragment">$slice: -3 keeps the last three. R-1001 leaves the profile, but stays in rides.</p>
+<p class="note grow fragment">$slice: -3 keeps the last three. <span class="nw">R-1001</span> leaves the profile, but stays in rides.</p>
 </div>'''
     return slide("p3-recent", eyebrow=P3, tags=[CHECKPOINT, turn("3.1", "3.4"), run("3.3"), ASK],
                  title="Four summaries in, $slice: -3. Which rides stay?", body=body, notes="""
-Your turn: 3.1 to 3.4, about six minutes. 3.1 is the Part 3 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Then 3.2, and stop at 3.3’s question.
+Your turn: 3.1 to 3.4, about eight minutes. 3.1 is the Part 3 checkpoint, for anyone who skipped a cell or whose Colab restarted; running it again does no harm. Then 3.2, and stop at 3.3’s question. 3.4, after it, has two blanks to fill in.
 
 Rides grow without limit and have a life of their own, so 3.2 gives them a collection, linked to Sarah by passengerId and to Ahmad by driverId: plain userId values, which nothing in MongoDB checks. The home screen shows the last three rides. Each summary copies what that screen shows, including the driver’s name. Ask which rides stay before revealing. Sarah’s document had no recentRides field: $push created it, with no migration.""")
 
@@ -211,11 +222,17 @@ def p3_new_ride(C, O):
     body = f'''
 {panel_code(C["3.4"], lang="mongo")}
 <div class="cols">
-{panel_docs(O["3.4"], width=90)}
-<p class="note grow">Two writes for one ride: the ride, and its copy. The home screen still reads one document.</p>
+{panel_answer([("rides", "its own collection (3.2)"),
+               ("-3", "the last three (3.3)")])}
+<div class="grow stack">
+{panel_docs(O["3.4"], width=90, cls="fragment")}
+<p class="note">Two writes for one ride; the home screen still reads one document.</p>
+</div>
 </div>'''
-    return slide("p3-new-ride", eyebrow=P3, tags=[run("3.4")],
+    return slide("p3-new-ride", eyebrow=P3, tags=[FILL, run("3.4")],
                  title="Sarah’s fifth ride: two writes", body=body, notes="""
+Fill in the blanks: about two minutes. The ride goes into rides, its own collection since 3.2; the summary goes into Sarah’s profile with the same $slice as 3.3. Reveal the answer, then the output.
+
 insertMany with a list of one, because insertOne prints the new _id, which differs in every notebook. Then the same $push and $slice.
 
 The trade: one read for the home screen, two writes for every ride. If the second write fails, the profile skips that ride, and nothing puts it back. The driver’s name in each summary is a snapshot: if Ahmad’s display name changes, old summaries keep the old one. rides is the truth for the ride; the profile holds a capped copy for one reader. Ask: what should happen to old summaries if a fare is corrected? Whoever corrects it in rides also has to decide about the copies.""")
@@ -232,7 +249,7 @@ def p3_plan(C, O):
 <p class="note fragment">Still 0.2: the snapshot is a copy taken at sign-up. One write changed the plan, and no profile.</p>'''
     return slide("p3-plan", eyebrow=P3, tags=[turn("3.5", "3.6"), run("3.5"), ASK],
                  title="The plan changes. What will Ahmad’s snapshot say?", body=body, notes="""
-Your turn: 3.5 and 3.6, about four minutes. The plan is shared by many users, so it has a collection of its own. The profile keeps a snapshot of what Ahmad agreed to, labelled AtSignUp, with the plan’s planId. Ask what the snapshot will say once the plan says 0.18, then reveal. Python prints 0.20 as 0.2.""")
+Ask the title’s question before anyone runs 3.5: once the plan says 0.18, what will Ahmad’s snapshot say? Then your turn: 3.5 and 3.6, about four minutes. The plan is shared by many users, so it has a collection of its own. The profile keeps a snapshot of what Ahmad agreed to, labelled AtSignUp, with the plan’s planId. Reveal once they have run 3.5. Python prints 0.20 as 0.2.""")
 
 
 @slide_fn
@@ -245,7 +262,7 @@ def p3_lookup(C, O):
 </div>'''
     return slide("p3-lookup", eyebrow=P3, tags=[run("3.6")],
                  title="Snapshot for the past, reference for the present", body=body, notes="""
-Both are right, for different readers: a commission dispute needs the rate at sign-up; the plan page needs today’s rate. planId is the one field in the snapshot that is not a copy. $unwind turns the one-item plan list into a document.""")
+Both are right, for different readers: a commission dispute needs the rate at sign-up; the plan page needs today’s rate. planId is the one field in the snapshot that is not a copy. $lookup is MongoDB’s join, and it runs only when a question needs the plan as it is now: the home screen still reads one document. $unwind turns the one-item plan list into a document.""")
 
 
 @slide_fn

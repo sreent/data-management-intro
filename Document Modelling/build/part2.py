@@ -1,11 +1,26 @@
 """Part 2 — Why keep the profile in a document store? The profile as one MongoDB document."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer,
-                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap)
+                 panel_code, panel_out, panel_docs, turn, run, ASK, CHECKPOINT, slide, esc, recap,
+                 blank_code, fill_answer, panel_answer, FILL)
 from seed import role_table
 
 SECTIONS["s2"] = {"description": "Part 2: the profile as one MongoDB document: one read, its own fields, "
                                  "no migration, one update",
                   "start": "p2-title"}
+
+# 2.5: two changes to Sarah's document in one update; the students fill in the two operators
+ATOMIC = r'''
+%%mongodb
+db.users.updateOne(
+  {"userId": "passenger-1001"},
+  {"$push": {"savedPlaces": {"label": "Gym", "address": "10 Bayfront Ave"}},
+   "$inc": {"rewardPoints": 50}}
+)
+db.users.findOne({"userId": "passenger-1001"},
+  {"_id": 0, "savedPlaces.label": 1, "rewardPoints": 1})
+'''
+ATOMIC_BLANKS = ATOMIC.replace('{"$push":', '{"___":').replace('"$inc":', '"___":')
+assert ATOMIC_BLANKS.count("___") == 2
 
 # The home screen's read: the same fields as 1.2's SELECT, from one document
 HOME_SCREEN = '''
@@ -21,7 +36,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 2 — Why keep the profile in a document store? (~15 min)
+## Part 2 — Why keep the profile in a document store? (~17 min)
 
 From here on, RideLink's profiles live in MongoDB: one **document** per user, in the `users` collection, in the shape the app reads it. The first steps ask Part 1's questions again: what does Sarah's home screen get back, what happens to Rani, and what does a new feature cost?
 '''),
@@ -29,7 +44,8 @@ From here on, RideLink's profiles live in MongoDB: one **document** per user, in
     step("2.1", "Load RideLink's users (Part 2 checkpoint)",
          body="`checkpoint(2)`, from the Helpers cell, loads RideLink's 7 users (3 passengers, 2 drivers and 2 merchants) "
               "into `users`, and its 4 subscription plans into `plans`. It is also Part 2's checkpoint: "
-              "run it again whenever you want to start Part 2 afresh."),
+              "run it again whenever you want to start Part 2 afresh. "
+              "If your Colab restarted, run the Setup cells first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(2)", label="2.1"),
     expect("`Checkpoint: start of Part 2`, then `plans: 4 documents` and `users: 7 documents`."),
 
@@ -71,20 +87,16 @@ db.users.find({"role": "passenger"}, {"_id": 0, "displayName": 1, "rewardPoints"
            "(Run the cell again and you get `Matched: 1, Modified: 0`: Rani already has that value.)"),
 
     step("2.5", "Save a place and add points in one update",
-         body="Sarah saves her gym as a place, and RideLink gives her 50 reward points for it. One `updateOne` makes both changes: "
-              "`$push` adds an item to the `savedPlaces` list and `$inc` adds 50 to `rewardPoints`. Then `findOne` reads them back."),
-    code(r'''
-%%mongodb
-db.users.updateOne(
-  {"userId": "passenger-1001"},
-  {"$push": {"savedPlaces": {"label": "Gym", "address": "10 Bayfront Ave"}},
-   "$inc": {"rewardPoints": 50}}
-)
-db.users.findOne({"userId": "passenger-1001"},
-  {"_id": 0, "savedPlaces.label": 1, "rewardPoints": 1})
-''', label="2.5"),
+         body="Sarah saves her gym as a place, and RideLink gives her 50 reward points for it. One `updateOne` makes "
+              "both changes; then `findOne` reads them back.",
+         task="the two update operators. `$set` sets a field to a value (2.4 used it), `$push` adds an item to a "
+              "list, and `$inc` adds to a number."),
+    blank_code(ATOMIC_BLANKS, label="2.5", answers=["$push", "$inc"], done=ATOMIC),
+    fill_answer("2.5", ATOMIC_BLANKS, "mongo",
+                "`savedPlaces` is a list, so `$push` adds the gym to it. `rewardPoints` is a number, so `$inc` adds "
+                "50 to it. `$set` would replace each value instead."),
     expect("`Matched: 1, Modified: 1`, then Sarah's 3 saved places (`Home`, `Office`, `Gym`) and `2890` points. "
-           "If you run it twice, Sarah gets a second `Gym` and 2940 points: run 2.1 to start Part 2 again."),
+           "Something else, or a second `Gym` because the cell ran twice? Run 2.1 to start Part 2 again."),
     md(r'''
 Both changes are to one document, so MongoDB applies them together: no reader ever sees the gym without the points. In tables, this is an `INSERT` into `SavedPlaces` and an `UPDATE` of `Users`, and only a transaction makes the pair all-or-nothing.
 
@@ -122,12 +134,12 @@ P2 = "Part 2 · Document store"
 @slide_fn
 def p2_title(C, O):
     body = '''
-<p class="eyebrow">Part 2 · 15 min</p>
+<p class="eyebrow">Part 2 · 17 min</p>
 <h1>Why keep the profile in a document store?</h1>
 <p class="lede">One document per user, in the shape the app reads it</p>
 ''' + recap("Part 1 showed", "In tables, the profile comes back as rows, a join can drop a user without an error, "
                                  "every reader rebuilds the profile, and one new column broke another team’s job.")
-    return slide("p2-title", body=body, cls="opener", footer=False, notes="""
+    return slide("p2-title", body=body, cls="opener", notes="""
 Recap Part 1 in a sentence, then ask which of the four a document store fixes. It fixes the first three for the profile. The fourth comes back in Part 4 in a new form: with no schema in the database, nothing even fails loudly.
 
 From here on, MongoDB. Anyone whose MongoDB install was slow should have it now; 2.1 loads all the data they need.""")
@@ -150,7 +162,7 @@ def p2_load(C, O):
 </table>'''
     return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, turn("2.1", "2.3"), run("2.1")],
                  title="RideLink’s users: three roles in one collection", body=body, notes="""
-Your turn: 2.1 to 2.3, about five minutes. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
+Your turn: 2.1 to 2.3, about five minutes. Run 2.1, then stop at 2.2’s question. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
 
 Fields differ within a role too: Ahmad drives passengers, so his document has a vehicle; Priya delivers food on a scooter, so hers has a bike. The matching team has to know that a driver has one or the other, and nothing in the database says so. Part 4 comes back to that.""")
 
@@ -184,28 +196,41 @@ def p2_wheelchair(C, O):
 </div>'''
     return slide("p2-wheelchair", eyebrow=P2, tags=[turn("2.4", "2.5"), run("2.4"), ASK],
                  title="Wheelchair access again: what breaks this time?", body=body, notes="""
-Your turn: 2.4 and 2.5, about four minutes. The first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.6; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
+Ask the title’s question before anyone runs 2.4. Then your turn: 2.4 and 2.5, about six minutes; 2.5 has two blanks to fill in. In 2.4, the first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.6; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
 
 
 @slide_fn
 def p2_atomic(C, O):
     body = f'''
+<p class="lede">Sarah saves her gym as a place, and RideLink gives her 50 reward points for it.</p>
 <div class="cols">
-{panel_code(C["2.5"], lang="mongo", cls="grow")}
-{panel_docs(O["2.5"], width=44)}
+{panel_code(C["2.5"], lang="mongo")}
+<div class="grow stack">
+{panel_answer([("$push", "adds the gym to a list"),
+               ("$inc", "adds 50 to a number")])}
+{panel_docs(O["2.5"], width=44, cls="fragment")}
 </div>
+</div>'''
+    return slide("p2-atomic", eyebrow=P2, tags=[FILL, run("2.5")],
+                 title="Sarah’s gym and 50 points: one update, one document", body=body, notes="""
+Fill in the blanks: about two minutes. The step lists three operators: $set sets a value, $push adds to a list, $inc adds to a number. savedPlaces is a list and rewardPoints a number. Reveal the answer, then the output. Anyone who used $set has overwritten Sarah’s places or points: 2.1 resets Part 2, and so does running the cell twice, which gives Sarah a second Gym.
+
+A write to one document is atomic in MongoDB, however many fields it changes: no reader ever sees the gym without the points.""")
+
+
+@slide_fn
+def p2_corrected(C, O):
+    body = '''
 <div class="cols">
 <div class="card quote">
-<p class="label">Last week’s slide, corrected</p>
+<p class="label">Last week’s slide</p>
 <p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions”</p>
 </div>
 <div class="grow stack">
-<p class="note">One update to one document is all or nothing. In tables this is an INSERT and an UPDATE, and needs a transaction.</p>
-<p class="note">MongoDB has multi-document transactions too (since 4.0), but most profile updates need none. Settlement stays relational: see the close.</p>
+<p class="note fragment">Joins: 2.2 read Sarah’s home screen from one document, with no join. In tables, 1.2 needed two.</p>
+<p class="note fragment">One update to one document is all or nothing. In tables, 2.5 is an INSERT and an UPDATE, and needs a transaction.</p>
+<p class="note fragment">MongoDB has multi-document transactions too (since 4.0), but most profile updates need none. Settlement stays relational: see the close.</p>
 </div>
 </div>'''
-    return slide("p2-atomic", eyebrow=P2, tags=[run("2.5")],
-                 title="Sarah’s gym and 50 points: one update, one document", body=body, notes="""
-$push adds to a list; $inc adds to a number. A write to one document is atomic in MongoDB, however many fields it changes. If anyone runs it twice, Sarah gets a second Gym: 2.1 resets Part 2.
-
-Then answer the question from the start of the lecture. The line was about transactions in general; the design answer is to make the common operation touch one document, and to keep data whose operations span many records somewhere built for that. Multi-document transactions need a replica set (4.0) or a sharded cluster (4.2); on our standalone Colab server, starting one fails with “Transaction numbers are only allowed on a replica set member or mongos”. Relational databases store JSON too: MySQL has a JSON column type, PostgreSQL has jsonb.""")
+    return slide("p2-corrected", eyebrow=P2, title="Last week’s slide, corrected", body=body, notes="""
+Answer the question from the start of the lecture. Joins first: the profile is one document, so the home screen needs none. The line was about transactions in general; the design answer is to make the common operation touch one document, and to keep data whose operations span many records somewhere built for that. Multi-document transactions need a replica set (4.0) or a sharded cluster (4.2); on our standalone Colab server, starting one fails with “Transaction numbers are only allowed on a replica set member or mongos”. Relational databases store JSON too: MySQL has a JSON column type, PostgreSQL has jsonb.""")

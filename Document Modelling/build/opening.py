@@ -1,6 +1,6 @@
 """Opening: the notebook's title, setup and helper cells, and the opening slides."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, turn, ASK,
-                 CHECKPOINT, slide, esc)
+                 CHECKPOINT, FILL, slide, esc)
 from seed import helpers_data
 
 COLAB_URL = ("https://colab.research.google.com/github/sreent/data-management-intro/"
@@ -18,12 +18,13 @@ This notebook goes with the Topic 6 lecture. Each step on a slide has a number, 
 **How the code-along works**
 
 - The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run. Each block has a heading here, such as *Your turn: 2.1–2.3*, and each cell's heading matches the step number on the slide.
-- One cell in each block asks a question under **Before you run**. Write your answer down, then run the cell.
+- Some cells ask a question under **Before you run**. Write your answer down, then run the cell.
+- Five cells, one in each part, have blanks, `___`, under **Fill in the blanks**. Fill them in, then run the cell; while a blank is left, the cell only prints a reminder. Stuck? The collapsed **Answer** under the cell has the completed code.
 - Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. The slides show the results we discuss.
 
-**If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point.
+**If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point; after it, run that part's cells in order up to where the class is.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~15 min | Part 2 ~15 min | Part 3 ~25 min | Break 30 min | Part 4 ~25 min | Part 5 ~20 min | Close ~10 min | Spare ~30 min | **Total 3 h, including the break**
+**Time budget:** Opening and setup ~10 min | Part 1 ~17 min | Part 2 ~17 min | Part 3 ~27 min | Break 30 min | Part 4 ~27 min | Part 5 ~22 min | Close ~10 min | Spare ~20 min | **Total 3 h, including the break**
 
 **Tools required:** Google Colab with MySQL (`%%sql` magic, as in Topics 4 and 5) and MongoDB (`%%mongodb` magic via `cellspell`)
 
@@ -86,7 +87,7 @@ import copy
 import json
 from decimal import Decimal
 from pymongo import MongoClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 
 # Python's own connection to the MySQL database that %%sql uses (Part 1)
 engine = create_engine("mysql+pymysql://rideuser:ridepass@localhost/ridelink")
@@ -148,6 +149,19 @@ def checkpoint(part):
 # Part 4; SITI is the driver who signs up with an old version of the app in Part 5.
 ''' + helpers_data() + '''
 
+# A cell that still has blanks (three underscores) prints a reminder instead of running
+BLANK = "_" * 3
+
+def _blanks_first(lines):
+    if any(BLANK in line for line in lines):
+        return [f"print('This cell still has blanks ({BLANK}). Fill them in, then run it again.')\\n"]
+    return lines
+
+_shell = get_ipython()
+_shell.input_transformers_cleanup[:] = [t for t in _shell.input_transformers_cleanup
+                                        if getattr(t, "__name__", "") != "_blanks_first"]
+_shell.input_transformers_cleanup.append(_blanks_first)
+
 print("Helpers ready.")
 ''', label="setup-4", form=True),
     expect("`Helpers ready.`"),
@@ -188,15 +202,16 @@ Open with last week’s claim: MongoDB is weak at joins and transactions. If so,
 def how(C, O):
     body = f'''
 <p class="note">Open <b>06-code-along-document-modelling.ipynb</b> in Colab now and run the four Setup cells. Installing MySQL and MongoDB takes two or three minutes.</p>
-<div class="cards">
+<div class="cards four">
 <div class="card">{turn("1.1", "1.4")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
-<div class="card">{ASK}<h3>Answer, then run</h3><p class="body">One cell in each block asks a question first. Write your answer down, then run the cell and compare.</p></div>
+<div class="card">{ASK}<h3>Answer, then run</h3><p class="body">Some cells ask a question first. Write your answer down, then run the cell and compare.</p></div>
+<div class="card">{FILL}<h3>Fill in, then run</h3><p class="body">Five cells have blanks, ___, to fill in. Stuck? Open the Answer under the cell.</p></div>
 <div class="card">{CHECKPOINT}<h3>Fell behind?</h3><p class="body">From Part 2 on, each part starts with a checkpoint cell that rebuilds the database. The slides show each block’s results too.</p></div>
 </div>'''
     return slide("how", eyebrow="Before we start", title="Today you code along in Colab", body=body, notes="""
 Give them two minutes to start the installs. Setup cell 1 prints “MySQL is ready!” and cell 2 prints “MongoDB ready!”. Part 1 uses only MySQL, the same %%sql setup as in Topics 4 and 5.
 
-The rhythm for the day: story on the slides, then a short block of cells to run, then we talk about what came out. Every cell is already written; nobody needs to type code. If someone’s Colab fails, they can follow from the slides, which show each result we talk about.""")
+The rhythm for the day: story on the slides, then a short block of cells to run, then we talk about what came out. Most cells are already written; five, one in each part, have two blanks to fill in, and the slides reveal the answers. If someone’s Colab fails, they can follow from the slides, which show each result we talk about.""")
 
 
 @slide_fn
@@ -214,7 +229,7 @@ def question(C, O):
 </div>
 <p class="eyebrow">Today’s question</p>
 <h2 class="statement">Many teams read the same user profile. How should it be stored, and how do the teams agree on its shape?</h2>'''
-    return slide("question", body=body, cls="opener", footer=False, notes="""
+    return slide("question", body=body, cls="opener", notes="""
 Ask: if last week’s line were the whole story, why would so many apps keep their data in MongoDB? Leave it open; Part 2 comes back to joins and transactions, with a correction.
 
 Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 and 5 how the teams agree on its shape, change it and check it; the close, when not to use a document store at all.""")
@@ -223,12 +238,12 @@ Then the question. Parts 1 to 3 answer how to store the profile; Parts 4 and 5 h
 @slide_fn
 def plan(C, O):
     rows = [
-        ("1", "RideLink: one app, many teams", "15"),
-        ("2", "Why keep the profile in a document store?", "15"),
-        ("3", "What stays in the profile, and what moves out?", "25"),
+        ("1", "RideLink: one app, many teams", "17"),
+        ("2", "Why keep the profile in a document store?", "17"),
+        ("3", "What stays in the profile, and what moves out?", "27"),
         ("", "Break", "30"),
-        ("4", "How do we change the profile without breaking its readers?", "25"),
-        ("5", "Where should the contract be checked?", "20"),
+        ("4", "How do we change the profile without breaking its readers?", "27"),
+        ("5", "Where should the contract be checked?", "22"),
         ("", "Close: when is a document store the wrong choice? The 06 lab, and what comes next", "10"),
     ]
     trs = []
@@ -240,4 +255,4 @@ def plan(C, O):
             '<th style="width:14%;text-align:right">Minutes</th></tr>'
             + "".join(trs) + "</table>")
     return slide("plan", eyebrow="Plan", title="Five parts and a close, with a break after Part 3", body=body, notes="""
-Parts 1 to 3 are about storing the profile; Parts 4 and 5 about the agreement between the teams that read it. Part 4 starts with a checkpoint cell, in case Colab has reset over the break. The plan leaves about half an hour spare, for setup, questions and anyone who falls behind.""")
+Parts 1 to 3 are about storing the profile; Parts 4 and 5 about the agreement between the teams that read it. Part 4 starts with a checkpoint cell, in case Colab has reset over the break. The plan leaves about 20 minutes spare, for setup, questions and anyone who falls behind.""")

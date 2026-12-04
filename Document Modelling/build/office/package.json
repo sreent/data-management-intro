@@ -1,0 +1,12 @@
+{
+  "name": "topic6-office-export",
+  "private": true,
+  "description": "Exports the Topic 6 code-along deck (out/deck/project) to PowerPoint and PDF",
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.1.0",
+    "@fontsource/ibm-plex-sans": "5.1.0",
+    "jszip": "3.10.1",
+    "lucide-static": "0.460.0",
+    "pptxgenjs": "3.12.0"
+  }
+}
