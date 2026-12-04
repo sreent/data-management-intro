@@ -74,7 +74,7 @@ CHANGES = [
     ("Add a field", "`accessibility`, in Part 2", "reads every field, like Part 1's `SELECT *` job"),
     ("Add a value", "a new role, `corporate_admin` (the 06 lab)", "expects a fixed list of values"),
     ("Rename a field", "`preferredZones` to `serviceAreas`", "still reads the old name, like the rides team in 4.3"),
-    ("Change a type", "a film's `year` saved as text, `\"2011\"`", "compares it with numbers, like last week's year query"),
+    ("Change a type", "`order_total` saved as text, `\"129.98\"`", "compares it with numbers, like last week's `$gt` query"),
     ("Remove a field", "`preferredZones`, in 4.8", "still reads it"),
 ]
 
@@ -163,7 +163,7 @@ Every team that reads the profile relies on its shape: the field names, what is 
               "drivers who have a standard car and work in the central zone. Ahmad's profile, in part:\n\n"
               "```\n" + AHMAD_PART + "\n```",
          task="the path to each of the two fields, in dot notation: the outer field, a dot, then the field inside "
-              "it, as in the films lab's `\"releases.country\"`."),
+              "it, as in last week's `\"payment.method\"`."),
     blank_code("%%mongodb\n" + MATCH_BLANKS, label="4.2",
                answers=["vehicle.vehicleType", "preferences.preferredZones"], done="%%mongodb\n" + MATCH),
     fill_answer("4.2", "%%mongodb\n" + MATCH_BLANKS, "mongo",
@@ -308,7 +308,7 @@ def p4_match(C, O):
 </div>'''
     return slide("p4-match", eyebrow=P4, tags=[CHECKPOINT, turn("4.1", "4.4"), FILL, run("4.2")],
                  title="The rides team’s query: a standard car, in central", body=body, notes="""
-Your turn: 4.1 to 4.4, about eight minutes. Everyone runs 4.1, the Part 4 checkpoint, then fills in 4.2’s two blanks, runs it, and stops at 4.3’s question. Ahmad’s profile, at the top, shows where the two fields are; the paths use dot notation, as in the films lab. Reveal the answer, then the output: Ahmad is the only GrabCar driver so far. A real matching query has more conditions; two are enough here: a standard car, and the central zone. This is the ride matching row of Part 1’s table of teams.""")
+Your turn: 4.1 to 4.4, about eight minutes. Everyone runs 4.1, the Part 4 checkpoint, then fills in 4.2’s two blanks, runs it, and stops at 4.3’s question. Ahmad’s profile, at the top, shows where the two fields are; the paths use dot notation, as in last week’s payment.method. Reveal the answer, then the output: Ahmad is the only GrabCar driver so far. A real matching query has more conditions; two are enough here: a standard car, and the central zone. This is the ride matching row of Part 1’s table of teams.""")
 
 
 @slide_fn
@@ -360,7 +360,7 @@ def p4_sort(C, O):
 <p class="note good fragment">Adding is safe for a tolerant reader: one that reads only the fields it uses, and keeps a default for values it does not know.</p>
 <p class="note bad fragment">Renaming, retyping or removing breaks every reader of that field. It needs steps.</p>'''
     return slide("p4-sort", eyebrow=P4, title="Which changes are safe?", body=body, notes="""
-The profile team still wants serviceAreas. Before the change, ask which kinds of change are safe at all. Three examples are from today; the new role comes back in the 06 lab, and the type change is last week’s year query meeting a year saved as text. Ask the room to sort the five into safe and breaking before you reveal the two lines.
+The profile team still wants serviceAreas. Before the change, ask which kinds of change are safe at all. Three examples are from today; the new role comes back in the 06 lab, and the type change is last week’s $gt query on order_total meeting a total saved as text. Ask the room to sort the five into safe and breaking before you reveal the two lines.
 
 The catch is the first two. Adding a field broke Part 1’s SELECT * job, and a new value breaks a reader that expects a fixed list, such as a home screen chosen by role with no default for a role it does not know. Safe depends on how the readers are written. The next block makes the breaking change from 4.3, the rename, in steps.""")
 

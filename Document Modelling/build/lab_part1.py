@@ -57,7 +57,7 @@ CELLS.extend([
 
 ## Part 1 — Warm-up: find one element in a list, then correct it (~15 min)
 
-In the films lab you found films by two fields of the same release with `$elemMatch`. RideLink's profiles are full of lists too: saved places, payment methods, a merchant's menu. This warm-up finds one element of a list, as in the films lab, then corrects it in place, which neither the films lab nor the code-along did.
+In the JSON and MongoDB code-along you found an order by two fields of the same line with `$elemMatch`, and corrected an order's lines in place. RideLink's profiles are full of lists too: saved places, payment methods, a merchant's menu. This warm-up does both on RideLink's lists: it finds one element of a list, then corrects it in place.
 
 ### Find one element: 1.1–1.3
 '''),
@@ -83,7 +83,7 @@ In the films lab you found films by two fields of the same release with `$elemMa
            "send Sarah an offer for a gym she has never been to."),
 
     step("1.3", "One element that meets both conditions",
-         body="`$elemMatch` asks for one element that meets all the conditions inside it, as with the films' releases.",
+         body="`$elemMatch` asks for one element that meets all the conditions inside it, as with an order's lines in the JSON and MongoDB code-along.",
          task="the operator that makes both conditions apply to the same saved place."),
     blank_code(ELEM_BLANKS, label="1.3", answers=["$elemMatch"], done=ELEM),
     fill_answer("1.3", ELEM_BLANKS, "mongo",

@@ -190,7 +190,7 @@ def cover(C, O):
 <p class="eyebrow">Data Models · Topic 6 · Code-along lecture</p>
 <h1>Document Modelling</h1>
 <p class="sub">Why a document store, how services agree on JSON, and how to change a shared document without breaking other teams</p>
-<p class="byline">Tarapong Sreenuch · 5 December 2026</p>
+<p class="byline">Tarapong Sreenuch</p>
 </div>
 {panel_code(profile, lang="json", cls="cover-code")}
 </div>'''
@@ -220,11 +220,11 @@ def question(C, O):
 <div class="cols">
 <div class="grow stack">
 <p class="eyebrow">Last week</p>
-<p class="lede">In the films lab you stored films as JSON documents, filtered on fields, arrays and nested documents, and changed a film in place with $set.</p>
+<p class="lede">In the JSON and MongoDB code-along you stored the shop’s orders as JSON documents, filtered on fields, arrays and nested documents, and corrected a line in place with $set.</p>
 </div>
 <div class="card quote">
 <p class="label">Last week’s slide</p>
-<p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions (next topic!)”</p>
+<p class="quote-text">“Not-so-great support for joins (or complex queries) or transactions”</p>
 </div>
 </div>
 <p class="eyebrow">Today’s question</p>
