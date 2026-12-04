@@ -88,7 +88,8 @@ RideLink's seed data also has the other extreme, **Design B**: every part of the
     block("3.1", "3.4", "Sarah's rides"),
     step("3.1", "Rebuild the database (Part 3 checkpoint)",
          body="`checkpoint(3)` rebuilds RideLink's data as it stands at the end of Part 2. "
-              "Run it if you skipped a cell or your Colab restarted."),
+              "Run it if you skipped a cell or your Colab restarted. If your Colab restarted, run the Setup cells "
+              "first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(3)", label="3.1"),
     expect("`Checkpoint: start of Part 3`, then `plans: 4 documents` and `users: 7 documents`."),
 
@@ -117,7 +118,9 @@ RideLink's seed data also has the other extreme, **Design B**: every part of the
     fill_answer("3.4", NEW_RIDE_BLANKS, "mongo",
                 "Rides have a collection of their own (3.2). The profile keeps a copy of the last three, so "
                 "`$slice` is `-3`, as in 3.3."),
-    expect("`Inserted 1 document(s)`, `Matched: 1, Modified: 1`, then R-1003, R-1004 and R-1005."),
+    expect("`Inserted 1 document(s)`, `Matched: 1, Modified: 1`, then R-1003, R-1004 and R-1005. "
+           "(If you run the cell twice, the ride is saved twice, and Sarah's profile lists R-1005 twice: "
+           "run 3.1 to start Part 3 again.)"),
     md(r'''
 **A copy, kept small.** The home screen still loads Sarah's recent rides with her profile, in one read. The price is a second write for every ride, and a copy that has to be kept up to date: if the second write failed, Sarah's recent rides would skip that ride, and nothing would put it back. `"$slice": -3` keeps the copy small however many rides Sarah takes, and the full history stays in `rides`. The driver's name in each summary is a snapshot: the name at the time of the ride.
 '''),
@@ -195,7 +198,7 @@ def p3_questions(C, O):
     return slide("p3-questions", eyebrow=P3, title="Three questions for each part of the profile", body=body, notes="""
 These questions decide each part on its own. Ask the room about saved places (no, no, no: they stay) and about rides (yes to the first and the third). The next block gives rides a collection of their own, and keeps a small copy in the profile.
 
-Design B answers yes for everything. Loading Ahmad’s profile from it takes a $match and four $lookup stages over five collections, and the app still digs his vehicle out of a list: Part 1’s join and load_profile again, in MongoDB. RideLink’s seed-data.md traces it as Walkthrough 4. The lab’s Parts 2 and 4 build Design B and run the same tasks on both designs.""")
+Design B answers yes for everything. Loading Ahmad’s profile from it takes a $match and four $lookup stages over five collections, and the app still digs his vehicle out of a list: Part 1’s join and load_profile again, in MongoDB. RideLink’s seed-data.md traces it as Walkthrough 4. The 06 lab builds Design B and runs the same tasks on both designs.""")
 
 
 @slide_fn
@@ -246,7 +249,7 @@ def p3_plan(C, O):
 <p class="note fragment">Still 0.2: the snapshot is a copy taken at sign-up. One write changed the plan, and no profile.</p>'''
     return slide("p3-plan", eyebrow=P3, tags=[turn("3.5", "3.6"), run("3.5"), ASK],
                  title="The plan changes. What will Ahmad’s snapshot say?", body=body, notes="""
-Your turn: 3.5 and 3.6, about four minutes. The plan is shared by many users, so it has a collection of its own. The profile keeps a snapshot of what Ahmad agreed to, labelled AtSignUp, with the plan’s planId. Ask what the snapshot will say once the plan says 0.18, then reveal. Python prints 0.20 as 0.2.""")
+Ask the title’s question before anyone runs 3.5: once the plan says 0.18, what will Ahmad’s snapshot say? Then your turn: 3.5 and 3.6, about four minutes. The plan is shared by many users, so it has a collection of its own. The profile keeps a snapshot of what Ahmad agreed to, labelled AtSignUp, with the plan’s planId. Reveal once they have run 3.5. Python prints 0.20 as 0.2.""")
 
 
 @slide_fn
@@ -259,7 +262,7 @@ def p3_lookup(C, O):
 </div>'''
     return slide("p3-lookup", eyebrow=P3, tags=[run("3.6")],
                  title="Snapshot for the past, reference for the present", body=body, notes="""
-Both are right, for different readers: a commission dispute needs the rate at sign-up; the plan page needs today’s rate. planId is the one field in the snapshot that is not a copy. $unwind turns the one-item plan list into a document.""")
+Both are right, for different readers: a commission dispute needs the rate at sign-up; the plan page needs today’s rate. planId is the one field in the snapshot that is not a copy. $lookup is MongoDB’s join, and it runs only when a question needs the plan as it is now: the home screen still reads one document. $unwind turns the one-item plan list into a document.""")
 
 
 @slide_fn

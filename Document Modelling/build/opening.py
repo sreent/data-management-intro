@@ -22,7 +22,7 @@ This notebook goes with the Topic 6 lecture. Each step on a slide has a number, 
 - Five cells, one in each part, have blanks, `___`, under **Fill in the blanks**. Fill them in, then run the cell; while a blank is left, the cell only prints a reminder. Stuck? The collapsed **Answer** under the cell has the completed code.
 - Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. The slides show the results we discuss.
 
-**If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point.
+**If you fall behind, or Colab restarts:** run the Setup cells again. From Part 2 on, each part starts with a checkpoint cell that rebuilds the database as it stands at that point; after it, run that part's cells in order up to where the class is.
 
 **Time budget:** Opening and setup ~10 min | Part 1 ~17 min | Part 2 ~17 min | Part 3 ~27 min | Break 30 min | Part 4 ~27 min | Part 5 ~22 min | Close ~10 min | Spare ~20 min | **Total 3 h, including the break**
 
@@ -87,7 +87,7 @@ import copy
 import json
 from decimal import Decimal
 from pymongo import MongoClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 
 # Python's own connection to the MySQL database that %%sql uses (Part 1)
 engine = create_engine("mysql+pymysql://rideuser:ridepass@localhost/ridelink")

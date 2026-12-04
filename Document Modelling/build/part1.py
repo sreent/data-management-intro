@@ -295,9 +295,9 @@ def p1_rebuild(C, O):
 </div>'''
     return slide("p1-rebuild", eyebrow=P1, tags=[run("1.4")],
                  title="Every reader rebuilds the profile from rows", body=body, notes="""
-Every team that reads the profile from tables needs code like this. Walk through it quickly: the query’s LEFT JOINs keep Rani, padded with NULL; dictionaries keyed by id remove the duplicates, and the NULLs are dropped. None of this is about the business. It is the cost of the storage shape not matching the app’s shape.
+Every team that reads the profile from tables needs code like this. Walk through it quickly. Its query, PROFILE_SQL, is above it in the notebook, off the slide: its LEFT JOINs keep Rani, padded with NULL. Here, dictionaries keyed by id remove the duplicates, and the NULLs are dropped. None of this is about the business. It is the cost of the storage shape not matching the app’s shape.
 
-The output, in the notebook, is two nested profiles. Rani’s has an empty savedPlaces list: in a nested profile, having no saved places is just an empty array, not a row that a join can lose.""")
+The output is in the notebook, not on the slide: two nested profiles. Rani’s has an empty savedPlaces list: in a nested profile, having no saved places is just an empty array, not a row that a join can lose.""")
 
 
 @slide_fn
@@ -311,7 +311,7 @@ def p1_job(C, O):
 <p class="note good">It works today.</p>'''
     return slide("p1-job", eyebrow=P1, tags=[turn("1.5", "1.6"), run("1.5")],
                  title="The promotions team’s nightly job", body=body, notes="""
-Your turn: 1.5 and 1.6, about three minutes. Nothing special about this code: it reads the table as it is today. Ask whether anyone spots a risk before moving on.""")
+Your turn: 1.5 and 1.6, about three minutes. Run 1.5, then stop at 1.6’s question. Nothing special about this code: it reads the table as it is today. Ask whether anyone spots a risk before moving on.""")
 
 
 @slide_fn

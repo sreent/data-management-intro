@@ -130,7 +130,8 @@ This part checks the data the profile team already has, then switches on the dat
     step("5.1", "Rebuild the database (Part 5 checkpoint)",
          body="`checkpoint(5)` rebuilds RideLink's data as it stands at the end of Part 4: the plans, Sarah's rides, "
               "and 8 users, the 7 from the seed and Daniel. Every driver's zones are under `serviceAreas` now. "
-              "Run it if you skipped a cell or your Colab restarted."),
+              "Run it if you skipped a cell or your Colab restarted. If your Colab restarted, run the Setup cells "
+              "first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(5)", label="5.1"),
     expect("`Checkpoint: start of Part 5`, then `plans: 4 documents`, `rides: 5 documents` and `users: 8 documents`."),
 
@@ -174,7 +175,9 @@ This part checks the data the profile team already has, then switches on the dat
               "**validator**, which MongoDB checks on every write. `%%mongodb` has no `collMod`, so the cell uses "
               "PyMongo's `db`, from the Helpers cell. It counts the profiles that break the contract, which should be "
               "none, then sets the validator with `validationAction=\"error\"`: a write that breaks the contract is "
-              "rejected. Then Siti's old app saves her preferences: she adds the east zone.",
+              "rejected. Then Siti's old app saves her preferences: she adds the east zone. (5.5 and 5.6 use "
+              "`PROFILE_CONTRACT` and `broken` from 5.3. If 5.3 still prints the reminder about blanks, fill them in "
+              "from its Answer and run it first.)",
          ask="What will happen to Siti's write?"),
     code(ERROR, label="5.5"),
     answer("**MongoDB rejects it:** `Profiles that break the contract: 0`, then `Rejected: Document failed "
@@ -232,7 +235,7 @@ def p5_title(C, O):
     body = '''
 <p class="eyebrow">Part 5 · 22 min</p>
 <h1>Where should the contract be checked?</h1>
-<p class="lede">In three places, each run by a different team: the database, the profile team’s API, and the readers’ own tests.</p>
+<p class="lede">In three places: the database, the profile team’s API, and the readers’ own tests.</p>
 ''' + recap("Part 4 showed", "A query is its reader’s assumption, and a contract writes the assumptions down. Adding is "
                              "safe for a tolerant reader; a rename goes in three steps. The database checked none of it.")
     return slide("p5-title", body=body, cls="opener", notes="""
@@ -260,6 +263,7 @@ def p5_audit(C, O):
 <div class="cols">
 {panel_code(C["5.3"], lang="py")}
 <div class="grow stack">
+<p class="note">The contract is written in JSON Schema. $nor finds the profiles that break it.</p>
 {panel_answer([("serviceAreas", "both blanks: the name the rides team reads since Part 4")])}
 {panel_out(O["5.3"], cls="fragment")}
 <p class="note bad fragment">Siti’s profile is wrong: preferredZones, not serviceAreas.</p>
@@ -272,7 +276,7 @@ Fill in the blanks: about two minutes. Both blanks are the same name: the one th
 
 The profile team writes down the part of the contract a machine can check, as JSON Schema. The three roles come from RideLink’s schema document, section 6. In a query, $jsonSchema matches the documents that keep the contract; $nor finds the rest: here, only Siti. MongoDB validates a document when it is written, so a validator switched on now would leave her profile as it is; the team fixes it first, in 5.4.
 
-It says type, not MongoDB’s bsonType: MongoDB reads both, and Python’s jsonschema reads type, so 5.6 can use the same dictionary. The fixed list of roles is the 06 lab’s question 3(e): a new role, such as a corporate admin, would be rejected until someone adds it to the list.""")
+It says type, not MongoDB’s bsonType: MongoDB reads both, and Python’s jsonschema reads type, so 5.6 can use the same dictionary. The fixed list of roles comes back in the 06 lab: a new role, such as a corporate admin, would be rejected until someone adds it to the list.""")
 
 
 @slide_fn

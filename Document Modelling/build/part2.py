@@ -44,7 +44,8 @@ From here on, RideLink's profiles live in MongoDB: one **document** per user, in
     step("2.1", "Load RideLink's users (Part 2 checkpoint)",
          body="`checkpoint(2)`, from the Helpers cell, loads RideLink's 7 users (3 passengers, 2 drivers and 2 merchants) "
               "into `users`, and its 4 subscription plans into `plans`. It is also Part 2's checkpoint: "
-              "run it again whenever you want to start Part 2 afresh."),
+              "run it again whenever you want to start Part 2 afresh. "
+              "If your Colab restarted, run the Setup cells first. After the checkpoint, run this part's cells in order up to where the class is."),
     code("checkpoint(2)", label="2.1"),
     expect("`Checkpoint: start of Part 2`, then `plans: 4 documents` and `users: 7 documents`."),
 
@@ -161,7 +162,7 @@ def p2_load(C, O):
 </table>'''
     return slide("p2-load", eyebrow=P2, tags=[CHECKPOINT, turn("2.1", "2.3"), run("2.1")],
                  title="RideLink’s users: three roles in one collection", body=body, notes="""
-Your turn: 2.1 to 2.3, about five minutes. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
+Your turn: 2.1 to 2.3, about five minutes. Run 2.1, then stop at 2.2’s question. 2.1 is also Part 2’s checkpoint. The table comes from the same data: each role’s documents have fields that the other roles’ documents do not. In tables, that is one table per role, or one wide table full of NULLs.
 
 Fields differ within a role too: Ahmad drives passengers, so his document has a vehicle; Priya delivers food on a scooter, so hers has a bike. The matching team has to know that a driver has one or the other, and nothing in the database says so. Part 4 comes back to that.""")
 
@@ -195,7 +196,7 @@ def p2_wheelchair(C, O):
 </div>'''
     return slide("p2-wheelchair", eyebrow=P2, tags=[turn("2.4", "2.5"), run("2.4"), ASK],
                  title="Wheelchair access again: what breaks this time?", body=body, notes="""
-Your turn: 2.4 and 2.5, about six minutes; 2.5 has two blanks to fill in. In 2.4, the first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.6; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
+Ask the title’s question before anyone runs 2.4. Then your turn: 2.4 and 2.5, about six minutes; 2.5 has two blanks to fill in. In 2.4, the first statement adds Rani’s need to her document; the second is the promotions team’s read. Be fair to SQL: a query that named its columns would also have survived 1.6; what broke was SELECT * read by position. What the document store removes is the migration. Then plant Part 4: nothing records that the promotions team reads rewardPoints. Rename it, and this read still runs, returning names without points.""")
 
 
 @slide_fn
