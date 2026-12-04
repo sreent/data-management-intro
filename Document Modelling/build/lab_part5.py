@@ -25,8 +25,9 @@ BEFORE = "%%mongodb\n" + MATCH + ".count()\n" + MATCH + '.explain("executionStat
 
 INDEX = ('%%mongodb\ndb.users.createIndex({"vehicle.vehicleType": 1, "preferences.serviceAreas": 1})\n'
          + MATCH + '.explain("executionStats")')
-INDEX_BLANKS = INDEX.replace('createIndex({"vehicle.vehicleType": 1, "preferences.serviceAreas": 1})',
-                             'createIndex({"___": 1, "___": 1})')
+INDEX_DOC = '{"vehicle.vehicleType": 1, "preferences.serviceAreas": 1}'
+assert INDEX.count(INDEX_DOC) == 1
+INDEX_BLANKS = INDEX.replace(INDEX_DOC, "___")
 
 ROLE = '''
 %%mongodb
@@ -63,8 +64,9 @@ The rides team's query from the code-along, the drivers with a standard car in t
     expect("`Inserted: 1000 drivers`, then `users: 1011 documents`."),
 
     step("5.3", "How does MongoDB run the rides team's query?",
-         body="The cell counts the drivers the query finds, then asks MongoDB how it ran the query. Look in the "
-              "report for `\"stage\"` and `\"totalDocsExamined\"`.",
+         body="The cell counts the drivers the query finds, then asks MongoDB how it ran the query. In the report, "
+              "`\"stage\"` is under `\"winningPlan\"`, near the top, and `\"totalDocsExamined\"` and "
+              "`\"nReturned\"` are under `\"executionStats\"`, further down.",
          ask="There is no index on these two fields yet. How many documents will MongoDB read to find the matching "
              "drivers?"),
     code(BEFORE, label="5.3"),
@@ -76,10 +78,13 @@ The rides team's query from the code-along, the drivers with a standard car in t
          body="An index on the two fields the query names lets MongoDB go straight to the matching drivers. The "
               "index on `preferences.serviceAreas` has an entry for each zone in each driver's list, so a driver is "
               "found from each zone in the list.",
-         task="the two fields of the rides team's query, in the same order."),
-    blank_code(INDEX_BLANKS, label="5.4", answers=["vehicle.vehicleType", "preferences.serviceAreas"], done=INDEX),
+         task="the index's document: the fields the rides team's query filters on, in the same order, each with "
+              "`1`, as `sort` writes them."),
+    blank_code(INDEX_BLANKS, label="5.4", answers=[INDEX_DOC], done=INDEX),
     fill_answer("5.4", INDEX_BLANKS, "mongo",
-                "The index names the fields the query filters on, in dot notation, as the query does."),
+                "The index names the fields the query filters on, in dot notation, as the query does; `1` keeps each "
+                "in ascending order. An index on only one of the two would still leave MongoDB reading every driver "
+                "it finds to check the other."),
     expect("`Created index: vehicle.vehicleType_1_preferences.serviceAreas_1`, then a plan with `\"stage\": "
            "\"IXSCAN\"`, under a `FETCH` stage that reads each document the index found, and `\"totalDocsExamined\": "
            "137`, the 137 drivers it returns."),
