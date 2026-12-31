@@ -1,7 +1,7 @@
 """XML for Contracts code-along, Part 4 — The real format: a Peppol invoice, and namespaces."""
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, blank_code,
                  fill_answer, panel_code, panel_answer, panel_out, recap, turn, run, ASK, FILL, slide, esc)
-from xml_data import TEXT, lines_of, find_line, wrap
+from xml_data import TEXT, lines_of, find_line
 
 P4 = "Part 4 · The real format"
 
@@ -43,9 +43,6 @@ CAST_SLIDE = [CAST[0], "  …"] + lines_of("castlist.xml", _ophelia, _ophelia + 
 assert CAST_SLIDE[2].strip() == "<castItem>" and "<name>Polonius</name>" in CAST_SLIDE[4], CAST_SLIDE
 
 RNG = TEXT["castlist.rng"].rstrip("\n").split("\n")
-_item = find_line("castlist.rng", '<element name="castItem">')
-ITEM_RULE = [l[4:] for l in lines_of("castlist.rng", _item, _item + 10)]
-assert ITEM_RULE[0] == '<element name="castItem">' and ITEM_RULE[-1] == "</element>", ITEM_RULE
 for _word in ("<oneOrMore>", "<optional>", "<zeroOrMore>", "<mixed>"):
     assert _word in TEXT["castlist.rng"], _word
 
@@ -105,8 +102,8 @@ A query must name the namespaces too. `%%xpath --ns prefix=URI file` binds a pre
     expect("`2000`: the four lines add up to the total, 2000.00, so this invoice passes BR-CO-10. In a new cell, try "
            "`sum(//cbc:LineExtensionAmount)`, with the same `--ns` options: why is it 4000?"),
     step("4.4", "A play in TEI",
-         body="TEI is the XML that scholars use for texts such as plays, letters and manuscripts, and the past papers "
-              "use it. `castlist.xml` lists three roles from *Hamlet*:\n\n" + fence(CAST) + "\n\n"
+         body="TEI (Text Encoding Initiative) is the XML that scholars use for texts such as plays, letters and "
+              "manuscripts, and the past papers use it. `castlist.xml` lists three roles from *Hamlet*:\n\n" + fence(CAST) + "\n\n"
               "Like `invoice-ubl.xml`, the file has a default namespace. `--ns tei={TEI}` binds the prefix `tei` to "
               "it. Write a path that finds the name of each role.",
          task="the two steps of the path."),
@@ -115,11 +112,16 @@ A query must name the namespaces too. `%%xpath --ns prefix=URI file` binds a pre
                 "`tei:castItem` and `tei:role`. Each step needs the prefix, though the file has none: the elements are "
                 "in TEI's default namespace. Without the prefixes, `//castItem/role/text()` finds nothing. The April "
                 "2021 mock paper asked why a stylesheet that matched `castItem` in a TEI cast list did not work: the "
-                "namespace prefix was missing."),
+                "namespace prefix was missing.\n\n**In the exam:** past papers often write paths without prefixes on "
+                "files like this one, and their model answers give what the path is meant to select (September "
+                "2022). Give that answer, and add in one line that XPath 1.0 needs a bound prefix. A namespace "
+                "declaration, `xmlns=\"...\"`, is written like an attribute, and the April 2021 mock paper counts it as "
+                "one; in XPath it is not an attribute node."),
     expect("`Hamlet`, `Ophelia` and `Laertes`. In the file, a `roleDesc` such as `daughter to <name>Polonius</name>` "
            "mixes text and an element. That is **mixed content**: common in documents, and awkward in JSON."),
 
-    block("4.5", "4.6", "A schema for the cast list"),
+    md("### After the lecture: 4.5–4.6 · A schema for the cast list\n\n"
+       "In class, Part 4 ends at 4.4. Do these two steps after the lecture: they use a third schema language, RelaxNG."),
     step("4.5", "A castItem that the schema rejects",
          body="TEI's schemas are written in **RelaxNG**, a third schema language. `castlist.rng` is the schema for the "
               "cast list:\n\n" + fence(RNG) + "\n\n"
@@ -131,9 +133,10 @@ A query must name the namespaces too. `%%xpath --ns prefix=URI file` binds a pre
     fill_answer("4.5", ITEM_BLANKS, "xml",
                 "One answer: `<roleDesc>Lord Chamberlain</roleDesc>`, with no `role`. Any `castItem` that breaks a rule "
                 "is a right answer; 4.6 shows whether yours does."),
-    expect("`Writing polonius.xml`."),
+    expect("`Writing polonius.xml` (`Overwriting polonius.xml` if you run it again)."),
     step("4.6", "Check it against the schema",
-         body="`%xpath --rng` checks a file against a RelaxNG schema, as `--xsd` and `--dtd` did in Part 2.",
+         body="`%xpath --rng` checks a file against a RelaxNG schema, as `--xsd` and `--dtd` did in Part 2. If it "
+              "says `✗ Could not read the file`, `polonius.xml` was never written: run 4.5 first.",
          ask="Which rule in `castlist.rng` does your `castItem` break?"),
     code("%xpath --rng castlist.rng polonius.xml", label="4.6"),
     answer("For the `castItem` in 4.5's Answer: `✗ Validation failed`, with `Did not expect element roleDesc there` "
@@ -148,25 +151,26 @@ A query must name the namespaces too. `%%xpath --ns prefix=URI file` binds a pre
 
 - **A namespace** is a URI that names a vocabulary. A prefix stands for it in the file (`cbc:ID`), and the default namespace (`xmlns="..."`) covers the names that have no prefix.
 - **In XPath 1.0, a name without a prefix means no namespace.** To reach an element in a default namespace, bind a prefix of your own to its URI (`--ns inv={INV}`) and write it on every step. The prefix is yours to choose; the URI must match the file's.
+- **In the exam,** paths on namespaced files are often written without prefixes: say what the path is meant to select, and add in one line that XPath 1.0 needs a bound prefix.
 - **Real formats use namespaces:** UBL for Peppol invoices (`cac:` for groups, `cbc:` for single values), and TEI for plays and other texts.
 - **RelaxNG is a third schema language.** Its `oneOrMore`, `optional` and `zeroOrMore` say what a DTD's `+`, `?` and `*` say, and an XSD's `minOccurs` and `maxOccurs`. Every schema checks a file only after the parser has found it well-formed.
 '''),
 ])
 
-SECTIONS["s4"] = {"description": "Part 4: the real format — a UBL invoice, namespaces, TEI and RelaxNG",
+SECTIONS["s4"] = {"description": "Part 4: the real format — the UBL invoice and its namespaces, then a TEI play",
                   "start": "p4-title"}
 
 
 @slide_fn
 def p4_title(C, O):
     body = '''
-<p class="eyebrow">Part 4 · 20 min</p>
+<p class="eyebrow">Part 4 · 25 min</p>
 <h1>The real format: a Peppol invoice, and namespaces</h1>
-<p class="lede">On the network, Kopi Tech’s invoice is written in UBL, where every name is in a namespace. A path must name the namespaces too.</p>
+<p class="lede">On the network, Kopi Tech’s invoice is written in UBL (Universal Business Language). Every tag name in it is in a namespace: a long name, a URI, for a set of tag names. Then a play in TEI, as the past papers use it.</p>
 ''' + recap("Part 3", "A path walks down the tree, a predicate keeps the nodes that match, and count() and "
                       "sum() work on what a path finds. Peppol’s business rules are XPath tests.")
     return slide("p4-title", body=body, cls="opener", notes="""
-Parts 1 to 3 used an invoice with short, simple names, so that the ideas came first. The network’s own format is UBL. The ideas are the same; the new difficulty is namespaces. The second half of this part uses TEI, which the past papers use to test namespaces and RelaxNG.""")
+Parts 1 to 3 used a shortened copy of the format, with short names, so that the ideas came first, as slide 4 said. The network’s own format is UBL. The ideas are the same; the new difficulty is namespaces. A namespace lets two formats use the same tag name without a clash: UBL’s ID and another format’s ID are told apart by their URIs. The part ends with a TEI play, which the past papers use to test namespaces; RelaxNG, TEI’s schema language, is left for 4.5 and 4.6 after the lecture.""")
 
 
 @slide_fn
@@ -188,6 +192,8 @@ Your turn: 4.1 and 4.2, about six minutes. In 4.1, answer the question first; 4.
 
 The root declares three namespaces. Ask students to name them, as the March 2023 paper asked for the namespaces of an OpenDocument file. cbc, the common basic components, are single values; cac, the common aggregate components, are groups; xmlns on its own sets the default namespace.
 
+The xs: in Part 2’s schema is a prefix too: it stands for the XML Schema namespace.
+
 Then the question. Most say yes: the file has an Invoice with a cbc:ID child, and the path gives cbc where the file has it. The answer is no. Invoice has no prefix in the file, but it is in a namespace, and in XPath 1.0 a name without a prefix means no namespace.""")
 
 
@@ -201,7 +207,8 @@ def p4_prefix(C, O):
                ("inv:Invoice", "the root, in that namespace")], cls="grow fragment")}
 {panel_out(O["4.2"], cls="fragment")}
 </div>
-<p class="note">The prefix is yours to choose; the URI must match the file’s.</p>'''
+<p class="note">The prefix is yours to choose; the URI must match the file’s.</p>
+<p class="note">{{INV}} stands for the URI of the Invoice namespace, which Setup stored; so do {{CAC}}, {{CBC}} and {{TEI}}.</p>'''
     return slide("p4-prefix", eyebrow=P4, tags=[FILL, run("4.2")], title="Give the default namespace a prefix",
                  body=body, notes="""
 The fix has two halves: bind a prefix to the default namespace’s URI, and write that prefix on the step. Students choose the prefix; inv is only an example. Ask someone who chose another name to read theirs out: it works the same, because only the URI connects the query to the file.
@@ -218,14 +225,15 @@ def p4_sum(C, O):
 <div class="cols">
 {panel_code(C["4.3"].split(chr(10)), lang="xpath", cls="grow")}
 {panel_out(O["4.3"], cls="fragment")}
-</div>'''
+</div>
+<p class="note">In UBL, a line’s amount and the total of the lines have the same name, cbc:LineExtensionAmount.</p>'''
     return slide("p4-sum", eyebrow=P4, tags=[turn("4.3", "4.4"), run("4.3")],
                  title="BR-CO-10 on the real invoice: a prefix on every step", body=body, notes="""
 Your turn: 4.3 and 4.4, about six minutes. 4.3 runs as it is; 4.4 has blanks.
 
 This is how the network’s rule BR-CO-10 reads the real file. Every step has its own prefix: cac for InvoiceLine, a group of elements; cbc for LineExtensionAmount, a single value. Forgetting the prefix on one step is the commonest mistake with namespaces.
 
-Ask: what would //cbc:LineExtensionAmount give? 4000. In UBL the total of the lines has the same name as a line’s amount, so the path must say “inside an InvoiceLine”.""")
+Ask: what would //cbc:LineExtensionAmount find? Five elements: the four lines’ amounts and the total, which has the same name. sum() of them gives 4000. So the path must say “inside an InvoiceLine”.""")
 
 
 @slide_fn
@@ -242,52 +250,17 @@ def p4_tei(C, O):
 </div>
 <div class="stack" style="width:640px">
 {panel_out(O["4.4"], cls="fragment")}
-<p class="note fragment">roleDesc mixes text and an element: mixed content.</p>
+<p class="note fragment">In the exam, say what the path is meant to select; add that XPath 1.0 needs a prefix.</p>
 </div>
 </div>'''
-    return slide("p4-tei", eyebrow=P4, tags=[FILL, run("4.4")], title="A play in TEI: the same default namespace",
+    return slide("p4-tei", eyebrow=P4, tags=[FILL, run("4.4")],
+                 title="Exam practice: a play in TEI, in another default namespace",
                  body=body, notes="""
-TEI is how scholars encode plays, letters and manuscripts; the past papers use TEI cast lists, poems and manuscript descriptions. Its elements are in a default namespace, so it has the trap of 4.1: without a prefix on each step, //castItem/role finds nothing. The April 2021 mock paper asked exactly this, about a stylesheet for a cast list.
+TEI, the Text Encoding Initiative, is how scholars encode plays, letters and manuscripts; the past papers use TEI cast lists, poems and manuscript descriptions. Its elements are in a default namespace of their own, with TEI’s URI, so it has the trap of 4.1: without a prefix on each step, //castItem/role finds nothing. The April 2021 mock paper asked exactly this, about a stylesheet for a cast list.
 
-Point at roleDesc: “daughter to” is text, and Polonius is an element inside it. Documents mix text and markup like this all the time. Ask how they would write it in JSON: there is no natural way, which is one reason documents stay in XML.""")
+The exam point: the September 2022 paper’s model answers give results for paths written without prefixes on a TEI file. In an exam answer, say what the path is meant to select, and add one line on the namespace. The mock paper also counts xmlns as an attribute; in XPath it is not an attribute node.
 
-
-@slide_fn
-def p4_rng(C, O):
-    body = f'''
-<p class="label">castlist.rng · the rule for each castItem</p>
-{panel_code(ITEM_RULE, lang="xml")}
-<p class="note">Read it like the DTD in Part 2: the children are listed in order, and oneOrMore, optional and zeroOrMore say how many.</p>'''
-    return slide("p4-rng", eyebrow=P4, tags=[turn("4.5", "4.6")], title="The cast list’s schema, in RelaxNG",
-                 body=body, notes="""
-Your turn: 4.5 and 4.6, about six minutes. 4.5 has a blank; in 4.6, answer the question first.
-
-TEI’s schemas are written in RelaxNG, the third schema language of today. This is the part of castlist.rng that describes a castItem; the notebook shows the whole file. Let students read it before you explain it. Then ask: what must a castItem hold? A role, first, with an optional xml:id; then, optionally, one roleDesc, whose text can hold any number of name elements: zero or more.
-
-The task in 4.5 is the March 2023 question: give an element that the schema would not accept. Students write Polonius’s castItem with one mistake on purpose.""")
-
-
-@slide_fn
-def p4_invalid(C, O):
-    out = O["4.6"].strip()
-    assert out.startswith("✗ Validation failed") and "Did not expect element roleDesc there" in out, out
-    body = f'''
-<div class="cols">
-<div class="stack grow">
-{panel_code(C["4.5"].split(chr(10)), lang="xml")}
-{panel_answer([(ITEM_ANSWERS[0], "no role")], cls="fragment")}
-</div>
-<div class="stack grow">
-{panel_code(C["4.6"].split(chr(10)), lang="xpath")}
-{panel_out(wrap(out, 44), cls="fragment")}
-<p class="note fragment">role comes first and has no optional around it, so it must be there.</p>
-</div>
-</div>'''
-    return slide("p4-invalid", eyebrow=P4, tags=[FILL, run("4.5"), run("4.6"), ASK],
-                 title="Which rule does your castItem break?", body=body, notes="""
-Ask two or three students what they wrote, and which rule they expect it to break, before anyone runs 4.6. Common answers: no role; two roles; roleDesc before role; two roleDesc; an id attribute instead of xml:id. All are rejected.
-
-Read the message with them: the validator says where the file stopped matching, line 3 at roleDesc, not which rule was broken. Finding the rule is the reader’s job, in practice and in the exam. If someone’s check says “Not well-formed”, their tags are wrong: the parser stops before the schema is used. A schema only checks a well-formed file.""")
+Point at roleDesc: “daughter to” is text, and Polonius is an element inside it: mixed content. Documents mix text and markup like this all the time. Ask how they would write it in JSON: there is no natural way, which is one reason documents stay in XML.""")
 
 
 @slide_fn
@@ -308,4 +281,6 @@ def p4_schemas(C, O):
     return slide("p4-schemas", eyebrow=P4, title="Three schema languages, the same rules", body=body, notes="""
 The past papers give a schema in any of the three languages and ask whether a document is valid, or for an element that is not. The ideas are the same in all three: which children, in what order, and how many. A DTD uses marks, an XSD uses attributes on xs:element, and RelaxNG uses elements named for the rule.
 
-The last line answers another past-paper question (March 2023): a RelaxNG schema does not check whether a file is well-formed. The parser does that first; the schema then checks the tree it built.""")
+The last line answers another past-paper question (March 2023): a RelaxNG schema does not check whether a file is well-formed. The parser does that first; the schema then checks the tree it built.
+
+Steps 4.5 and 4.6, after the lecture, have students read castlist.rng and write a cast entry that it rejects.""")

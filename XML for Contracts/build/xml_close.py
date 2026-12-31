@@ -1,7 +1,8 @@
 """XML for Contracts code-along — the close: today's question answered, XML or JSON, the same checks in
 JSON Schema, practice for after the lecture, and Topic 8."""
-from kit import (CELLS, SECTIONS, slide_fn, md, step, expect, answer, blank_code, fill_answer, slide, recap,
-                 esc)
+from kit import (CELLS, SECTIONS, slide_fn, md, step, code, expect, answer, blank_code, fill_answer, slide,
+                 recap, esc)
+from xml_data import TEXT
 
 CLOSE = "Close · Checks, and XML or JSON"
 
@@ -14,7 +15,7 @@ def xp(file, expr, ns=""):
 # The three checks, in order: the notebook's table and slide close-question
 CHECKS = [
     ("Well-formed", "the XML standard", "any XML parser, such as `%xpath invoice.xml`",
-     "Part 1's three slips gave seven messages (1.4): fix the first, then check again"),
+     "Part 1's three mistakes gave seven messages (1.4): fix the first, then check again"),
     ("Valid", "the network, in its XSD", "`%xpath --xsd invoice.xsd invoice.xml`",
      "the first try broke the schema in five places (2.4); a DTD finds three of them (2.9)"),
     ("Correct", "Peppol's business rules, and Kopi Tech's own", "XPath tests; Peppol publishes its rules in Schematron",
@@ -27,13 +28,14 @@ FLOWS = [
     ("Format", "JSON, as in Topic 6", "XML in UBL; the network does not take JSON"),
     ("The contract", "A JSON Schema that the team writes", "The network's XSD and Peppol's business rules"),
     ("Who can change it", "The team, in steps (Topic 6)", "Not Kopi Tech: it can only follow it"),
-    ("Where it is checked", "Where Topic 6 put the checks", "By Kopi Tech before sending, and by the network on arrival"),
+    ("Where it is checked", "In the API, the database and the readers' tests (Topic 6)",
+     "By Kopi Tech before sending, and by the network on arrival"),
 ]
 
 # What an XSD checks, and the JSON Schema keywords for the same check (textbook, section 7.7)
 SAME_CHECKS = [
     ("Names", "Only the elements it declares", "`properties`; other names are errors only with `additionalProperties: false`"),
-    ("Order", "`xs:sequence`", "None: an object's members have no order"),
+    ("Order", "`xs:sequence`", "None: an object's fields have no order"),
     ("How many", "`minOccurs`, `maxOccurs`", "`required`; `minItems` and `maxItems` for an array"),
     ("Kind of value", "Types such as `xs:date`; patterns", "`type`; `pattern`"),
     ("Code lists", "`xs:enumeration`", "`enum`"),
@@ -45,25 +47,41 @@ def plain(text):
     """Slide text: no code marks, and curly apostrophes as on the other slides."""
     return text.replace("`", "").replace("'", "’")
 
-# Practice, after the lecture: label, title, question, file, --ns options, a path that works, why
+# Practice, after the lecture. A "fill" item: label, title, question, file, --ns options, a path that works,
+# why. An "ask" item: label, title, question, the question to answer before running, the cell, the answer.
 PRACTICE = [
-    ("P.1", "Christopher Nolan's films", "The titles of the films that Christopher Nolan directed.",
+    ("fill", "P.1", "Christopher Nolan's films", "The titles of the films that Christopher Nolan directed.",
      "films.xml", "", "//film[director/@name='Christopher Nolan']/@title",
      "The predicate tests an attribute of a child: `director/@name` is the `name` of the film's `director`. Without "
      "`/@title` at the end, you get the whole `film` elements."),
-    ("P.2", "The cast of Oppenheimer", "The names of the actors in *Oppenheimer*.",
+    ("fill", "P.2", "The cast of Oppenheimer", "The names of the actors in *Oppenheimer*.",
      "films.xml", "", "//film[@title='Oppenheimer']/cast/actor/@name",
      "The predicate picks the film by its `title` attribute; then the path steps down through `cast` to each "
      "`actor`, as 3.10 showed it must."),
-    ("P.3", "Films before 2015", "How many films came out before 2015?",
+    ("fill", "P.3", "Films before 2015", "How many films came out before 2015?",
      "films.xml", "", "count(//film[@year < 2015])",
      "`@year < 2015` compares the attribute as a number, and `count()` gives how many films the path finds: "
      "*Interstellar* (2014) and *Inception* (2010)."),
-    ("P.4", "Who directed Margot Robbie's film?", "The name of the director of the film in which Margot Robbie acts.",
+    ("fill", "P.4", "Who directed Margot Robbie's film?", "The name of the director of the film in which Margot Robbie acts.",
      "films.xml", "", "//film[cast/actor/@name='Margot Robbie']/director/@name",
      "The predicate looks down from each film, through `cast`, to its actors' names. Going up works too: "
      "`//actor[@name='Margot Robbie']/../../director/@name`, as in 3.12."),
-    ("P.5", "Roles whose description names Polonius",
+    ("ask", "P.5", "The first actor", "`[1]` keeps the first node of its kind. Read the cell before you run it.",
+     "How many names will `//actor[1]/@name` print?",
+     "%%xpath films.xml\n//actor[1]/@name",
+     "**Five:** Timothée Chalamet and Cillian Murphy twice each, and Margot Robbie. `[1]` belongs to the step it "
+     "follows, so `//actor[1]` keeps the first `actor` in each `cast`, and every film has one. For the first actor in "
+     "the whole file, put the path in brackets first: `(//actor)[1]/@name` gives Timothée Chalamet. The September "
+     "2024 paper asked for the first line of each entry in this way."),
+    ("fill", "P.6", "The last film", "The title of the last film in the file.",
+     "films.xml", "", "//film[last()]/@title",
+     "`last()` is the position of the last node, so `[last()]` keeps the last `film`: *Barbie*. `//film[1]/@title` "
+     "gives the first: *Dune*."),
+    ("fill", "P.7", "Two conditions", "The titles of the films from 2023 that Christopher Nolan directed.",
+     "films.xml", "", "//film[@year=2023 and director/@name='Christopher Nolan']/@title",
+     "`and` joins two tests in one predicate, and both must be true: only *Oppenheimer* is from 2023 and directed by "
+     "Christopher Nolan. With `or`, either test is enough, and the same path gives four films."),
+    ("fill", "P.8", "Roles whose description names Polonius",
      "The names of the roles whose `roleDesc` names Polonius. `--ns tei={TEI}` binds the prefix; write it on every "
      "step.",
      "castlist.xml", "--ns tei={TEI}", "//tei:castItem[tei:roleDesc/tei:name='Polonius']/tei:role/text()",
@@ -75,8 +93,20 @@ EXPECTED = {
     "P.2": '` name="Cillian Murphy"`.',
     "P.3": "`2`.",
     "P.4": '` name="Greta Gerwig"`.',
-    "P.5": "`Ophelia` and `Laertes`: the two roles whose description names Polonius.",
+    "P.6": '` title="Barbie"`.',
+    "P.7": '` title="Oppenheimer"`.',
+    "P.8": "`Ophelia` and `Laertes`: the two roles whose description names Polonius.",
 }
+HEADINGS = {
+    "P.5": "### Practice: positions, and two conditions",
+    "P.8": "### Practice: a path in TEI\n\n`castlist.xml` from Part 4, with its default namespace. `!cat castlist.xml` "
+           "shows it.",
+}
+
+# The facts that the essay question (P.10) states, counted in films.xml
+FILMS = TEXT["films.xml"]
+assert (FILMS.count('director id="nm0634240" name="Christopher Nolan"'), FILMS.count('name="Timothée Chalamet"'),
+        FILMS.count('name="Cillian Murphy"'), FILMS.count("<film ")) == (3, 2, 2, 5)
 
 
 def table(header, rows):
@@ -88,18 +118,20 @@ def table(header, rows):
 
 def practice_cells():
     cells = []
-    for label, title, question, file, ns, path, why in PRACTICE:
-        blanks, done = xp(file, "___", ns), xp(file, path, ns)
-        cells += [step(label, title, body=question, task="the whole expression."),
-                  blank_code(blanks, label=label, answers=[path], done=done),
-                  fill_answer(label, blanks, "xpath", why),
-                  expect(EXPECTED[label])]
-        if label == "P.4":
-            cells.append(md(r'''
-### Practice: a path in TEI
-
-`castlist.xml` from Part 4, with its default namespace. `!cat castlist.xml` shows it.
-'''))
+    for item in PRACTICE:
+        kind, label = item[0], item[1]
+        if label in HEADINGS:
+            cells.append(md(HEADINGS[label]))
+        if kind == "fill":
+            _, label, title, question, file, ns, path, why = item
+            blanks, done = xp(file, "___", ns), xp(file, path, ns)
+            cells += [step(label, title, body=question, task="the whole expression."),
+                      blank_code(blanks, label=label, answers=[path], done=done),
+                      fill_answer(label, blanks, "xpath", why),
+                      expect(EXPECTED[label])]
+        else:
+            _, label, title, question, ask, src, why = item
+            cells += [step(label, title, body=question, ask=ask), code(src, label=label), answer(why)]
     return cells
 
 
@@ -126,7 +158,7 @@ Suppose Kopi Tech also shows each invoice in a customer portal of its own. The s
 
 ''' + table(("", "To Kopi Tech's own portal", "To Marina Bay Trading, through InvoiceNow"), FLOWS) + r'''
 
-What decides it is who sets the format. Between a company's own services and apps, the company sets it, and JSON is the usual choice today. Where a regulator, a network or a standards body publishes the format, every sender follows it, and many of those formats are XML: Peppol's invoices, ISO 20022 payments, HL7 CDA health records. Documents that mix text and markup, such as TEI's plays and the files inside a `.docx`, are XML too. The textbook calls this the *trust boundary* distinction (Chapter 7).
+The choice depends on who sets the format. Between a company's own services and apps, the company sets it, and JSON is the usual choice today. Where a regulator, a network or a standards body publishes the format, every sender follows it, and many of those formats are XML: Peppol's invoices, ISO 20022 payments, HL7 CDA health records. Documents that mix text and markup, such as TEI's plays and the files inside a `.docx`, are XML too. The textbook calls this the *trust boundary* distinction (Chapter 7).
 
 ### The same checks in JSON Schema
 
@@ -134,7 +166,7 @@ Topic 6's JSON Schema checks most of what an XSD checks, with its own keywords (
 
 ''' + table(("Check", "XSD", "JSON Schema"), SAME_CHECKS) + r'''
 
-Order is the one check with no JSON form: the members of a JSON object have no order. So the first try's `TaxAmount` error (2.5) could not happen in JSON. Neither language adds up values: a rule such as BR-CO-10 needs XPath tests, or code.
+The order of an object's fields is the one check with no JSON form: an array keeps its order, but the fields of a JSON object have none. So the first try's `TaxAmount` error (2.5) could not happen in JSON. Neither language adds up values: a rule such as BR-CO-10 needs XPath tests, or code.
 
 ### What today showed
 
@@ -150,9 +182,9 @@ Topic 8 turns the films into a graph of facts, in RDF: it starts from the Dune e
 
 ---
 
-## Practice, after the lecture (~30 min)
+## Practice, after the lecture (~45 min)
 
-Questions in the style of the past papers, on today's files. Write each path from the question. The **Expected** line says what a right path prints, and the collapsed **Answer** has one path that works, and why. Another path that prints the same is right too.
+Questions in the style of the past papers, on today's files. Do steps 3.10–3.12 and 4.5–4.6 first, if you have not. Write each path from the question. The **Expected** line says what a right path prints, and the collapsed **Answer** has one path that works, and why. Another path that prints the same is right too.
 
 ### Practice: paths on `films.xml`
 
@@ -160,7 +192,7 @@ Questions in the style of the past papers, on today's files. Write each path fro
 '''),
     *practice_cells(),
     md("### Practice: two flows, two contracts"),
-    step("P.6", "The portal and InvoiceNow",
+    step("P.9", "The portal and InvoiceNow",
          body="Kopi Tech plans a customer portal of its own, where Marina Bay Trading can see each invoice as soon as "
               "it is made. Kopi Tech's team builds both the billing service and the portal, and adds fields every few "
               "weeks. Each month, the same invoice also goes to Marina Bay Trading through InvoiceNow.\n\n"
@@ -177,6 +209,25 @@ Questions in the style of the past papers, on today's files. Write each path fro
 **(c)** The portal: where Topic 6's Part 5 put the checks, in the API, the database and the readers' tests. A missing check lets bad data into Kopi Tech's own systems, where its own team must find it. InvoiceNow: Kopi Tech checks each invoice before sending, with the network's own XSD and rules, and the network checks it again on arrival. Without Kopi Tech's own check, a mistake is found only when the network rejects the invoice: Kopi Tech must fix it and send it again, and Marina Bay Trading gets it late.
 
 Past papers ask for this kind of judgement, for many marks: March 2023, Q2(i), asked for 13 marks how well XML suits word-processing documents, and what a relational model would bring. Say what each choice gains and what it costs.
+'''),
+    md("### Practice: a tree, compared"),
+    step("P.10", "How well does a tree suit the films?",
+         body="`films.xml` stores five films as a tree: each film holds its director and its cast. Christopher Nolan "
+              "directed three of the films, and Timothée Chalamet and Cillian Murphy each act in two of them. In about "
+              "200 words, assess how well a tree suits this data, and say what a relational model, or a graph "
+              "(Topic 8), would bring. The course's analysis of the past papers finds a comparison of data models in "
+              "9 of the 10 sittings."),
+    md("*Your answer:* double-click this cell to write it."),
+    answer(r'''
+**What the tree does well.** Each film is one self-contained piece: easy to send, to check against a schema, and to read with XPath. Its parts stay together, in order.
+
+**What it does badly.** People are repeated. Christopher Nolan appears three times, and Timothée Chalamet and Cillian Murphy twice each. A change to one of them, such as a corrected spelling, must be made in every copy, and nothing checks that the copies agree: the `id` attributes link them only by convention. A question across films, such as all the films of one actor, has to search the whole tree.
+
+**A relational model** would keep each person once, in a table of people, with tables for who directed and who acted in which film. Foreign keys check the links, and joins answer questions across films (Topics 3–5). Sending one film, though, means joining its rows back into a document.
+
+**A graph** (Topic 8) would make films and people nodes, and directing and acting edges. People shared across films fit naturally, and questions that follow links, such as the actors who worked with the same director, are short.
+
+**Verdict.** A tree suits sending one film, or a document such as a play. For a database of films whose people are shared, a relational model or a graph suits better.
 '''),
 ])
 
@@ -206,8 +257,8 @@ def close_question(C, O):
     body = '''
 <p class="lede">Kopi Tech must send its invoices in a format that someone else sets. How does it find out what the format requires, and check each invoice before it sends it?</p>
 <div class="cards">
-<div class="card"><h3>1. Well-formed</h3><p class="body">Any XML parser checks it. Part 1’s three slips gave seven messages: fix the first, then check again.</p></div>
-<div class="card"><h3>2. Valid</h3><p class="body">Against the network’s XSD, which the contract card reads (Part 2). The first try broke it in five places.</p></div>
+<div class="card"><h3>1. Well-formed</h3><p class="body">Any XML parser checks it. Part 1’s three mistakes gave seven messages: fix the first, then check again.</p></div>
+<div class="card"><h3>2. Valid</h3><p class="body">Against the network’s XSD, which you read with the contract card (Part 2). The first try broke it in five places.</p></div>
 <div class="card"><h3>3. Correct</h3><p class="body">Peppol’s business rules, which are XPath tests, and Kopi Tech’s own. The second try failed BR-CO-10 (Part 3).</p></div>
 </div>
 <p class="note">Kopi Tech runs all three before it sends an invoice, with the network’s own schema and rules. The network runs them again when the invoice arrives.</p>'''
@@ -225,7 +276,7 @@ def close_choose(C, O):
 <p class="lede">Suppose Kopi Tech also shows each invoice in a customer portal of its own.</p>
 <table class="t"><tr class="thead"><th style="width:22%"></th><th style="width:36%">To Kopi Tech’s own portal</th>
 <th style="width:42%">To Marina Bay Trading, through InvoiceNow</th></tr>{rows}</table>
-<p class="note">Who sets the format decides. Between a company’s own services, JSON is the usual choice. Where a regulator or a network publishes the format, the sender follows it, and many such formats are XML.</p>'''
+<p class="note">The choice depends on who sets the format. Between a company’s own services, JSON is the usual choice. Where a regulator or a network publishes the format, the sender follows it, and many such formats are XML.</p>'''
     return slide("close-choose", eyebrow=CLOSE, title="XML or JSON?", body=body, notes="""
 Ask first: Kopi Tech must make XML for the network anyway, so should the portal get XML too? Let a few students answer. The portal is inside Kopi Tech: one team builds both ends and changes the fields every few weeks, so JSON with a JSON Schema that the team owns fits, as in Topic 6. The invoice to Marina Bay Trading crosses to another company through a network whose format is set by others, so Kopi Tech follows it.
 
@@ -241,9 +292,9 @@ def close_json(C, O):
     body = f'''
 <table class="t"><tr class="thead"><th style="width:20%">Check</th><th style="width:33%">XSD</th>
 <th style="width:47%">JSON Schema (Topic 6)</th></tr>{rows}</table>
-<p class="note">Order is the one check with no JSON form, so the first try’s TaxAmount error could not happen in JSON.</p>'''
+<p class="note">The order of an object’s fields is the one check with no JSON form, so the first try’s TaxAmount error could not happen in JSON.</p>'''
     return slide("close-json", eyebrow=CLOSE, title="The same checks in JSON Schema", body=body, notes="""
-For the portal, Kopi Tech would write a JSON Schema, as the teams did in Topic 6. Most of today’s checks have a JSON Schema keyword. Two differences are worth saying aloud. An XSD rejects any element it does not declare; JSON Schema accepts other names unless additionalProperties is false. And JSON has no order to check: the members of an object have no order, so the first try’s TaxAmount error, an order error, could not happen in JSON. Topic 11’s capstone makes the same point.
+For the portal, Kopi Tech would write a JSON Schema, as the teams did in Topic 6. Most of today’s checks have a JSON Schema keyword. Two differences are worth saying aloud. An XSD rejects any element it does not declare; JSON Schema accepts other names unless additionalProperties is false. And a JSON object has no order to check: its fields have no order, so the first try’s TaxAmount error, an order error, could not happen in JSON. Topic 11’s capstone makes the same point.
 
 Neither language adds up values. BR-CO-10 needs XPath tests in XML, or code in either case. The textbook, section 7.7, has this comparison in more detail.""")
 
@@ -256,19 +307,25 @@ def close_next(C, O):
     assert lines("P.2") == ['name="Cillian Murphy"'], lines("P.2")
     assert lines("P.3") == ["2"], lines("P.3")
     assert lines("P.4") == ['name="Greta Gerwig"'], lines("P.4")
-    assert lines("P.5") == ["Ophelia", "Laertes"], lines("P.5")
+    assert lines("P.5") == ['name="Timothée Chalamet"', 'name="Timothée Chalamet"', 'name="Cillian Murphy"',
+                            'name="Cillian Murphy"', 'name="Margot Robbie"'], lines("P.5")
+    assert lines("P.6") == ['title="Barbie"'], lines("P.6")
+    assert lines("P.7") == ['title="Oppenheimer"'], lines("P.7")
+    assert lines("P.8") == ["Ophelia", "Laertes"], lines("P.8")
     rows = [
-        ("P.1–P.4 · Paths on films.xml, written from the question", "Part 3: predicates, attributes and count()"),
-        ("P.5 · A path on the TEI cast list", "Part 4: a prefix on every step"),
-        ("P.6 · Two flows, two contracts, in a few sentences", "Today’s question, with Topic 6"),
+        ("3.10–3.12 · the films traps from the slides", "Part 3: a missing step, an attribute, going up"),
+        ("4.5–4.6 · a cast entry that the RelaxNG schema rejects", "Part 4: a third schema language"),
+        ("P.1–P.7 · paths on films.xml, written from the question", "Part 3, with positions, and and or"),
+        ("P.8 · a path on the TEI cast list", "Part 4: a prefix on every step"),
+        ("P.9–P.10 · two written answers", "Today’s question; a tree compared with tables and a graph"),
     ]
     trs = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td></tr>" for a, b in rows)
     body = f'''
-<p class="lede">The notebook ends with about 30 minutes of practice, in the style of the past papers.</p>
-<table class="t"><tr class="thead"><th style="width:58%">In the notebook, after the lecture</th>
-<th style="width:42%">What it practises</th></tr>{trs}</table>
+<p class="lede">After the lecture: about an hour in the notebook, in the style of the past papers.</p>
+<table class="t"><tr class="thead"><th style="width:56%">In the notebook, after the lecture</th>
+<th style="width:44%">What it practises</th></tr>{trs}</table>
 <p class="note">Next, Topic 8: the films become a graph, in RDF. Its contract is an ontology, which describes the data but does not reject what breaks it.</p>'''
     return slide("close-next", eyebrow=CLOSE, title="After the lecture, and next week", body=body, notes="""
-The practice is for after the lecture, about thirty minutes. Each path is written from the question alone, as in the exam; the Expected line tells students whether their path is right, and the collapsed Answer has one that works. P.6 is a written answer about the two flows, with a model answer to compare.
+The work after the lecture is about an hour. First the steps that the lecture covered on the slides only: the films traps, 3.10 to 3.12, and the RelaxNG pair, 4.5 and 4.6. Then the practice: each path is written from the question alone, as in the exam; the Expected line tells students whether their path is right, and the collapsed Answer has one that works. P.5 is a question to answer before running, on [1]. P.9 and P.10 are written answers with model answers: the two flows from today, and a tree compared with tables and a graph, the kind of comparison that the past papers ask for in most sittings.
 
 Topic 8 starts from the Dune entry of films.xml and turns it into RDF triples. Its contract is an ontology. An invoice that broke today’s XSD was rejected; a fact that breaks the ontology is accepted, because the ontology describes the data but does not check it.""")

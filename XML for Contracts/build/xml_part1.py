@@ -57,13 +57,17 @@ TREE = '''Invoice
 │   ├── InvoiceLine   Technical support (hours) · 5 × 120.00 = 600.00
 │   ├── InvoiceLine   SSL certificates · 3 × 50.00 = 150.00
 │   └── InvoiceLine   Domain renewals · 2 × 25.00 = 50.00
-├── MonetaryTotal   2000.00 · 180.00 · 2180.00 SGD
+├── MonetaryTotal
+│   ├── LineExtensionAmount   2000.00
+│   ├── TaxAmount             180.00
+│   └── PayableAmount         2180.00
 ├── PaymentMeans    30 · 2026-12-30
 └── Note            Payment within 30 days of the invoice date.'''
 for value in ["KT-2026-0042", "2026-11-30", "Cloud hosting, November", "Technical support (hours)",
               "SSL certificates", "Domain renewals", ">1200.00<", ">600.00<", ">150.00<", ">50.00<",
               ">120.00<", ">25.00<",
-              ">2000.00<", ">180.00<", ">2180.00<", "2026-12-30", "Payment within 30 days of the invoice date."]:
+              ">2000.00<", ">180.00<", ">2180.00<", "2026-12-30", "Payment within 30 days of the invoice date.",
+              "<LineExtensionAmount", "<TaxAmount", "<PayableAmount"]:
     assert value in TEXT["invoice.xml"], value
 
 CELLS.extend([
@@ -92,19 +96,23 @@ Elements nest, so the whole document is one tree under one **root** element, `In
            "a price and an amount), the `totals`, the `currency`, a `paymentMethod` and `notes`."),
 
     step("1.2", "The same invoice, as the network wants it",
-         body="The invoice that the network accepted, as XML. Find the same four lines and the totals, and "
-              "compare them with 1.1. One amount is different. Which line? Part 3 comes back to it."),
+         body="The invoice as the network finally accepted it, after the fixes that Parts 2 and 3 make, in "
+              "today's shortened format. Find the same four lines and the totals, and compare them with 1.1. One "
+              "amount is different. Which line? Part 3 comes back to it."),
     code("!cat invoice.xml", label="1.2"),
     expect(f"The same invoice in {XML_LINES} lines of XML. The root, `Invoice`, holds `Supplier`, `Customer`, "
            "`InvoiceLines` with four `InvoiceLine` elements, `MonetaryTotal`, `PaymentMeans` and a `Note`. Each "
            "amount has its currency as an attribute, `currencyID=\"SGD\"`. The technical support line says "
            f"{STALE_XML} here and {STALE_JSON} in the JSON. Part 3 shows how the network found the {STALE_JSON}."),
+    md("The invoice as a tree, from the root down; the slides show it too. Part 3's paths follow these names.\n\n"
+       "```\n" + TREE + "\n```"),
 
     block("1.3", "1.5", "Does it parse?"),
     step("1.3", "Is the invoice well-formed?",
-         body="A parser reads the file into a tree, and stops at the first thing that breaks the rules of XML. "
-              "`%xpath` with only a file name runs `xmllint` on the file. With no schema given, it checks only "
-              "that the file parses."),
+         body="A parser reads the file into a tree. If anything breaks the rules of XML, there is no tree: the "
+              "file is not XML. `%xpath` followed by a file name runs `xmllint` on the file. With no schema given, "
+              "it checks only that the file parses. (From Part 3 on, `%%xpath`, with two `%`, runs the XPath "
+              "written below it.)"),
     code("%xpath invoice.xml", label="1.3"),
     expect("`✓ Well-formed`: the file parses. Whether it also meets a schema, and so is **valid**, "
            "is Part 2's question."),
@@ -113,14 +121,14 @@ Elements nest, so the whole document is one tree under one **root** element, `In
          body="Kopi Tech's first export code built its XML by joining strings. This small file has three "
               "mistakes of that kind: an end tag in the wrong case, an `&` in the text, and an attribute value "
               "without quotes. The cell writes the file, then checks it.",
-         ask="Three mistakes: how many errors will the parser report?"),
+         ask="Three mistakes: how many messages will the parser print?"),
     code(SLIPS, label="1.4"),
     answer("**Seven.** The first two mistakes give one message each: `Opening and ending tag mismatch` (names "
            "are case-sensitive, so `</paymentDueDate>` does not close `<PaymentDueDate>`) and "
            "`xmlParseEntityRef: no name` (a bare `&` starts an entity reference, such as `&amp;`). The missing "
            "quotes confuse the parser: it reports the attribute, then cannot find the end of the start tag, then "
-           "finds tags that do not match and content after the end. Fix the first error, then run the check "
-           "again: after a broken tag, later messages can come from the same mistake."),
+           "finds tags that do not match and content after the end. Fix the mistake that the first message names, "
+           "then run the check again: after a broken tag, later messages can come from the same mistake."),
 
     step("1.5", "Fix the mistakes",
          body="The rules: an end tag repeats its start tag's name exactly; in text, `&` is written `&amp;` and "
@@ -138,7 +146,7 @@ Elements nest, so the whole document is one tree under one **root** element, `In
 
 - **An XML document is one tree** under one root element. Elements nest, and the children of an element keep their order.
 - **Element, attribute, text.** An attribute is a name and a quoted value inside a start tag. An element cannot have the same attribute twice, and an attribute cannot hold elements.
-- **Well-formed** means the file parses: one root, every element closed and properly nested, end tags that match their start tags exactly, attribute values in quotes, and `&` and `<` written as `&amp;` and `&lt;` in text. A parser stops at the first error; later messages can come from the same mistake.
+- **Well-formed** means the file parses: one root, every element closed and properly nested, end tags that match their start tags exactly, attribute values in quotes, and `&` and `<` written as `&amp;` and `&lt;` in text. If a file breaks a rule, there is no tree. Fix the mistake that the first message names, then check again: later messages can come from the same mistake.
 - **The same invoice in JSON and XML.** An attribute becomes a field, repeated elements become an array, and in XML every value is text until a schema says otherwise. That is Part 2.
 '''),
 ])
@@ -182,16 +190,16 @@ def p1_two(C, O):
 {panel_code(json_lines, lang="json")}
 </div>
 <div class="stack grow">
-<p class="label">invoice.xml · what the network accepted</p>
+<p class="label">invoice.xml · as the network finally accepted it</p>
 {panel_code(xml_lines, lang="xml")}
 </div>
 </div>
-<p class="note">The same line in both files. JSON names each value with a key. XML puts each value between a start tag and an end tag, and gives the price and the amount their currency as an attribute.</p>'''
+<p class="note">The same line in both files. JSON gives each value a field name. XML puts each value between a start tag and an end tag, and gives the price and the amount their currency as an attribute.</p>'''
     return slide("p1-two", eyebrow=P1, tags=[turn("1.1", "1.2"), run("1.2")],
                  title="The invoice in JSON and in XML", body=body, notes=f"""
-Your turn: 1.1 and 1.2, about three minutes. Two files, the same invoice. 1.1 is the JSON that Kopi Tech’s billing service keeps, with each invoice line on one line of the file; on the slide it has one key per line, to line up with the XML. 1.2 is the XML that the network accepted, {XML_LINES} lines.
+Your turn: 1.1 and 1.2, about three minutes. Two files, the same invoice. 1.1 is the JSON that Kopi Tech’s billing service keeps, with each invoice line on one line of the file; on the slide it has one key per line, to line up with the XML. 1.2 is the invoice as the network finally accepted it, after the fixes of Parts 2 and 3, {XML_LINES} lines, in today’s shortened format.
 
-JSON names a value once, with a key. XML puts it between a start tag and an end tag with the same name. The currency is one field of the whole invoice in the JSON, and an attribute of each amount in the XML.
+JSON names a value once, with a field name. XML puts it between a start tag and an end tag with the same name. The currency is one field of the whole invoice in the JSON, and an attribute of each amount in the XML.
 
 1.2 asks them to find the one amount that is different: technical support, {STALE_JSON} in the JSON, {STALE_XML} in the accepted XML. Do not explain it yet. Part 3 shows how the network found it.""")
 
@@ -230,13 +238,14 @@ def p1_rules(C, O):
 {panel_code(C["1.3"].split(chr(10)), lang="xpath")}
 {panel_out(O["1.3"], cls="fragment")}
 <p class="note fragment">Well-formed: the file parses. Valid (Part 2): it also meets a schema.</p>
+<p class="note">%xpath and a file name check the file. From Part 3, %%xpath runs the XPath written below it.</p>
 </div>
 </div>'''
     return slide("p1-rules", eyebrow=P1, tags=[turn("1.3", "1.5"), run("1.3")],
                  title="The rules for well-formed XML", body=body, notes="""
 Your turn: 1.3 to 1.5, about seven minutes. 1.3 runs as it is. In 1.4, answer the question before running the cell. 1.5 has blanks.
 
-These rules are part of XML itself. They are the same for every document, whatever the schema. A parser that finds a break stops: a file is XML or it is not. The past papers ask this: why is this fragment not well-formed?
+These rules are part of XML itself. They are the same for every document, whatever the schema. A parser that finds a break gives no tree: a file is XML or it is not. The past papers ask this: why is this fragment not well-formed?
 
 The magic says “Well-formed”, not “Valid”. Well-formed is the first check and valid is the second. Part 2 is about the second.""")
 
@@ -250,11 +259,11 @@ def p1_slips(C, O):
     body = f'''
 {panel_code(xml, lang="xml")}
 <div class="cols">
-{panel_out(chr(10).join(msgs), cls="grow fragment", label=f"Output · {len(msgs)} parser errors")}
-<p class="note fragment" style="width:400px">Fix the first error, then run again. After a broken tag, later messages can come from the same mistake.</p>
+{panel_out(chr(10).join(msgs), cls="grow fragment", label=f"Output · {len(msgs)} parser messages, shortened")}
+<p class="note fragment" style="width:400px">Fix the mistake that the first message names, then run again. After a broken tag, later messages can come from the same mistake.</p>
 </div>'''
     return slide("p1-slips", eyebrow=P1, tags=[run("1.4"), ASK],
-                 title="Three mistakes: how many errors will the parser report?", body=body, notes="""
+                 title="Three mistakes: how many messages will the parser print?", body=body, notes="""
 Ask for a number before you show the output. Most say three. The wrong case on line 2 and the bare & on line 3 give one message each. The missing quotes on line 4 confuse the parser: it reports the attribute, then cannot find the end of the start tag, then finds tags that do not match, and on line 5 content after the end.
 
 What to do: read the first message, fix it, and run again. These mistakes come from building XML by joining strings. A library that writes XML puts in the quotes, the escapes and the end tags for you.""")
@@ -305,7 +314,7 @@ def p1_json(C, O):
         ("An element with text becomes a field", f"<ItemName>{FIRST_ITEM}</ItemName>", f'"item": "{FIRST_ITEM}"'),
         ("An attribute also becomes a field", 'currencyID="SGD"', '"currency": "SGD"'),
         ("Repeated elements become an array", "<InvoiceLine> … four times", '"lines": [ … ]'),
-        ("XML holds text; JSON holds a number", "<Quantity>5</Quantity>", '"qty": 5'),
+        ("In XML, 5 is text; in JSON, 5 is a number", "<Quantity>5</Quantity>", '"qty": 5'),
     ]
     for _, x, j in rules:   # each pair as the two files write it
         assert x.split(" …")[0] in TEXT["invoice.xml"], x
@@ -316,8 +325,8 @@ def p1_json(C, O):
         for rule, x, j in rules)
     body = f'''
 <div class="cards two">{cards}</div>
-<p class="note">JSON has no attributes, and its quotes tell text from numbers. In XML every value is text until a schema says it is a number or a date. That is Part 2.</p>'''
-    return slide("p1-json", eyebrow=P1, title="From XML to JSON", body=body, notes="""
+<p class="note">JSON has no attributes, and in JSON, quotes mark text: "5" is text, 5 is a number. In XML every value is text until a schema says it is a number or a date. That is Part 2.</p>'''
+    return slide("p1-json", eyebrow=P1, title="How XML maps to JSON", body=body, notes="""
 Kopi Tech’s export code has to get this mapping right, and the past papers ask for it: write this XML fragment as JSON. An element with text becomes a field. An attribute also becomes a field, by some convention, because JSON has no attributes; here the currency is one field of the whole invoice. Repeated elements become an array. And values: JSON tells a number from text by its quotes, but XML does not, so 5 is the text “5” until a schema says that Quantity is a positive whole number.
 
 The JSON and MongoDB code-along said that in XML every value is text, unless a schema, an XSD, says otherwise. Part 2 is that schema.""")

@@ -15,6 +15,7 @@ RES = Path(__file__).resolve().parents[2] / "resources"
 FILES = {
     "invoice.json": RES / "e-invoicing" / "kopitech" / "invoice.json",
     "first-try.xml": RES / "e-invoicing" / "kopitech" / "first-try.xml",
+    "second-try.xml": RES / "e-invoicing" / "kopitech" / "second-try.xml",
     "invoice.xml": RES / "e-invoicing" / "kopitech" / "invoice.xml",
     "invoice.xsd": RES / "e-invoicing" / "kopitech" / "invoice.xsd",
     "invoice.dtd": RES / "e-invoicing" / "kopitech" / "invoice.dtd",

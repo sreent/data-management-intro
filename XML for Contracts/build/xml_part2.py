@@ -20,11 +20,13 @@ def turn_one(label):
 
 
 # The second try: the first try with its five errors fixed. It is the accepted invoice except for
-# the technical support line, still at the old rate (650.00): valid, and wrong (Part 3).
+# the technical support line, still at the old rate (650.00): valid, and wrong (Part 3). Setup writes
+# it as second-try.xml; step 2.6 writes the student's own copy over it.
 FIRST = TEXT["first-try.xml"]
 STALE, RIGHT = ">650.00<", ">600.00<"
 assert TEXT["invoice.xml"].count(RIGHT) == 1 and FIRST.count(STALE) == 1
-SECOND = TEXT["invoice.xml"].replace(RIGHT, STALE)
+SECOND = TEXT["second-try.xml"]
+assert SECOND == TEXT["invoice.xml"].replace(RIGHT, STALE), "second-try.xml must be invoice.xml at 650.00"
 _TAX = '    <TaxAmount currencyID="SGD">180.00</TaxAmount>\n'
 _LINES = '    <LineExtensionAmount currencyID="SGD">2000.00</LineExtensionAmount>\n'
 _fixed = (FIRST.replace("30/11/2026", "2026-11-30")
@@ -76,7 +78,7 @@ CELLS.extend([
 
 ## Part 2 — Validate: why the network rejected the invoice (~35 min)
 
-The network does more than parse Kopi Tech's invoice. It checks the invoice against a schema that it publishes in advance, an **XSD** (XML Schema Definition). A file that parses *and* meets its schema is **valid**.
+The network does more than parse Kopi Tech's invoice. It checks the invoice against a schema that it publishes in advance, an **XSD** (XML Schema Definition). A file that parses *and* meets its schema is **valid**. Until Part 4 we use `invoice.xsd`, a shortened copy of that schema with the same short names as `invoice.xml`.
 
 | An XSD says | Written as | In `invoice.xsd` |
 |---|---|---|
@@ -88,8 +90,8 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
 '''),
     block("2.1", "2.2", "The schema"),
     step("2.1", "Read the schema",
-         body="The network publishes this file. Find the children of the root element, in order. Then find the "
-              "codes that `PaymentMethodCode` allows."),
+         body="A shortened copy of the schema that the network publishes. Find the children of the root element, "
+              "in order. Then find the codes that `PaymentMethodCode` allows."),
     code("!cat invoice.xsd", label="2.1"),
     expect(f"The {len(TEXT['invoice.xsd'].rstrip().splitlines())} lines of `invoice.xsd`. `Invoice` is an "
            "`xs:sequence` of eight elements, from `InvoiceNumber` to `Note` (the only one with `minOccurs=\"0\"`). "
@@ -120,8 +122,10 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
               "the network rejected."),
     code("%xpath --xsd invoice.xsd first-try.xml", label="2.4"),
     expect(f"`✗ Validation failed:`, then five messages, at lines {LINES_TEXT} of `first-try.xml`, and "
-           "`first-try.xml fails to validate`. Each message names one element. Unlike Part 1's parser, the "
-           "validator has the whole tree, so one error does not cause others."),
+           "`first-try.xml fails to validate`. Each message names one element. Here each of the five errors "
+           "gave one message. But a validator can also hide errors: once an element is out of place, it may skip "
+           "the rest of its parent. So, as with Part 1's parser, fix what it reports, then check again until it "
+           "says Valid."),
     step("2.5", "Which check does each error fail?",
          body="Name the check that each message reports: `name` (an element the schema does not declare), "
               "`order` (an element in the wrong place in an `xs:sequence`), `how many` (too few or too many of an "
@@ -142,8 +146,8 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
     step("2.6", "Write the second try",
          body="This cell writes `second-try.xml`. At the start it is a copy of the first try. Edit it so that the "
               "file meets the schema, then run it and 2.7. Marina Bay Trading's UEN, which was missing from Kopi "
-              "Tech's customer record, is `200512345M`. The validator gives line numbers of the file; in this "
-              "cell, each line is one further down, below `%%writefile`."),
+              "Tech's customer record, is `200512345M`. The validator gives line numbers in the file. In this "
+              "cell, line 1 is `%%writefile`, so line 4 of the file is line 5 of the cell."),
     code("%%writefile second-try.xml\n" + FIRST.rstrip("\n"), label="2.6",
          test="%%writefile second-try.xml\n" + SECOND.rstrip("\n")),
     answer("Five changes, one for each message:\n\n```xml\n"
@@ -157,13 +161,17 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
            "`bank_transfer` is a credit transfer, code 30 in the list that Peppol uses. Code 42, payment to a "
            "bank account, also passes the schema, so Kopi Tech must decide which code it means, once, in its "
            "export code. Did you also change the technical support line's 650.00? The schema does not ask for "
-           "that change. Keep the thought for the end of Part 2."),
+           "that change. Keep the thought for the end of Part 2.\n\nThe whole corrected cell:\n\n```xml\n"
+           "%%writefile second-try.xml\n" + SECOND.rstrip("\n") + "\n```"),
     step("2.7", "Is the second try valid?"),
     code("%xpath --xsd invoice.xsd second-try.xml", label="2.7"),
-    expect("`✓ Valid` and `second-try.xml validates`. If not, fix the line that the first message names, "
-           "then run 2.6 and 2.7 again."),
+    expect("`✓ Valid` and `second-try.xml validates`. If you see 2.4's five messages again, 2.6 still holds the "
+           "first try: edit it, then run 2.6 and 2.7 again. If you see fewer, fix the line that the first message "
+           "names, and run both again."),
 
-    block("2.8", "2.9", "What a DTD can say"),
+    md("### If you have time, or after the lecture: 2.8–2.9 · What a DTD can say\n\n"
+       "In class, the slides ask the question in 2.9 and show the result. Run these two cells if you have time, "
+       "or after the lecture."),
     step("2.8", "The same structure as a DTD",
          body="A DTD (Document Type Definition) is an older kind of schema for XML. In a DTD, `,` means in this "
               "order, `|` one of, `?` 0 or 1, `*` 0 or more, `+` 1 or more, and no mark exactly 1. `#PCDATA` is "
@@ -192,8 +200,8 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
 - **Valid** means well-formed *and* meeting a schema. The network checks every invoice against an XSD that it publishes, and Kopi Tech cannot change it.
 - **An XSD says** which elements, in what order (`xs:sequence`; `xs:choice`, `xs:all`), how many (`minOccurs`, `maxOccurs`, both 1 if not written: the (min, max) pairs of Topic 2), what kind of value (built-in types, patterns, code lists) and which attributes (`use="required"`).
 - **The element contract card** reads the declaration of one element into eight fields. Topic 8 reads an ontology with the same kind of card.
-- **A validator reports each error once**: the file parsed, so it checks every element. A message names the place where it noticed the error, which is not always the cause (the missing `CompanyID`).
-- **Each error came from the JSON**: a date written for people, a field that Kopi Tech did not have, keys whose order meant nothing, and the billing app's own code and name.
+- **A validator can hide errors.** Here each of the five errors gave one message, but once an element is out of place, a validator may skip the rest of its parent. Fix what it reports, then check again until it says Valid. A message names the place where it noticed the error, which is not always the cause (the missing `CompanyID`).
+- **Each error came from the JSON**: a date written for people, a field that Kopi Tech did not have, fields whose order meant nothing, and the billing app's own code and name.
 - **A DTD** checks names, order and how many, but not kinds of value: the text of an element is `#PCDATA`.
 - **Valid is not correct**: a schema checks the form of each value, not that the values add up.
 '''),
@@ -208,7 +216,7 @@ def p2_title(C, O):
     body = '''
 <p class="eyebrow">Part 2 · 35 min</p>
 <h1>Validate: why the network rejected the invoice</h1>
-<p class="lede">The schema is an XSD. It says which elements an invoice has, in what order, how many of each, and what kind of value each one holds.</p>
+<p class="lede">The schema is an XSD (XML Schema Definition). It says which elements an invoice has, in what order, how many of each, and what kind of value each one holds.</p>
 ''' + recap("Part 1", "An XML document is a tree of elements, attributes and text. Well-formed means it "
                       "parses. Until a schema says otherwise, every value is text.")
     return slide("p2-title", body=body, cls="opener", notes="""
@@ -228,14 +236,15 @@ def p2_contract(C, O):
 <p class="note"><b>Order:</b> xs:sequence sets the order.</p>
 <p class="note"><b>How many:</b> minOccurs and maxOccurs. Both are 1 if not written, so only Note is optional.</p>
 <p class="note"><b>Kind of value:</b> the type, here or in a named type further down.</p>
+{panel_code(C["2.2"].split(chr(10)), lang="xpath")}
 {panel_out(O["2.2"], cls="fragment")}
 </div>
 </div>'''
     return slide("p2-contract", eyebrow=P2, tags=[turn("2.1", "2.2"), run("2.2")],
-                 title="The schema that the network publishes: invoice.xsd", body=body, notes="""
+                 title="The network’s schema, shortened: invoice.xsd", body=body, notes="""
 Your turn: 2.1 and 2.2, about three minutes. 2.1 prints the whole XSD. Ask them to find the eight children of the root, in order, and the payment codes.
 
-This is the root of the schema. An XSD is itself written in XML: xs:element declares an element, and xs:sequence says that its children come in this order. minOccurs and maxOccurs say how many; if they are not written, both are 1, so every element here must appear exactly once, except Note. The types point further down the file, to named types such as PartyType.
+This is the root of the schema, in the shortened copy that we use until Part 4; the real Peppol schema has the same ideas and far more elements. An XSD is itself written in XML: xs:element declares an element, and xs:sequence says that its children come in this order. minOccurs and maxOccurs say how many; if they are not written, both are 1, so every element here must appear exactly once, except Note. The types point further down the file, to named types such as PartyType.
 
 2.2 gives the magic a schema with --xsd. Now valid means more than well-formed: the file meets the schema. The accepted invoice passes.""")
 
@@ -264,7 +273,8 @@ def p2_types(C, O):
         for h, ls, b in rules)
     body = f'''
 <div class="cards two">{cards}</div>
-<p class="note">A value of the wrong kind fails even if its element is in the right place. Two of the first try’s errors are like this.</p>'''
+<p class="note">A value of the wrong kind fails even if its element is in the right place. Two of the first try’s errors are like this.</p>
+<p class="note">A simple type holds only text, with rules. A complex type has child elements or attributes.</p>'''
     return slide("p2-types", eyebrow=P2, title="Types, patterns and code lists", body=body, notes="""
 In Part 1 every value was text. The schema gives each value a kind. A built-in type: xs:date is always year-month-day, so 30/11/2026 fails. A pattern, a regular expression: a UEN is nine digits and a letter. A list of codes: Peppol uses code lists kept by the UN, here UNCL4461 for how an invoice is paid. And attributes: every amount must say its currency, from a list of three.
 
@@ -276,8 +286,8 @@ def p2_card(C, O):
     rows = [
         ("Name", "xs:element name=\"…\"", "InvoiceLine"),
         ("Parent", "the element whose type declares it", "InvoiceLines"),
-        ("Compositor", "xs:sequence, xs:choice or xs:all around it", "xs:sequence"),
-        ("Cardinality", "minOccurs, maxOccurs: both 1 if not written", "(1, unbounded)"),
+        ("Compositor: the order rule", "xs:sequence, xs:choice or xs:all around it", "xs:sequence"),
+        ("Cardinality: how many", "minOccurs, maxOccurs: both 1 if not written", "(1, unbounded)"),
         ("Type", "type=\"…\", or a type written inside", "InvoiceLineType, complex"),
         ("Children", "the elements its type declares", "ItemName, Quantity, UnitPrice, LineAmount"),
         ("Restrictions", "a simple type’s pattern or list of values", "none: a complex type"),
@@ -288,8 +298,8 @@ def p2_card(C, O):
                    'name="Quantity"', 'name="UnitPrice"', 'name="LineAmount"']:
         assert needle in xsd, needle
     trs = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in rows)
-    body = ('<table class="t"><tr class="thead"><th style="width:20%">Field</th>'
-            '<th style="width:46%">Where to find it in the XSD</th><th style="width:34%">InvoiceLine</th></tr>'
+    body = ('<table class="t"><tr class="thead"><th style="width:25%">Field</th>'
+            '<th style="width:41%">Where to find it in the XSD</th><th style="width:34%">InvoiceLine</th></tr>'
             + trs + "</table>")
     return slide("p2-card", eyebrow=P2, title="The element contract card", body=body, notes="""
 A contract card is a way to read a long schema: one element at a time, eight questions, each answered from one place in the XSD. Here it is filled in for InvoiceLine. Its cardinality is Topic 2’s (min, max): (1, unbounded), at least one line and no upper limit.
@@ -320,13 +330,16 @@ def p2_first(C, O):
     assert [m.split(":")[0] for m in msgs] == [f"line {n}" for n in ERRORS], msgs
     body = f'''
 {panel_code(C["2.4"].split(chr(10)), lang="xpath")}
-{panel_out(wrap(chr(10).join(msgs), 104), cls="fragment", label="Output · 5 messages, then “first-try.xml fails to validate”")}
-<p class="note fragment">In Part 1, three mistakes gave seven messages. Here, five errors give five messages. The file parsed, so the validator checks each element against the schema.</p>'''
+{panel_out(wrap(chr(10).join(msgs), 104), cls="fragment", label="Output · 5 messages, shortened, then “first-try.xml fails to validate”")}
+<p class="note fragment">Here each of the five errors gives one message. But a validator can hide errors: once an element is out of place, it may skip the rest of its parent. Fix, then check again.</p>
+<p class="note fragment">Atomic type: a built-in type, such as xs:date. Facet ‘enumeration’: a list of allowed values.</p>'''
     return slide("p2-first", eyebrow=P2, tags=[turn("2.4", "2.5"), run("2.4")],
                  title="The first try against the schema", body=body, notes="""
 Your turn: 2.4 and 2.5, about six minutes. 2.4 runs the same check as the network; the messages are the ones from the opening. 2.5 asks them to name the check that each message reports.
 
-Point out the difference from Part 1. A parser that finds a broken tag loses its place, so one mistake can cause several messages. A validator works on a tree that has already parsed, element by element, so it reports each error once.""")
+Point out the difference from Part 1. A parser that finds a broken tag loses its place, so one mistake can cause several messages. A validator works on a tree that has already parsed, so a broken tag cannot confuse it, and here each error gives one message. But a validator can hide errors: if IssueDate were missing, xmllint would print one message, at Supplier, and nothing about the other four errors, because it skips the rest of Invoice’s children. So the habit is the same as in Part 1: fix, then check again until it says Valid.
+
+Two words in the messages: an atomic type is a built-in type such as xs:date; a facet is one rule of a simple type, here the enumeration, its list of codes.""")
 
 
 @slide_fn
@@ -335,9 +348,9 @@ def p2_checks(C, O):
     rows = [
         (str(L_DATE), "IssueDate", "value", "\"issueDate\": \"30/11/2026\", a date written for people to read"),
         (str(L_ADDRESS), "Customer’s CompanyID", "how many", "the customer record has no UEN"),
-        (str(L_TAX), "TaxAmount", "order", "\"totals\" lists tax first; the order of JSON keys means nothing"),
+        (str(L_TAX), "TaxAmount", "order", "\"totals\" lists tax first; the order of JSON fields means nothing"),
         (str(L_CODE), "PaymentMethodCode", "value", "\"paymentMethod\": \"bank_transfer\", the billing app’s own code"),
-        (str(L_NOTES), "Notes", "name", "the key \"notes\""),
+        (str(L_NOTES), "Notes", "name", "the field \"notes\""),
     ]
     j = TEXT["invoice.json"]
     for needle in ['"issueDate": "30/11/2026"', '"paymentMethod": "bank_transfer"', '"notes"', '"tax": 180.00']:
@@ -352,7 +365,7 @@ def p2_checks(C, O):
             'where it noticed the error, which is not always where the error is.</p>')
     return slide("p2-checks", eyebrow=P2, tags=[FILL, run("2.5")],
                  title="Which check does each error fail?", body=body, notes="""
-Show the table after 2.5. The check column holds the four checks. The last column shows where each error came from: Kopi Tech’s JSON, turned into XML by export code that did not follow the schema. A date written for people. A field that Kopi Tech never stored. Keys in whatever order the code wrote them, because in JSON the order means nothing. And the billing app’s own payment code and field name.
+Show the table after 2.5. The check column holds the four checks. The last column shows where each error came from: Kopi Tech’s JSON, turned into XML by export code that did not follow the schema. A date written for people. A field that Kopi Tech never stored. Fields in whatever order the code wrote them, because in JSON the order means nothing. And the billing app’s own payment code and field name.
 
 The customer’s CompanyID is the one most students get wrong. The message is about Address, because the validator expected CompanyID there. The error is the missing CompanyID, so the check is how many.""")
 
@@ -368,7 +381,7 @@ def p2_fix(C, O):
     shown = [l.strip() for l in wanted]
     body = f'''
 <div class="cols">
-<div class="stack">
+<div class="stack fragment">
 <p class="label">second-try.xml · the six lines that changed</p>
 {panel_code(shown, lang="xml")}
 </div>
@@ -377,7 +390,7 @@ def p2_fix(C, O):
 <p class="note">In a real system, you fix the code that writes the XML, once, not each invoice.</p>'''
     return slide("p2-fix", eyebrow=P2, tags=[turn("2.6", "2.7"), run("2.7")],
                  title="Fix the first try", body=body, notes="""
-Your turn: 2.6 and 2.7, about seven minutes. 2.6 writes second-try.xml. At the start it is a copy of the first try, and they edit it until 2.7 says Valid. Give them the customer’s UEN, 200512345M: Kopi Tech’s customer record never had it.
+Your turn: 2.6 and 2.7, about seven minutes. 2.6 writes second-try.xml. At the start it is a copy of the first try, and they edit it until 2.7 says Valid. The UEN they need, 200512345M, is in the step’s text: Kopi Tech’s customer record never had it. Show the six lines only when most of the class has run 2.7; the notebook’s Answer has the whole corrected cell.
 
 Two points about the fixes. The payment code: bank_transfer is a credit transfer, code 30, but 42 also passes, so the company must decide once which code it means. And in a real system nobody fixes a file by hand: the export code changes, and every later invoice is right.""")
 
@@ -396,9 +409,9 @@ def p2_dtd(C, O):
     body = f'''
 {panel_code(dtd, lang="xml")}
 <table class="t"><tr class="thead"><th style="width:34%">In a DTD</th><th>Means</th></tr>{trs}</table>'''
-    return slide("p2-dtd", eyebrow=P2, tags=[turn("2.8", "2.9"), ASK],
+    return slide("p2-dtd", eyebrow=P2,
                  title="A DTD: which of the five errors will it find?", body=body, notes="""
-Your turn: 2.8 and 2.9, about four minutes. Ask the question before they run 2.9, and take a show of hands for each of the five errors.
+A show of hands, no cells: about two minutes. Ask the question and take a show of hands for each of the five errors; the next slide shows the result. Students can run 2.8 and 2.9 if they have time, or after the lecture.
 
 A DTD is the older kind of schema, written in its own syntax, not in XML. The past papers use DTD fragments with these marks: a question mark for optional, a star for any number, a plus for at least one. A DTD can say names, order and how many, and it can list the values of an attribute. It cannot say what kind of text an element holds: #PCDATA is any text.""")
 
@@ -409,12 +422,12 @@ def p2_dtd_out(C, O):
             for l in O["2.9"].split("\n") if "validity error" in l]
     assert len(msgs) == 4, O["2.9"]
     body = f'''
-{panel_out(wrap(chr(10).join(msgs), 104), label="Output · 4 messages for 3 errors")}
+{panel_out(wrap(chr(10).join(msgs), 104), label="Output of 2.9 · 4 messages for 3 errors, shortened")}
 <div class="cols">
 <p class="note good grow fragment">Finds: Notes (twice), the missing CompanyID, and the order in MonetaryTotal.</p>
 <p class="note bad grow fragment">Misses: 30/11/2026 and bank_transfer. To a DTD, the text of an element is #PCDATA, any text.</p>
 </div>'''
-    return slide("p2-dtd-out", eyebrow=P2, tags=[run("2.9")],
+    return slide("p2-dtd-out", eyebrow=P2,
                  title="The DTD finds three of the five errors", body=body, notes="""
 Three of five. The DTD finds the structure errors: Notes gives two messages, once as content that Invoice does not allow and once as an element with no declaration. It misses both value errors, because a DTD has no types for the content of an element: no dates, no numbers, no code lists. It can limit an attribute to a list, as it does for currencyID, but not the text of an element.
 
