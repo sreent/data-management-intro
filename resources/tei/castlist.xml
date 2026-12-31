@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<castList xmlns="http://www.tei-c.org/ns/1.0">
+  <castItem>
+    <role xml:id="Hamlet">Hamlet</role>
+    <roleDesc>Prince of Denmark, son to the late king</roleDesc>
+  </castItem>
+  <castItem>
+    <role xml:id="Ophelia">Ophelia</role>
+    <roleDesc>daughter to <name>Polonius</name></roleDesc>
+  </castItem>
+  <castItem>
+    <role xml:id="Laertes">Laertes</role>
+    <roleDesc>son to <name>Polonius</name></roleDesc>
+  </castItem>
+</castList>

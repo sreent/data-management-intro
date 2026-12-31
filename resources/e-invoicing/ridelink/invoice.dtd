@@ -1,0 +1,26 @@
+<!ELEMENT Invoice (InvoiceNumber, IssueDate, Supplier, Customer, InvoiceLines,
+                   MonetaryTotal, PaymentMeans, Note?)>
+<!ELEMENT InvoiceNumber (#PCDATA)>
+<!ELEMENT IssueDate (#PCDATA)>
+<!ELEMENT Supplier (Name, CompanyID, Address)>
+<!ELEMENT Customer (Name, CompanyID, Address)>
+<!ELEMENT Name (#PCDATA)>
+<!ELEMENT CompanyID (#PCDATA)>
+<!ELEMENT Address (#PCDATA)>
+<!ELEMENT InvoiceLines (InvoiceLine+)>
+<!ELEMENT InvoiceLine (ItemName, Quantity, LineAmount)>
+<!ELEMENT ItemName (#PCDATA)>
+<!ELEMENT Quantity (#PCDATA)>
+<!ELEMENT LineAmount (#PCDATA)>
+<!ATTLIST LineAmount currencyID (SGD | MYR | USD) #REQUIRED>
+<!ELEMENT MonetaryTotal (LineExtensionAmount, TaxAmount, PayableAmount)>
+<!ELEMENT LineExtensionAmount (#PCDATA)>
+<!ATTLIST LineExtensionAmount currencyID (SGD | MYR | USD) #REQUIRED>
+<!ELEMENT TaxAmount (#PCDATA)>
+<!ATTLIST TaxAmount currencyID (SGD | MYR | USD) #REQUIRED>
+<!ELEMENT PayableAmount (#PCDATA)>
+<!ATTLIST PayableAmount currencyID (SGD | MYR | USD) #REQUIRED>
+<!ELEMENT PaymentMeans (PaymentMethodCode, PaymentDueDate)>
+<!ELEMENT PaymentMethodCode (#PCDATA)>
+<!ELEMENT PaymentDueDate (#PCDATA)>
+<!ELEMENT Note (#PCDATA)>

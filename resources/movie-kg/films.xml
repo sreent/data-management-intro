@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<films>
+  <film id="tt1160419" title="Dune" year="2021">
+    <director id="nm0898288" name="Denis Villeneuve"/>
+    <cast>
+      <actor id="nm3154303" name="Timothée Chalamet" role="Paul Atreides"/>
+    </cast>
+  </film>
+  <film id="tt0816692" title="Interstellar" year="2014">
+    <director id="nm0634240" name="Christopher Nolan"/>
+    <cast>
+      <actor id="nm3154303" name="Timothée Chalamet" role="Tom Cooper"/>
+    </cast>
+  </film>
+  <film id="tt1375666" title="Inception" year="2010">
+    <director id="nm0634240" name="Christopher Nolan"/>
+    <cast>
+      <actor id="nm0614165" name="Cillian Murphy" role="Robert Fischer"/>
+    </cast>
+  </film>
+  <film id="tt15398776" title="Oppenheimer" year="2023">
+    <director id="nm0634240" name="Christopher Nolan"/>
+    <cast>
+      <actor id="nm0614165" name="Cillian Murphy" role="J. Robert Oppenheimer"/>
+    </cast>
+  </film>
+  <film id="tt1517268" title="Barbie" year="2023">
+    <director id="nm1950086" name="Greta Gerwig"/>
+    <cast>
+      <actor id="nm3053338" name="Margot Robbie" role="Barbie"/>
+    </cast>
+  </film>
+</films>

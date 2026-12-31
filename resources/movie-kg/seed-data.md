@@ -13,6 +13,7 @@ A minimal dataset for Chapters 8–9 (RDF and SPARQL), small enough to trace by 
 | `movie_ontology.ttl` | Ontology contract — classes, properties, domain/range | Lab Parts 1, 4 (property cards, validation) |
 | `source_a.ttl` | Filmography source — directors, actors, films, directed/actedIn edges | Lab Parts 2–3 (source reading, traversals) |
 | `source_b.ttl` | Genres and awards source — genre/award entities, hasGenre/wonAward edges | Lab Parts 2–3 (integration, cross-source traversal) |
+| `films.xml` | Five of Source A's films as XML: each `<film>` holds its director and a `<cast>` of actors, with ids, titles, years and roles as attributes | Topic 7 code-along (XPath practice); Topic 8's "XML nesting → RDF triples" slide starts from its Dune entry |
 
 ---
 

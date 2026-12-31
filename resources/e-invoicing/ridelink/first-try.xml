@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice>
+  <InvoiceNumber>RL-2025-03-0042</InvoiceNumber>
+  <IssueDate>31/03/2025</IssueDate>
+  <Supplier>
+    <Name>RideLink Pte Ltd</Name>
+    <CompanyID>201912345K</CompanyID>
+    <Address>1 Raffles Place, Singapore 048616</Address>
+  </Supplier>
+  <Customer>
+    <Name>Marina Bay Trading Co.</Name>
+    <Address>10 Collyer Quay, Singapore 049315</Address>
+  </Customer>
+  <InvoiceLines>
+    <InvoiceLine>
+      <ItemName>Standard rides</ItemName>
+      <Quantity>12</Quantity>
+      <LineAmount currencyID="SGD">180.00</LineAmount>
+    </InvoiceLine>
+    <InvoiceLine>
+      <ItemName>Premium rides</ItemName>
+      <Quantity>3</Quantity>
+      <LineAmount currencyID="SGD">96.00</LineAmount>
+    </InvoiceLine>
+    <InvoiceLine>
+      <ItemName>Airport surcharge</ItemName>
+      <Quantity>2</Quantity>
+      <LineAmount currencyID="SGD">12.00</LineAmount>
+    </InvoiceLine>
+    <InvoiceLine>
+      <ItemName>Booking fee</ItemName>
+      <Quantity>15</Quantity>
+      <LineAmount currencyID="SGD">18.00</LineAmount>
+    </InvoiceLine>
+  </InvoiceLines>
+  <MonetaryTotal>
+    <TaxAmount currencyID="SGD">27.00</TaxAmount>
+    <LineExtensionAmount currencyID="SGD">300.00</LineExtensionAmount>
+    <PayableAmount currencyID="SGD">327.00</PayableAmount>
+  </MonetaryTotal>
+  <PaymentMeans>
+    <PaymentMethodCode>bank_transfer</PaymentMethodCode>
+    <PaymentDueDate>2025-04-30</PaymentDueDate>
+  </PaymentMeans>
+  <Notes>Rides booked by Marina Bay Trading Co. staff, March 2025.</Notes>
+</Invoice>

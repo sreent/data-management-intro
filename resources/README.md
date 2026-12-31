@@ -26,12 +26,20 @@ resources/
 │   ├── invoice_invalid.xml      Invalid invoice (4 planted errors for predict-then-verify)
 │   ├── invoice.dtd              DTD equivalent (for DTD vs XSD comparison)
 │   ├── invoice_namespaced.xml   Namespaced invoice (inv: prefix, namespace trap demo)
-│   └── seed-data.md             Documentation with teaching scenarios + error matrix
+│   ├── seed-data.md             Documentation with teaching scenarios + error matrix
+│   └── ridelink/                RideLink's March invoice: billing JSON, first try, accepted XML, XSD, DTD,
+│                                Peppol UBL version, BR-CO-10 Schematron rule (Topic 7 code-along)
+│
+├── tei/                 Chapter 7 (namespaces, RelaxNG)
+│   ├── castlist.xml             TEI cast list (default namespace, mixed content)
+│   ├── castlist.rng             RelaxNG schema for it
+│   └── README.md                What the two files show
 │
 ├── movie-kg/            Chapters 8–9 (RDF / SPARQL)
 │   ├── movie_ontology.ttl       Ontology contract (6 classes, 9 properties)
 │   ├── source_a.ttl             Filmography source (3 directors, 9 films, 3 actors)
 │   ├── source_b.ttl             Genres and awards source (6 genres, 3 awards)
+│   ├── films.xml                Five films as XML (Topic 7 XPath practice; Topic 8 starts from it)
 │   └── seed-data.md             Documentation with teaching scenarios + integration points
 │
 ├── financial-transfers/ Chapter 10 (Property Graph / Cypher)
@@ -47,8 +55,9 @@ resources/
 |--------|-----------|----------|------------------------|
 | **Orders & Payments** | `orders-payments/` | 2, 3, 4, 5 | 5 customers, 6 products, 7 orders, 13 order lines |
 | **RideLink Super-App** | `ridelink/` | 1, 6, 11 | 3 passengers, 2 drivers, 2 merchants, 4 plans |
-| **E-invoicing (Peppol)** | `e-invoicing/` | 7 | 1 XSD, 1 valid invoice, 1 invalid invoice (4 errors), 1 DTD, 1 namespaced invoice |
+| **E-invoicing (Peppol)** | `e-invoicing/` | 7 | Kopi Tech set: 1 XSD, 1 valid invoice, 1 invalid invoice (4 errors), 1 DTD, 1 namespaced invoice. `ridelink/`: RideLink's March invoice as billing JSON, first try (5 errors and a wrong amount), accepted XML, XSD, DTD, UBL version, 1 Schematron rule |
 | **Movie Knowledge Graph** | `movie-kg/` | 8, 9 | 1 ontology, 2 sources, 3 directors, 9 films, 3 actors, 6 genres, 3 awards (103 triples) |
+| **TEI** | `tei/` | 7 | 1 cast list (default namespace, mixed content), 1 RelaxNG schema |
 | **Financial Transfers** | `financial-transfers/` | 10 | 60 accounts, 150 transfers, 1 supernode (42 edges), 2 fraud rings |
 
 ## Naming Convention
