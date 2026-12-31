@@ -2,7 +2,7 @@
 
 The files that the Topic 7 code-along (`XML for Contracts/07-code-along-xml-for-contracts.ipynb`) uses, small enough to check by hand. The notebook's Setup cell writes the same files into Colab, so the notebook needs no download.
 
-Kopi Tech Pte Ltd, a small Singapore company that sells cloud hosting and IT support, sends its customer Marina Bay Trading Co. an invoice every month. Kopi Tech's billing service keeps each invoice as JSON. Kopi Tech registered for GST in May 2026, so IRAS requires its invoice data to go through InvoiceNow, Singapore's Peppol network, which checks each invoice against a schema that it publishes and rejects any invoice that fails. (IRAS's GST InvoiceNow Requirement: newly incorporated companies that register voluntarily, from November 2025; all new voluntary registrants, from April 2026; every GST-registered business by April 2031.)
+Kopi Tech Pte Ltd, a small Singapore company that sells cloud hosting and IT support, sends its customer Marina Bay Trading Co. an invoice every month. Kopi Tech's billing service keeps each invoice as JSON. Kopi Tech registered for GST, voluntarily, in November 2026, so IRAS requires its invoice data to go through InvoiceNow, Singapore's Peppol network, which checks each invoice against a schema that it publishes and rejects any invoice that fails. (IRAS's GST InvoiceNow Requirement: newly incorporated companies that register voluntarily, from November 2025; all new voluntary registrants, from April 2026; every GST-registered business by April 2031.)
 
 The supplier and customer are the ones in the older files one folder up (`../invoice_valid.xml` and the rest, used by `07-lab-xml-contracts.ipynb`); this invoice is a new one.
 
@@ -12,7 +12,8 @@ The supplier and customer are the ones in the older files one folder up (`../inv
 |---|---|---|
 | `invoice.json` | The November invoice as Kopi Tech's billing service keeps it (JSON) | Part 1: the same invoice in two formats; Part 2: where each error came from |
 | `first-try.xml` | The XML that Kopi Tech's export code first wrote from `invoice.json`: well-formed, not valid, and with one wrong line amount | Part 2: the five errors; Part 3: the wrong total |
-| `invoice.xml` | The invoice that the network accepted | Parts 1–3 |
+| `second-try.xml` | The second try: the first try with its five schema errors fixed. Valid, but the technical support line still says 650.00, so it fails BR-CO-10. The Setup cell writes it, and step 2.6 writes the student's own copy over it | Part 2: what 2.6 should produce; Part 3: the business rules |
+| `invoice.xml` | The third try, which the network accepted | Parts 1–3 |
 | `invoice.xsd` | The schema that the network publishes (simplified) | Part 2 |
 | `invoice.dtd` | The same structure as a DTD, to show what a DTD cannot check | Part 2 |
 | `br-co-10.sch` | One Schematron rule, Peppol's BR-CO-10: the line amounts must add up to the total | Parts 2–3 |
@@ -47,11 +48,13 @@ Each error comes from turning the billing JSON into XML without following the sc
 
 The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 41, 46 and 49 (the notebook takes these numbers from the file). The message at line 12 names `Address`, where the validator expected `CompanyID`: the cause is the missing `CompanyID`. The DTD finds 2, 3 and 5, in four messages (`Notes` twice), and misses 1 and 4: in a DTD, the content of an element is only text (`#PCDATA`).
 
-**The wrong amount.** The technical support line has a `UnitPrice` of 120.00 but a `LineAmount` of 650.00 (5 hours at last month's rate of 130.00), while the totals say 2000.00. The XSD cannot see this: every value has the right type. Peppol's business rule BR-CO-10, checked with Schematron after the XSD, can: `sum(//InvoiceLine/LineAmount) = //MonetaryTotal/LineExtensionAmount` is `true` for `invoice.xml` and `false` for `first-try.xml` (2050 against 2000). A second rule finds the line: `//InvoiceLine[LineAmount != Quantity * UnitPrice]` keeps only technical support in `first-try.xml`, and nothing in `invoice.xml`.
+**The wrong amount.** The technical support line has a `UnitPrice` of 120.00 but a `LineAmount` of 650.00 (5 hours at last month's rate of 130.00), while the totals say 2000.00. The XSD cannot see this: every value has the right type. Peppol's business rule BR-CO-10, checked with Schematron after the XSD, can: `sum(//InvoiceLine/LineAmount) = //MonetaryTotal/LineExtensionAmount` is `true` for `invoice.xml` and `false` for `first-try.xml` and `second-try.xml` (2050 against 2000). A second rule finds the line: `//InvoiceLine[LineAmount != Quantity * UnitPrice]` keeps only technical support in both tries, and nothing in `invoice.xml`. Part 3 runs both rules on `second-try.xml`.
 
 **The second try.** In step 2.6 students write `second-try.xml`: the first try with its five errors fixed, which is `invoice.xml` except for the technical support line, still 650.00. It is valid against the XSD, and BR-CO-10 rejects it.
 
-## Checked XPath results (Part 3)
+## Checked XPath results (Part 3, and the practice)
+
+Part 3 runs the business rules on `second-try.xml`, the valid file that the network rejected with BR-CO-10. The row with `LineExtensionAmount` alone, from the root, is a wrong answer to step 3.8: it prints `false` on both files, so step 3.8 also runs the test on `invoice.xml`, where only the right answer prints `true`.
 
 | File | Expression | Result |
 |---|---|---|
@@ -63,15 +66,21 @@ The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 41, 
 | `invoice.xml` | `//InvoiceLine[LineAmount > 100]/ItemName/text()` | Cloud hosting, November; Technical support (hours); SSL certificates |
 | `invoice.xml` | `count(//*[@currencyID])` | 11 |
 | `invoice.xml` | `count(//InvoiceLine)` | 4 |
-| `first-try.xml` | `sum(//InvoiceLine/LineAmount)` | 2050 |
-| `first-try.xml` | `sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount` | false |
+| `second-try.xml` | `sum(//InvoiceLine/LineAmount)` | 2050 |
+| `second-try.xml` | `sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount` | false |
 | `invoice.xml` | `sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount` | true |
-| `first-try.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | Technical support (hours) |
+| `invoice.xml` | `sum(//InvoiceLine/LineAmount) = LineExtensionAmount` | false |
+| `second-try.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | Technical support (hours) |
 | `invoice.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | (no results) |
-| `../../movie-kg/films.xml` | `//film/actor` | (no results) |
-| `../../movie-kg/films.xml` | `//film[year=2023]/@title` | (no results) |
-| `../../movie-kg/films.xml` | `//film[@year=2023]/@title` | title="Oppenheimer"; title="Barbie" |
-| `../../movie-kg/films.xml` | `//actor[@name='Cillian Murphy']/../../@title` | title="Inception"; title="Oppenheimer" |
+| `films.xml` | `//film/actor` | (no results) |
+| `films.xml` | `//film[year=2023]/@title` | (no results) |
+| `films.xml` | `//film[@year=2023]/@title` | title="Oppenheimer"; title="Barbie" |
+| `films.xml` | `//actor[@name='Cillian Murphy']/../../@title` | title="Inception"; title="Oppenheimer" |
+| `films.xml` | `//actor[1]/@name` | name="Timothée Chalamet"; name="Timothée Chalamet"; name="Cillian Murphy"; name="Cillian Murphy"; name="Margot Robbie" |
+| `films.xml` | `(//actor)[1]/@name` | name="Timothée Chalamet" |
+| `films.xml` | `//film[last()]/@title` | title="Barbie" |
+| `films.xml` | `//film[@year=2023 and director/@name='Christopher Nolan']/@title` | title="Oppenheimer" |
+| `films.xml` | `//film[@year=2023 or director/@name='Christopher Nolan']/@title` | title="Interstellar"; title="Inception"; title="Oppenheimer"; title="Barbie" |
 
 ## Namespaces (`invoice-ubl.xml`, Part 4)
 
