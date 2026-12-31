@@ -13,13 +13,13 @@ RES = Path(__file__).resolve().parents[2] / "resources"
 
 # name in the notebook's folder -> the file in resources/
 FILES = {
-    "invoice.json": RES / "e-invoicing" / "ridelink" / "invoice.json",
-    "first-try.xml": RES / "e-invoicing" / "ridelink" / "first-try.xml",
-    "invoice.xml": RES / "e-invoicing" / "ridelink" / "invoice.xml",
-    "invoice.xsd": RES / "e-invoicing" / "ridelink" / "invoice.xsd",
-    "invoice.dtd": RES / "e-invoicing" / "ridelink" / "invoice.dtd",
-    "br-co-10.sch": RES / "e-invoicing" / "ridelink" / "br-co-10.sch",
-    "invoice-ubl.xml": RES / "e-invoicing" / "ridelink" / "invoice-ubl.xml",
+    "invoice.json": RES / "e-invoicing" / "kopitech" / "invoice.json",
+    "first-try.xml": RES / "e-invoicing" / "kopitech" / "first-try.xml",
+    "invoice.xml": RES / "e-invoicing" / "kopitech" / "invoice.xml",
+    "invoice.xsd": RES / "e-invoicing" / "kopitech" / "invoice.xsd",
+    "invoice.dtd": RES / "e-invoicing" / "kopitech" / "invoice.dtd",
+    "br-co-10.sch": RES / "e-invoicing" / "kopitech" / "br-co-10.sch",
+    "invoice-ubl.xml": RES / "e-invoicing" / "kopitech" / "invoice-ubl.xml",
     "films.xml": RES / "movie-kg" / "films.xml",
     "castlist.xml": RES / "tei" / "castlist.xml",
     "castlist.rng": RES / "tei" / "castlist.rng",

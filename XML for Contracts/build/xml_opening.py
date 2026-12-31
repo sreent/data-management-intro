@@ -13,14 +13,14 @@ COLAB_URL = ("https://colab.research.google.com/github/sreent/data-management-in
 CELLS.extend([
     md(f'<a href="{COLAB_URL}" target="_parent"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/></a>'),
     md(r'''
-# Topic 7 Code-Along — XML for Contracts: RideLink's Invoice
+# Topic 7 Code-Along — XML for Contracts: Kopi Tech's Invoice
 
 This notebook goes with the XML for Contracts lecture. Each step on a slide has a number, such as **▶ 2.3**; the cell with the same heading here is the one to run. Run the cells in order, from the top.
 
-**RideLink**, the super-app from Topic 6, sends Marina Bay Trading Co. a monthly invoice for its staff's rides. Inside RideLink, the billing service keeps that invoice as JSON, as the app's other services keep their data. But the invoice leaves through InvoiceNow, Singapore's Peppol e-invoicing network, which accepts only XML that passes a schema published in advance. RideLink cannot change that contract; it has to meet it.
+**Kopi Tech** is a small Singapore company that sells cloud hosting and IT support. Every month it sends an invoice to its customer, Marina Bay Trading Co. Kopi Tech's billing service keeps each invoice as JSON, like the JSON documents in Topic 6. But Kopi Tech registered for GST in May 2026, and since then IRAS, Singapore's tax authority, requires its invoice data to go through InvoiceNow, Singapore's Peppol e-invoicing network. The network accepts only XML that meets a schema it publishes. Kopi Tech cannot change that schema; it has to follow it.
 
-- **Part 1** reads the invoice as XML: elements, attributes and text, and the rules every parser checks first.
-- **Part 2** checks it against the contract, an XSD: why the network rejected RideLink's first try, and what a DTD would have missed.
+- **Part 1** reads the invoice as XML: elements, attributes and text, and the rules that every XML file must follow.
+- **Part 2** checks it against the schema, an XSD: why the network rejected Kopi Tech's first try, and what a DTD would have missed.
 - **Part 3** reads the invoice with XPath, and finds the error that the schema could not.
 - **Part 4** queries the invoice in its real Peppol form, where every name is in a namespace.
 
@@ -59,7 +59,7 @@ Run these two cells now, while the opening slides are on. They take about a minu
 #@title Cell 2 — Helpers (run once; no need to read)
 from pathlib import Path
 
-# The files the lecture uses, from the course repository's resources/ folder: e-invoicing/ridelink/,
+# The files the lecture uses, from the course repository's resources/ folder: e-invoicing/kopitech/,
 # movie-kg/films.xml and tei/. Running this cell writes them afresh, into Colab's working folder.
 ''' + helpers_files() + r'''
 
@@ -84,7 +84,7 @@ print(f"Helpers ready: {len(FILES)} files written.")
     expect(f"`Helpers ready: {len(FILES)} files written.`"),
 ])
 
-SECTIONS["s0"] = {"description": "Opening: RideLink's rejected invoice, where XML is used now, and the plan",
+SECTIONS["s0"] = {"description": "Opening: Kopi Tech's rejected invoice, where XML is used today, and the plan",
                   "start": "cover"}
 
 
@@ -98,13 +98,13 @@ def cover(C, O):
 <div class="bar"></div>
 <p class="eyebrow">Data Models · Topic 7 · Code-along lecture</p>
 <h1>XML for Contracts</h1>
-<p class="sub">RideLink’s invoice has to pass a schema it does not own: write it, check it against the contract, and read it</p>
+<p class="sub">Write an invoice in XML, check it against a schema, and read it with XPath</p>
 <p class="byline">Tarapong Sreenuch</p>
 </div>
 {panel_code(first_line, lang="xml", cls="cover-code")}
 </div>'''
     return slide("cover", body=body, cls="opener", footer=False, notes="""
-RideLink, the super-app from Topic 6, again. Inside, its services speak JSON. Today one document leaves the company: the monthly invoice to a corporate client, which goes through a national e-invoicing network that accepts only XML meeting a published schema. On the right, one line of that invoice. Today: what XML is, how a schema checks it, how XPath reads it, and the real format with its namespaces.""")
+Today’s case is Kopi Tech, a small company that sells cloud hosting and IT support, and its monthly invoice to Marina Bay Trading Co. Inside Kopi Tech, the invoice is JSON. To send it, Kopi Tech must use XML that meets a schema published by the e-invoicing network. On the right is one line of that invoice. Today: what XML is, how a schema checks it, how XPath reads it, and the real format with its namespaces.""")
 
 
 @slide_fn
@@ -117,10 +117,10 @@ def how(C, O):
 <div class="card">{FILL}<h3>Work it out, then run</h3><p class="body">Some cells have blanks, ___: the XML or XPath the step is about. Stuck? Open the Answer under the cell.</p></div>
 <div class="card"><h3>Fell behind?</h3><p class="body">Run the Setup cells again: they write every file the lecture uses. The slides show each block’s results too.</p></div>
 </div>'''
-    return slide("how", eyebrow="Before we start", title="Today you code along in Colab", body=body, notes="""
+    return slide("how", eyebrow="Before we start", title="How the code-along works", body=body, notes="""
 Give them a minute for Setup: cell 1 installs xmllint and the %%xpath magic, cell 2 writes the files: the invoice in JSON and in XML, the schema, and a few more.
 
-The rhythm is Topic 6’s: story on the slides, a short block of cells, then we talk about what came out. Today more cells have blanks than in Topic 6, and the blanks are the point of each step: the tag, the rule, the path. If someone’s Colab fails, they can follow from the slides, which show each result we talk about.""")
+It works as in Topic 6: the slides, then a short block of cells, then we talk about the results. Today more cells have blanks than in Topic 6, and each blank is the point of its step: a tag, a rule, a path. If someone’s Colab fails, they can follow the slides, which show each result we talk about.""")
 
 
 @slide_fn
@@ -129,19 +129,19 @@ def question(C, O):
 <div class="cols">
 <div class="grow stack">
 <p class="eyebrow">Last week</p>
-<p class="lede">Inside RideLink, the teams wrote their own contract for the user profile, in JSON Schema, and changed it in steps. They owned the shape.</p>
+<p class="lede">RideLink’s teams wrote their own contract for the user profile, in JSON Schema, and could change it when they needed to.</p>
 </div>
 <div class="card quote">
-<p class="label">Last week’s close</p>
-<p class="quote-text">“In Topic 7, RideLink follows a contract it cannot change”</p>
+<p class="label">Last week’s last slide</p>
+<p class="quote-text">“Then Topic 7: contracts between companies, written in XML.”</p>
 </div>
 </div>
 <p class="eyebrow">Today’s question</p>
-<h2 class="statement">The invoice format belongs to someone else. How does RideLink find out what the contract demands, and get every invoice accepted?</h2>'''
+<h2 class="statement">Kopi Tech must send its invoices in a format that someone else sets. How does it find out what the format requires, and check each invoice before it sends it?</h2>'''
     return slide("question", body=body, cls="opener", notes="""
-Last week the contract was RideLink’s own: the profile team wrote it, and could change it in steps with the teams that read the profile. Today RideLink is the one that has to adapt. Its corporate clients want their invoices through InvoiceNow, and the network publishes the schema: RideLink cannot ask for a change, or a delay.
+Last week the contract belonged to the company: RideLink’s profile team wrote it and could change it, step by step, with the teams that read the profile. Today the company does not own the format. Kopi Tech’s invoices must go through InvoiceNow, and the network publishes the schema. Kopi Tech cannot ask for a change.
 
-Parts 1 and 2 answer the first half: what XML is, and how to read the schema that says what is allowed. Parts 3 and 4 the second: reading invoices with XPath, in the real format.""")
+Parts 1 and 2 answer the first half of the question: what XML is, and how to read the schema that says what is allowed. Parts 3 and 4 answer the second half: reading and checking invoices with XPath, in the real format.""")
 
 
 @slide_fn
@@ -152,14 +152,16 @@ def rejected(C, O):
                 for line in raw.split("\n") if "validity error" in line]
     assert len(messages) == 5, raw
     body = f'''
-<p class="lede">RideLink’s export code turns the March invoice into XML and sends it through InvoiceNow, Singapore’s Peppol network. The network checks every invoice against the schema it publishes, and sends back:</p>
-{panel_out(wrap(chr(10).join(messages), 104), label="Rejected: invoice RL-2025-03-0042")}
-<p class="note">Every tag in the file is closed: it is well-formed XML. What it fails is the contract.</p>'''
-    return slide("rejected", eyebrow="The problem", title="31 March: the network rejects RideLink’s invoice",
+<p class="lede">Kopi Tech registered for GST in May 2026. Since then, IRAS requires its invoice data to go through InvoiceNow, Singapore’s Peppol network, which checks each invoice against a schema it publishes. Kopi Tech’s first invoice came back with these messages:</p>
+{panel_out(wrap(chr(10).join(messages), 104), label="Rejected: invoice KT-2026-0042")}
+<p class="note">Every tag in the file is closed, so the file is well-formed XML. It fails the schema.</p>'''
+    return slide("rejected", eyebrow="The problem", title="The network rejects Kopi Tech’s invoice",
                  body=body, notes="""
-These are the messages that a schema validator prints for RideLink’s first file; we run the same check in Part 2. Five errors, and none of them is a typo in the XML syntax: a date in the wrong form, a missing company number, two amounts in the wrong order, a payment code the network does not know, and an element it does not expect.
+These are the messages that a schema validator prints for Kopi Tech’s first file; we run the same check in Part 2. There are five errors, and none of them is a mistake in XML syntax: a date in the wrong form, a missing company number, two amounts in the wrong order, a payment code the network does not know, and an element it does not expect.
 
-Don’t explain them yet. By the end of Part 2, each one will have a name, a rule in the schema, and a cause back in RideLink’s JSON.""")
+The rule behind the story is real: IRAS has required InvoiceNow for new voluntary GST registrants since April 2026 (newly incorporated companies since November 2025), and is extending it to every GST-registered business by April 2031. Strictly, the rule is about sending the invoice data to IRAS; the e-invoice to the customer goes through the same network.
+
+Do not explain the messages yet. By the end of Part 2, each one has a name, a rule in the schema, and a cause in Kopi Tech’s JSON.""")
 
 
 @slide_fn
@@ -176,12 +178,12 @@ def where(C, O):
     body = ('<table class="t">'
             '<tr class="thead"><th style="width:24%">Where</th><th style="width:26%">Format</th>'
             '<th style="width:50%">Now</th></tr>' + trs + "</table>"
-            '<p class="note">Where a law or a standard fixes the format, the schema is published in advance, and every sender must meet it.</p>')
-    return slide("where", eyebrow="Where XML is now", title="JSON for apps; XML where a standard fixes the format",
+            '<p class="note">Where a law or a standard sets the format, the schema is published in advance, and every sender must follow it.</p>')
+    return slide("where", eyebrow="Background", title="Where XML is used today",
                  body=body, notes="""
-Most new APIs and apps send JSON, as RideLink’s services do. XML holds on where a regulator or an industry standard fixed the format, and changing it means changing it for everyone at once.
+Most new APIs and apps send JSON. XML stays where a regulator or an industry standard set the format, because changing it would mean changing it for everyone at once.
 
-Payments: ISO 20022 is XML. Swift ended the old message format for cross-border payments on 22 November 2025; it reported that 97% of payment instructions were already ISO 20022 the day before. E-invoices: Peppol uses UBL, which is XML. Singapore’s IRAS has required InvoiceNow for new voluntary GST registrants since November 2025 and April 2026, and is extending it to every GST-registered business by April 2031. Belgium made Peppol invoices mandatory for B2B from 1 January 2026.
+Payments: ISO 20022 is XML. Swift ended the old message format for cross-border payments on 22 November 2025; it reported that 97% of payment instructions were already ISO 20022 the day before. E-invoices: Peppol uses UBL, which is XML. Singapore’s IRAS has required InvoiceNow for newly incorporated companies that register for GST voluntarily since November 2025, for all new voluntary registrants since April 2026, and is extending it to every GST-registered business by April 2031. Belgium made Peppol invoices mandatory for B2B from 1 January 2026.
 
 Documents: every .docx, .xlsx and .pptx is a zip of XML files. The past exam papers use document XML: TEI cast lists, MEI music, MARC library records in XML.""")
 
@@ -190,11 +192,11 @@ Documents: every .docx, .xlsx and .pptx is a zip of XML files. The past exam pap
 def plan(C, O):
     rows = [
         ("1", "Parse: one invoice, written as XML", "25"),
-        ("2", "Validate: why the network rejected it, and the contract that says so", "35"),
+        ("2", "Validate: why the network rejected the invoice, and the schema that says so", "35"),
         ("", "Break", "30"),
-        ("3", "Extract: read the invoice with XPath, and find what the schema missed", "35"),
-        ("4", "The real format: Peppol’s invoice, and namespaces", "20"),
-        ("", "Close: XML or JSON, and where each check belongs", "15"),
+        ("3", "Extract: read the invoice with XPath, and find the error the schema missed", "35"),
+        ("4", "The real format: a Peppol invoice, and namespaces", "20"),
+        ("", "Close: when to use XML or JSON, and where each check belongs", "15"),
     ]
     trs = []
     for part, q, mins in rows:
@@ -204,5 +206,5 @@ def plan(C, O):
             '<tr class="thead"><th style="width:10%">Part</th><th style="width:76%">What</th>'
             '<th style="width:14%;text-align:right">Minutes</th></tr>'
             + "".join(trs) + "</table>")
-    return slide("plan", eyebrow="Plan", title="Parse, validate, extract, then the real format", body=body, notes="""
-The parts follow what any system does with a document from outside: parse it, validate it against the contract, then extract what it needs. Part 4 does it all again on the real Peppol format, where namespaces are the new difficulty. The minutes are estimates; Parts 2 and 3 are the ones to protect.""")
+    return slide("plan", eyebrow="Plan", title="Plan for today", body=body, notes="""
+The parts follow what any system does with a document it receives: parse it, check it against the schema, then take out what it needs. Part 4 does all three again on the real Peppol format, where namespaces are the new difficulty. The minutes are estimates; Parts 2 and 3 matter most.""")

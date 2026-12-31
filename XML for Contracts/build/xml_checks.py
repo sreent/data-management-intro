@@ -40,8 +40,8 @@ CHECK_WORDS = {"name": "name", "order": "order", "sequence": "order",
                "how many": "how many", "cardinality": "how many", "count": "how many",
                "value": "value", "kind of value": "value", "type": "value", "content": "value"}
 FIVE = {  # the line a message names -> the check it fails, and a hint
-    4: ("value", "IssueDate is the right element, in the right place. Is 31/03/2025 an xs:date?"),
-    12: ("how many", "The message names Address, but Address is fine. What is missing just before it?"),
+    4: ("value", "IssueDate is the right element, in the right place. Is its value written as an xs:date, year-month-day?"),
+    12: ("how many", "The message names Address, but Address is correct. What is missing just before it?"),
     37: ("order", "Both elements belong in MonetaryTotal. Are they where its xs:sequence puts them?"),
     42: ("value", "The element is right. Is its value one of the codes its type allows?"),
     45: ("name", "Compare the element's name with the one the contract declares."),

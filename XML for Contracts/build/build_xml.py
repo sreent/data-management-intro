@@ -13,7 +13,7 @@ Document Modelling/build), in a process of its own, so the three decks share one
 step such as "2.3" is one code cell; its slide shows that cell's code, C["2.3"], and the output
 recorded by the last `run`, O["2.3"], so no output on a slide is typed by hand.
 
-The data comes from resources/ (e-invoicing/ridelink, movie-kg/films.xml and tei/): the Setup
+The data comes from resources/ (e-invoicing/kopitech, movie-kg/films.xml and tei/): the Setup
 cell writes the same files, so the notebook needs no download. In the test copy, the Colab install
 cell is replaced by its `test=` stand-in, and each cell with blanks runs its completed code.
 

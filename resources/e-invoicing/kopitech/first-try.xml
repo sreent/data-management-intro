@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice>
+  <InvoiceNumber>KT-2026-0042</InvoiceNumber>
+  <IssueDate>30/11/2026</IssueDate>
+  <Supplier>
+    <Name>Kopi Tech Pte Ltd</Name>
+    <CompanyID>202512345K</CompanyID>
+    <Address>88 Amoy Street, Singapore 069907</Address>
+  </Supplier>
+  <Customer>
+    <Name>Marina Bay Trading Co.</Name>
+    <Address>10 Collyer Quay, Singapore 049315</Address>
+  </Customer>
+  <InvoiceLines>
+    <InvoiceLine>
+      <ItemName>Cloud hosting, November</ItemName>
+      <Quantity>1</Quantity>
+      <LineAmount currencyID="SGD">1200.00</LineAmount>
+    </InvoiceLine>
+    <InvoiceLine>
+      <ItemName>Technical support (hours)</ItemName>
+      <Quantity>5</Quantity>
+      <LineAmount currencyID="SGD">650.00</LineAmount>
+    </InvoiceLine>
+    <InvoiceLine>
+      <ItemName>SSL certificates</ItemName>
+      <Quantity>3</Quantity>
+      <LineAmount currencyID="SGD">150.00</LineAmount>
+    </InvoiceLine>
+    <InvoiceLine>
+      <ItemName>Domain renewals</ItemName>
+      <Quantity>2</Quantity>
+      <LineAmount currencyID="SGD">50.00</LineAmount>
+    </InvoiceLine>
+  </InvoiceLines>
+  <MonetaryTotal>
+    <TaxAmount currencyID="SGD">180.00</TaxAmount>
+    <LineExtensionAmount currencyID="SGD">2000.00</LineExtensionAmount>
+    <PayableAmount currencyID="SGD">2180.00</PayableAmount>
+  </MonetaryTotal>
+  <PaymentMeans>
+    <PaymentMethodCode>bank_transfer</PaymentMethodCode>
+    <PaymentDueDate>2026-12-30</PaymentDueDate>
+  </PaymentMeans>
+  <Notes>Payment within 30 days of the invoice date.</Notes>
+</Invoice>
