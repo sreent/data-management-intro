@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <xs:element name="Invoice">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="InvoiceNumber" type="xs:string"/>
+        <xs:element name="IssueDate" type="xs:date"/>
+        <xs:element name="Supplier" type="PartyType"/>
+        <xs:element name="Customer" type="PartyType"/>
+        <xs:element name="InvoiceLines" type="InvoiceLinesType"/>
+        <xs:element name="MonetaryTotal" type="MonetaryTotalType"/>
+        <xs:element name="PaymentMeans" type="PaymentMeansType"/>
+        <xs:element name="Note" type="xs:string" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:complexType name="PartyType">
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string"/>
+      <xs:element name="CompanyID" type="UENType"/>
+      <xs:element name="Address" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- A Singapore company's registration number (UEN): nine digits, then a letter -->
+  <xs:simpleType name="UENType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{9}[A-Z]"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="InvoiceLinesType">
+    <xs:sequence>
+      <xs:element name="InvoiceLine" type="InvoiceLineType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="InvoiceLineType">
+    <xs:sequence>
+      <xs:element name="ItemName" type="xs:string"/>
+      <xs:element name="Quantity" type="xs:positiveInteger"/>
+      <xs:element name="UnitPrice" type="AmountType"/>
+      <xs:element name="LineAmount" type="AmountType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="MonetaryTotalType">
+    <xs:sequence>
+      <xs:element name="LineExtensionAmount" type="AmountType"/>
+      <xs:element name="TaxAmount" type="AmountType"/>
+      <xs:element name="PayableAmount" type="AmountType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- An amount: a decimal, with its currency as a required attribute -->
+  <xs:complexType name="AmountType">
+    <xs:simpleContent>
+      <xs:extension base="xs:decimal">
+        <xs:attribute name="currencyID" type="CurrencyType" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:simpleType name="CurrencyType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="SGD"/>
+      <xs:enumeration value="MYR"/>
+      <xs:enumeration value="USD"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="PaymentMeansType">
+    <xs:sequence>
+      <xs:element name="PaymentMethodCode" type="PaymentMethodCodeType"/>
+      <xs:element name="PaymentDueDate" type="xs:date"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Codes from the UNCL4461 list that Peppol uses -->
+  <xs:simpleType name="PaymentMethodCodeType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="30"/>  <!-- credit transfer -->
+      <xs:enumeration value="42"/>  <!-- payment to bank account -->
+      <xs:enumeration value="48"/>  <!-- bank card -->
+    </xs:restriction>
+  </xs:simpleType>
+
+</xs:schema>

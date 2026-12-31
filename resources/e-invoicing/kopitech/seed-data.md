@@ -1,0 +1,87 @@
+# Kopi Tech's e-invoice — Slide-Ready Seed Data (Topic 7)
+
+The files that the Topic 7 code-along (`XML for Contracts/07-code-along-xml-for-contracts.ipynb`) uses, small enough to check by hand. The notebook's Setup cell writes the same files into Colab, so the notebook needs no download.
+
+Kopi Tech Pte Ltd, a small Singapore company that sells cloud hosting and IT support, sends its customer Marina Bay Trading Co. an invoice every month. Kopi Tech's billing service keeps each invoice as JSON. Kopi Tech registered for GST in May 2026, so IRAS requires its invoice data to go through InvoiceNow, Singapore's Peppol network, which checks each invoice against a schema that it publishes and rejects any invoice that fails. (IRAS's GST InvoiceNow Requirement: newly incorporated companies that register voluntarily, from November 2025; all new voluntary registrants, from April 2026; every GST-registered business by April 2031.)
+
+The supplier and customer are the ones in the older files one folder up (`../invoice_valid.xml` and the rest, used by `07-lab-xml-contracts.ipynb`); this invoice is a new one.
+
+## Files
+
+| File | What it is | Used in |
+|---|---|---|
+| `invoice.json` | The November invoice as Kopi Tech's billing service keeps it (JSON) | Part 1: the same invoice in two formats; Part 2: where each error came from |
+| `first-try.xml` | The XML that Kopi Tech's export code first wrote from `invoice.json`: well-formed, not valid, and with one wrong line amount | Part 2: the five errors; Part 3: the wrong total |
+| `invoice.xml` | The invoice that the network accepted | Parts 1–3 |
+| `invoice.xsd` | The schema that the network publishes (simplified) | Part 2 |
+| `invoice.dtd` | The same structure as a DTD, to show what a DTD cannot check | Part 2 |
+| `br-co-10.sch` | One Schematron rule, Peppol's BR-CO-10: the line amounts must add up to the total | Parts 2–3 |
+| `invoice-ubl.xml` | `invoice.xml` in the real Peppol (UBL 2.1) form, with its namespaces (shortened: a real one has more elements) | Part 4 |
+
+The film practice file is `resources/movie-kg/films.xml`, and the TEI cast list and its RelaxNG schema are in `resources/tei/`.
+
+## The accepted invoice (`invoice.xml`)
+
+KT-2026-0042, issued 2026-11-30, due 2026-12-30, from Kopi Tech Pte Ltd (UEN 202512345K) to Marina Bay Trading Co. (UEN 200512345M). The UENs are made up, in the form of a Singapore company number: nine digits, then a letter.
+
+| Line | Item | Quantity | Unit price (SGD) | Amount (SGD) |
+|---|---|---|---|---|
+| 1 | Cloud hosting, November | 1 | 1200.00 | 1200.00 |
+| 2 | Technical support (hours) | 5 | 120.00 | 600.00 |
+| 3 | SSL certificates | 3 | 50.00 | 150.00 |
+| 4 | Domain renewals | 2 | 25.00 | 50.00 |
+
+Each `InvoiceLine` holds `ItemName`, `Quantity`, `UnitPrice` and `LineAmount`, in that order; the amount is the quantity times the unit price. Lines: 2000.00. GST at 9%: 180.00. Payable: 2180.00. Payment code 30 (credit transfer, from the UNCL4461 code list that Peppol uses). In `invoice-ubl.xml` each line has a `cac:Price`, and the quantities have UN/ECE unit codes: MON (month), HUR (hour), C62 (one).
+
+## The first try (`first-try.xml`): five errors and a wrong amount
+
+Each error comes from turning the billing JSON into XML without following the schema.
+
+| # | In the XML | Where it came from in `invoice.json` | XSD rule | Check |
+|---|---|---|---|---|
+| 1 | `<IssueDate>30/11/2026</IssueDate>` | `issueDate` is written day/month/year, for people | `xs:date` needs 2026-11-30 | Value (type) |
+| 2 | `<Customer>` has no `<CompanyID>` | Kopi Tech's customer record has no UEN | `CompanyID` is required (`minOccurs` is 1 if not written) | How many |
+| 3 | `TaxAmount` before `LineExtensionAmount` | `totals` lists `tax` first; the order of a JSON object's keys means nothing | `xs:sequence` sets the order | Order |
+| 4 | `<PaymentMethodCode>bank_transfer</…>` | `paymentMethod` is the billing app's own code | Enumeration: 30, 42 or 48 | Value (code list) |
+| 5 | `<Notes>` | the key `notes` | The element is `Note` | Name |
+
+The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 41, 46 and 49 (the notebook takes these numbers from the file). The message at line 12 names `Address`, where the validator expected `CompanyID`: the cause is the missing `CompanyID`. The DTD finds 2, 3 and 5, in four messages (`Notes` twice), and misses 1 and 4: in a DTD, the content of an element is only text (`#PCDATA`).
+
+**The wrong amount.** The technical support line has a `UnitPrice` of 120.00 but a `LineAmount` of 650.00 (5 hours at last month's rate of 130.00), while the totals say 2000.00. The XSD cannot see this: every value has the right type. Peppol's business rule BR-CO-10, checked with Schematron after the XSD, can: `sum(//InvoiceLine/LineAmount) = //MonetaryTotal/LineExtensionAmount` is `true` for `invoice.xml` and `false` for `first-try.xml` (2050 against 2000). A second rule finds the line: `//InvoiceLine[LineAmount != Quantity * UnitPrice]` keeps only technical support in `first-try.xml`, and nothing in `invoice.xml`.
+
+**The second try.** In step 2.6 students write `second-try.xml`: the first try with its five errors fixed, which is `invoice.xml` except for the technical support line, still 650.00. It is valid against the XSD, and BR-CO-10 rejects it.
+
+## Checked XPath results (Part 3)
+
+| File | Expression | Result |
+|---|---|---|
+| `invoice.xml` | `/Invoice/Supplier/Name/text()` | Kopi Tech Pte Ltd |
+| `invoice.xml` | `//Name/text()` | Kopi Tech Pte Ltd; Marina Bay Trading Co. |
+| `invoice.xml` | `/Invoice/MonetaryTotal/PayableAmount/text()` | 2180.00 |
+| `invoice.xml` | `/Invoice/PaymentMeans/PaymentDueDate/text()` | 2026-12-30 |
+| `invoice.xml` | `//InvoiceLine[Quantity > 2]/ItemName/text()` | Technical support (hours); SSL certificates |
+| `invoice.xml` | `//InvoiceLine[LineAmount > 100]/ItemName/text()` | Cloud hosting, November; Technical support (hours); SSL certificates |
+| `invoice.xml` | `count(//*[@currencyID])` | 11 |
+| `invoice.xml` | `count(//InvoiceLine)` | 4 |
+| `first-try.xml` | `sum(//InvoiceLine/LineAmount)` | 2050 |
+| `first-try.xml` | `sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount` | false |
+| `invoice.xml` | `sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount` | true |
+| `first-try.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | Technical support (hours) |
+| `invoice.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | (no results) |
+| `../../movie-kg/films.xml` | `//film/actor` | (no results) |
+| `../../movie-kg/films.xml` | `//film[year=2023]/@title` | (no results) |
+| `../../movie-kg/films.xml` | `//film[@year=2023]/@title` | title="Oppenheimer"; title="Barbie" |
+| `../../movie-kg/films.xml` | `//actor[@name='Cillian Murphy']/../../@title` | title="Inception"; title="Oppenheimer" |
+
+## Namespaces (`invoice-ubl.xml`, Part 4)
+
+The root declares three namespaces: the default namespace, UBL's Invoice namespace (`urn:oasis:names:specification:ubl:schema:xsd:Invoice-2`), and `cac:` and `cbc:`, UBL's aggregate and basic components. The notebook's Helpers cell stores the URIs as `INV`, `CAC` and `CBC`. Checked with `%%xpath --ns prefix={URI}` (cellspell runs a query with namespaces through lxml):
+
+| Prefixes bound | Expression | Result |
+|---|---|---|
+| `cbc` | `/Invoice/cbc:ID/text()` | (no results) |
+| `inv`, `cbc` | `/inv:Invoice/cbc:ID/text()` | KT-2026-0042 |
+| `cac`, `cbc` | `sum(//cac:InvoiceLine/cbc:LineExtensionAmount)` | 2000 |
+| `cac`, `cbc` | `sum(//cbc:LineExtensionAmount)` | 4000 |
+
+In UBL the total of the lines, `cac:LegalMonetaryTotal/cbc:LineExtensionAmount`, has the same name as a line's amount, so `//cbc:LineExtensionAmount` adds up both.

@@ -95,7 +95,7 @@ def filled(C, label):
 
 def fill_answer(label, src, lang, why):
     """The collapsed Answer under a cell with blanks: the completed cell, then why."""
-    fence = {"sql": "sql", "mongo": "javascript", "py": "python"}[lang]
+    fence = {"sql": "sql", "mongo": "javascript", "py": "python", "xml": "xml", "xpath": "xpath"}[lang]
     return answer(f"```{fence}\n{fill(src.strip(chr(10)), FILLS[label])}\n```\n\n{why.strip()}")
 
 
@@ -115,6 +115,11 @@ PATTERNS = {
     "json": re.compile(r'(?P<kw>"[^"]*"(?=\s*:))|(?P<str>"[^"]*")'),
     # a %%mongodb cell: the magic, keys and true/false/null as keywords, other strings as strings
     "mongo": re.compile(r'(?P<kw>^%%?\w+|"[^"]*"(?=\s*:)|\b(?:true|false|null)\b)|(?P<str>"[^"]*")'),
+    # XML, an XSD or a DTD: comments; the magic, tags, and <? ?> and <! > declarations as keywords;
+    # attribute values as strings. Text between tags stays plain.
+    "xml": re.compile(r'(?P<com><!--.*?-->)|(?P<kw>^%%?\w+|</?[\w:.-]+|/?>|<\?[\w:.-]+|\?>|<!\w+)|(?P<str>"[^"]*")'),
+    # an %%xpath cell: the magic as a keyword, quoted values as strings
+    "xpath": re.compile(r"""(?P<kw>^%%?\w+)|(?P<str>"[^"]*"|'[^']*')"""),
 }
 
 

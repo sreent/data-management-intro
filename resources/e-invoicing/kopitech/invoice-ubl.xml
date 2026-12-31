@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ID>KT-2026-0042</cbc:ID>
+  <cbc:IssueDate>2026-11-30</cbc:IssueDate>
+  <cbc:DueDate>2026-12-30</cbc:DueDate>
+  <cbc:DocumentCurrencyCode>SGD</cbc:DocumentCurrencyCode>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Kopi Tech Pte Ltd</cbc:RegistrationName>
+        <cbc:CompanyID>202512345K</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Marina Bay Trading Co.</cbc:RegistrationName>
+        <cbc:CompanyID>200512345M</cbc:CompanyID>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
+  </cac:PaymentMeans>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="SGD">180.00</cbc:TaxAmount>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="SGD">2000.00</cbc:LineExtensionAmount>
+    <cbc:PayableAmount currencyID="SGD">2180.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="MON">1</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="SGD">1200.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Cloud hosting, November</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">1200.00</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="HUR">5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="SGD">600.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Technical support (hours)</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">120.00</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>3</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="C62">3</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="SGD">150.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>SSL certificates</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">50.00</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>4</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="C62">2</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="SGD">50.00</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Domain renewals</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">25.00</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+</Invoice>

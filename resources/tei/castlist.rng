@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<element name="castList" ns="http://www.tei-c.org/ns/1.0"
+         xmlns="http://relaxng.org/ns/structure/1.0">
+  <oneOrMore>
+    <element name="castItem">
+      <element name="role">
+        <optional><attribute name="xml:id"/></optional>
+        <text/>
+      </element>
+      <optional>
+        <element name="roleDesc">
+          <mixed><zeroOrMore><element name="name"><text/></element></zeroOrMore></mixed>
+        </element>
+      </optional>
+    </element>
+  </oneOrMore>
+</element>
