@@ -7,6 +7,8 @@
                               xml-outputs.json
   python build_xml.py deck    write the slide files to out/deck/project, using xml-outputs.json
   python build_xml.py office  write those slides as a PowerPoint file and a PDF beside the notebook
+  python build_xml.py notes   write the lecture notes, a PDF for reading, beside the notebook, from
+                              xml_notes.md, checked against the data and xml-outputs.json
 
 It uses the kit of the Topic 6 decks (kit.py, deck.css and office/export.js in
 Document Modelling/build), in a process of its own, so the three decks share one look. A numbered
@@ -35,6 +37,7 @@ TOOLKIT = HERE.parent.parent / "Document Modelling" / "build"   # kit.py, deck.c
 NAME = "07-code-along-xml-for-contracts"
 NB_PATH = HERE.parent / f"{NAME}.ipynb"
 OUTPUTS = HERE / "xml-outputs.json"
+NOTES = "07-lecture-notes-xml-for-contracts.pdf"
 TEST_DIR = HERE / "out" / "test"
 DECK = HERE / "out" / "deck" / "project"
 
@@ -183,6 +186,20 @@ def cmd_deck():
     print(f"deck: {len(order)} slides -> {DECK}")
 
 
+def cmd_notes():
+    """The lecture notes, a PDF for reading: xml_notes.md, its blocks checked against the data and
+    the notebook's run, then printed by Chromium (NODE_PATH must find playwright, as for office)."""
+    import xml_notes
+    C = {c["label"]: c["source"] for c in content.CELLS if c.get("label")}
+    O = json.loads(OUTPUTS.read_text())
+    page = HERE / "out" / "notes" / "notes.html"
+    stats = xml_notes.build(C, O, content.CELLS, page)
+    pdf = HERE.parent / NOTES
+    subprocess.run(["node", str(HERE / "notes_pdf.js"), str(page), str(pdf)], check=True)
+    print(f"notes: {stats['chapters']} chapters, about {stats['words']} words, "
+          f"{stats['checked']} blocks checked against the data -> {pdf.name}")
+
+
 def cmd_office():
     if not (TOOLKIT / "office" / "node_modules").is_dir():
         sys.exit("office: run `npm install` in Document Modelling/build/office first")
@@ -191,4 +208,4 @@ def cmd_office():
 
 
 if __name__ == "__main__":
-    {"nb": cmd_nb, "run": cmd_run, "deck": cmd_deck, "office": cmd_office}[sys.argv[1]]()
+    {"nb": cmd_nb, "run": cmd_run, "deck": cmd_deck, "office": cmd_office, "notes": cmd_notes}[sys.argv[1]]()

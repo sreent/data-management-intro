@@ -76,7 +76,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Part 2 — Validate: why the network rejected the invoice (~35 min)
+## Part 2 — Validate: why the network rejected the invoice (~40 min)
 
 The network does more than parse Kopi Tech's invoice. It checks the invoice against a schema that it publishes in advance, an **XSD** (XML Schema Definition). A file that parses *and* meets its schema is **valid**. Until Part 4 we use `invoice.xsd`, a shortened copy of that schema with the same short names as `invoice.xml`.
 
@@ -214,7 +214,7 @@ SECTIONS["s2"] = {"description": "Part 2: validate — the XSD, the first try's 
 @slide_fn
 def p2_title(C, O):
     body = '''
-<p class="eyebrow">Part 2 · 35 min</p>
+<p class="eyebrow">Part 2 · 40 min</p>
 <h1>Validate: why the network rejected the invoice</h1>
 <p class="lede">The schema is an XSD (XML Schema Definition). It says which elements an invoice has, in what order, how many of each, and what kind of value each one holds.</p>
 ''' + recap("Part 1", "An XML document is a tree of elements, attributes and text. Well-formed means it "

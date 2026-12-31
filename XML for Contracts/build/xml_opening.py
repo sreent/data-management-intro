@@ -1,7 +1,7 @@
 """XML for Contracts code-along — the notebook's title and setup cells, and the opening slides."""
 import re
 
-from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, panel_out, turn, ASK,
+from kit import (SLIDES, CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, panel_out, turn, ASK,
                  FILL, slide, esc)
 from xml_data import helpers_files, lines_of, find_line, xmllint, wrap, FILES, TEXT
 from xml_checks import CHECKS_SRC
@@ -253,7 +253,8 @@ def plan(C, O):
             '<tr class="thead"><th style="width:10%">Part</th><th style="width:76%">What</th>'
             '<th style="width:14%;text-align:right">Minutes</th></tr>'
             + "".join(trs) + "</table>")
-    return slide("plan", eyebrow="Plan", title="Plan for today", body=body, notes="""
+    n = {sid: i for i, (sid, _) in enumerate(SLIDES, 1)}
+    return slide("plan", eyebrow="Plan", title="Plan for today", body=body, notes=f"""
 The parts follow what any system does with a document it receives: parse it, check it against the schema, then take out what it needs. Part 4 reads two real formats, a Peppol invoice and a TEI play, where namespaces are the new difficulty. With the opening’s ten minutes, the plan fills the three hours.
 
-If you are behind: run 2.8–2.9 and 3.10–3.12 only as questions on their slides (no cells), keep slide 5 to its e-invoice row, and talk through slide 49’s table in a sentence. Always keep slides 47 and 48: they answer today’s question.""")
+The DTD (2.8–2.9) and the films traps (3.10–3.12) are already questions on their slides, with no cells in class. If you are behind: keep slide {n["where"]} to its e-invoice row, answer slide {n["p2-dtd"]}’s question yourself and go on to slide {n["p2-correct"]}, and talk through slides {n["p4-schemas"]} and {n["close-json"]} in a sentence each. Always keep slides {n["close-question"]} and {n["close-choose"]}: they answer today’s question.""")
