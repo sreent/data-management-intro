@@ -4,18 +4,12 @@
   <oneOrMore>
     <element name="castItem">
       <element name="role">
-        <optional>
-          <attribute name="xml:id"/>
-        </optional>
+        <optional><attribute name="xml:id"/></optional>
         <text/>
       </element>
       <optional>
         <element name="roleDesc">
-          <mixed>
-            <zeroOrMore>
-              <element name="name"><text/></element>
-            </zeroOrMore>
-          </mixed>
+          <mixed><zeroOrMore><element name="name"><text/></element></zeroOrMore></mixed>
         </element>
       </optional>
     </element>

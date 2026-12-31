@@ -73,6 +73,15 @@ The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 41, 
 | `../../movie-kg/films.xml` | `//film[@year=2023]/@title` | title="Oppenheimer"; title="Barbie" |
 | `../../movie-kg/films.xml` | `//actor[@name='Cillian Murphy']/../../@title` | title="Inception"; title="Oppenheimer" |
 
-## Namespaces (`invoice-ubl.xml`)
+## Namespaces (`invoice-ubl.xml`, Part 4)
 
-The default namespace is UBL's Invoice namespace; `cac:` and `cbc:` are UBL's aggregate and basic components. An unprefixed path such as `/Invoice/cbc:ID` finds nothing. With the three prefixes bound (`%%xpath --ns ...`, which needs the fixed cellspell), `/inv:Invoice/cbc:ID/text()` gives KT-2026-0042, and `sum(//cac:InvoiceLine/cbc:LineExtensionAmount)` gives 2000.
+The root declares three namespaces: the default namespace, UBL's Invoice namespace (`urn:oasis:names:specification:ubl:schema:xsd:Invoice-2`), and `cac:` and `cbc:`, UBL's aggregate and basic components. The notebook's Helpers cell stores the URIs as `INV`, `CAC` and `CBC`. Checked with `%%xpath --ns prefix={URI}` (cellspell runs a query with namespaces through lxml):
+
+| Prefixes bound | Expression | Result |
+|---|---|---|
+| `cbc` | `/Invoice/cbc:ID/text()` | (no results) |
+| `inv`, `cbc` | `/inv:Invoice/cbc:ID/text()` | KT-2026-0042 |
+| `cac`, `cbc` | `sum(//cac:InvoiceLine/cbc:LineExtensionAmount)` | 2000 |
+| `cac`, `cbc` | `sum(//cbc:LineExtensionAmount)` | 4000 |
+
+In UBL the total of the lines, `cac:LegalMonetaryTotal/cbc:LineExtensionAmount`, has the same name as a line's amount, so `//cbc:LineExtensionAmount` adds up both.

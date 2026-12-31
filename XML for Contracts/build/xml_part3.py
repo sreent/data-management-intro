@@ -368,11 +368,11 @@ def p3_empty(C, O):
         ("A step is missing", "//film/actor", "//film/cast/actor"),
         ("An attribute is written as an element", "//film[year=2023]", "//film[@year=2023]"),
         ("A name is in the wrong case", "//name", "//Name"),
-        ("The file uses a namespace", "/Invoice/cbc:ID in the Peppol file", "Part 4"),
+        ("The file uses a namespace", "//castItem in a TEI cast list", "Part 4"),
     ]
     trs = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in rows)
     body = ('<table class="t"><tr class="thead"><th style="width:38%">Cause</th><th style="width:34%">Example</th>'
             '<th style="width:28%">Fix</th></tr>' + trs + "</table>"
             '<p class="note">An empty result is not an error. Read the path against the tree, step by step.</p>')
     return slide("p3-empty", eyebrow=P3, title="When a path finds nothing", body=body, notes="""
-A summary for the exam and for real work: when a path returns nothing, the file is usually fine and the path is wrong. Check each step against the tree. The last row leads into Part 4: the real Peppol invoice puts every name in a namespace, and a path without the right prefixes finds nothing at all.""")
+A summary for the exam and for real work: when a path returns nothing, the file is usually fine and the path is wrong. Check each step against the tree. The last row leads into Part 4: real formats such as Peppol’s invoices and TEI’s texts put their names in a namespace, and a path without the right prefixes finds nothing at all.""")

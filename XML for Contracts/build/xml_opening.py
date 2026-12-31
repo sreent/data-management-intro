@@ -3,10 +3,15 @@ import re
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, panel_out, turn, ASK,
                  FILL, slide, esc)
-from xml_data import helpers_files, lines_of, find_line, xmllint, wrap, FILES
+from xml_data import helpers_files, lines_of, find_line, xmllint, wrap, FILES, TEXT
 from xml_checks import CHECKS_SRC
 
 NAME = "07-code-along-xml-for-contracts"
+for _uri, _file in [("urn:oasis:names:specification:ubl:schema:xsd:Invoice-2", "invoice-ubl.xml"),
+                    ("urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", "invoice-ubl.xml"),
+                    ("urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", "invoice-ubl.xml"),
+                    ("http://www.tei-c.org/ns/1.0", "castlist.xml")]:
+    assert f'"{_uri}"' in TEXT[_file], (_uri, _file)
 COLAB_URL = ("https://colab.research.google.com/github/sreent/data-management-intro/"
              f"blob/main/XML%20for%20Contracts/{NAME}.ipynb")
 
@@ -22,7 +27,7 @@ This notebook goes with the XML for Contracts lecture. Each step on a slide has 
 - **Part 1** reads the invoice as XML: elements, attributes and text, and the rules that every XML file must follow.
 - **Part 2** checks it against the schema, an XSD: why the network rejected Kopi Tech's first try, and what a DTD would have missed.
 - **Part 3** reads the invoice with XPath, and finds the error that the schema could not.
-- **Part 4** queries the invoice in its real Peppol form, where every name is in a namespace.
+- **Part 4** reads the invoice in its real Peppol form, where every name is in a namespace; then a play in TEI, and its schema in RelaxNG.
 
 **How the code-along works**
 
@@ -65,6 +70,12 @@ from pathlib import Path
 
 for name, text in FILES.items():
     Path(name).write_text(text, encoding="utf-8")
+
+# The namespaces of Part 4, so that a cell can write --ns cbc={CBC}
+INV = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+CAC = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+CBC = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+TEI = "http://www.tei-c.org/ns/1.0"
 
 # A cell that still has blanks (three underscores) prints a reminder instead of running
 BLANK = "_" * 3
@@ -208,4 +219,4 @@ def plan(C, O):
             '<th style="width:14%;text-align:right">Minutes</th></tr>'
             + "".join(trs) + "</table>")
     return slide("plan", eyebrow="Plan", title="Plan for today", body=body, notes="""
-The parts follow what any system does with a document it receives: parse it, check it against the schema, then take out what it needs. Part 4 does all three again on the real Peppol format, where namespaces are the new difficulty. The minutes are estimates; Parts 2 and 3 matter most.""")
+The parts follow what any system does with a document it receives: parse it, check it against the schema, then take out what it needs. Part 4 reads and checks two real formats, a Peppol invoice and a TEI play, where namespaces are the new difficulty. The minutes are estimates; Parts 2 and 3 matter most.""")

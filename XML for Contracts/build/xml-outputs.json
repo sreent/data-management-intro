@@ -26,5 +26,11 @@
  "3.9": "Technical support (hours)",
  "3.10": "(no results)",
  "3.11": " title=\"Oppenheimer\"\n title=\"Barbie\"",
- "3.12": " title=\"Inception\"\n title=\"Oppenheimer\""
+ "3.12": " title=\"Inception\"\n title=\"Oppenheimer\"",
+ "4.1": "(no results)",
+ "4.2": "KT-2026-0042",
+ "4.3": "2000",
+ "4.4": "Hamlet\nOphelia\nLaertes",
+ "4.5": "Overwriting polonius.xml",
+ "4.6": "✗ Validation failed:\npolonius.xml:3: element roleDesc: Relax-NG validity error : Did not expect element roleDesc there\npolonius.xml fails to validate"
 }
