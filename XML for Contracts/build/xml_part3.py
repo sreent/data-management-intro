@@ -2,7 +2,7 @@
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, blank_code,
                  fill_answer, filled, panel_code, panel_answer, panel_out, recap, turn, run, ASK, FILL,
                  slide, esc)
-from xml_data import TEXT, lines_of, find_line
+from xml_data import TEXT, lines_of, find_line, xmllint
 
 P3 = "Part 3 · Extract"
 
@@ -21,12 +21,12 @@ OVER_DONE = xp("invoice.xml", "//InvoiceLine[LineAmount > 100]/ItemName/text()")
 OVER_BLANKS = xp("invoice.xml", "//InvoiceLine[___ > 100]/ItemName/text()")
 OVER_ANSWERS = ["LineAmount"]
 
-RULE_DONE = xp("first-try.xml", "sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount")
-RULE_BLANKS = xp("first-try.xml", "sum(//InvoiceLine/LineAmount) = ___")
+RULE_DONE = xp("second-try.xml", "sum(//InvoiceLine/LineAmount) = /Invoice/MonetaryTotal/LineExtensionAmount")
+RULE_BLANKS = xp("second-try.xml", "sum(//InvoiceLine/LineAmount) = ___")
 RULE_ANSWERS = ["/Invoice/MonetaryTotal/LineExtensionAmount"]
 
-LINE_DONE = xp("first-try.xml", "//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()")
-LINE_BLANKS = xp("first-try.xml", "//InvoiceLine[LineAmount != ___]/ItemName/text()")
+LINE_DONE = xp("second-try.xml", "//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()")
+LINE_BLANKS = xp("second-try.xml", "//InvoiceLine[LineAmount != ___]/ItemName/text()")
 LINE_ANSWERS = ["Quantity * UnitPrice"]
 
 YEAR_DONE = xp("films.xml", "//film[@year=2023]/@title")
@@ -51,12 +51,12 @@ Marina Bay Trading's finance team receives Kopi Tech's invoice as XML. Their sys
 | `//` | at any depth below | `//Name`: every `Name` element |
 | `@` | an attribute | `//LineAmount/@currencyID` |
 | `text()` | the text inside an element | `/Invoice/IssueDate/text()` |
-| `[ ]` | a predicate: keep only the nodes that match | `//InvoiceLine[Quantity > 2]` |
+| `[ ]` | a filter, called a **predicate**: keep only the nodes that match | `//InvoiceLine[Quantity > 2]` |
 | `..` | the parent | `//LineAmount[. > 1000]/..`: the line that holds it |
 | `*` | any element | `//*[@currencyID]` |
 | `count()`, `sum()` | how many; the total | `count(//InvoiceLine)` |
 
-A path that finds nothing prints `(no results)`. That is not an error: the path matched no node.
+XPath works on **nodes**: a node is any part of the tree, an element, an attribute or a piece of text. A path that finds nothing prints `(no results)`. That is not an error: the path matched no node.
 '''),
     block("3.1", "3.3", "Paths"),
     step("3.1", "A path from the root",
@@ -104,10 +104,11 @@ A path that finds nothing prints `(no results)`. That is not an error: the path 
            "`MonetaryTotal`. The schema made `currencyID` required on every amount (Part 2)."),
 
     block("3.7", "3.9", "The business rules"),
-    step("3.7", "Add up the lines of the first try",
-         body="The first try has the same four lines as the second try: Part 2 fixed only the five schema "
-              "errors. `sum()` adds up the values of the nodes that a path finds."),
-    code(xp("first-try.xml", "sum(//InvoiceLine/LineAmount)"), label="3.7"),
+    step("3.7", "Add up the lines of the second try",
+         body="`second-try.xml` is the second try, which the network rejected with BR-CO-10: valid, but with the "
+              "technical support line still at 650.00. Setup wrote it, so it is there even if you did not finish "
+              "2.6. `sum()` adds up the values of the nodes that a path finds."),
+    code(xp("second-try.xml", "sum(//InvoiceLine/LineAmount)"), label="3.7"),
     expect("`2050`, while the invoice's total, `LineExtensionAmount`, says 2000.00."),
     step("3.8", "Peppol's rule BR-CO-10, in XPath",
          body="BR-CO-10 says that the line amounts must add up to `LineExtensionAmount`. Peppol writes its "
@@ -117,10 +118,13 @@ A path that finds nothing prints `(no results)`. That is not an error: the path 
     blank_code(RULE_BLANKS, label="3.8", answers=RULE_ANSWERS, done=RULE_DONE),
     fill_answer("3.8", RULE_BLANKS, "xpath",
                 "`/Invoice/MonetaryTotal/LineExtensionAmount` is the total (`//LineExtensionAmount` also works, as "
-                "there is only one). On `first-try.xml` the test is `false`: 2050 is not 2000. Change the file to "
-                "`invoice.xml` and it is `true`. In `br-co-10.sch` the test runs inside `MonetaryTotal`, so there "
-                "`LineExtensionAmount` needs no path from the root."),
-    expect("`false`."),
+                "there is only one). On `second-try.xml` the test is `false`: 2050 is not 2000. On `invoice.xml` it "
+                "is `true`. In `br-co-10.sch` the test runs inside `MonetaryTotal`, so there `LineExtensionAmount` "
+                "needs no path from the root; from the root, `LineExtensionAmount` alone finds nothing, and the test "
+                "is `false` on every file."),
+    expect("`false`. Then change `second-try.xml` to `invoice.xml` in the cell's first line and run it again: it "
+           "must print `true`, because the accepted invoice adds up. If it still prints `false`, your path does not "
+           "reach the total."),
     step("3.9", "Which line is wrong?",
          body="BR-CO-10 says that something does not add up, but not which value is wrong. A second rule can: a "
               "line's amount should be its quantity times its unit price. In XPath, `*` between two numbers "
@@ -133,7 +137,8 @@ A path that finds nothing prints `(no results)`. That is not an error: the path 
                 "`invoice.xml` the same path finds nothing: every line is right."),
     expect("`Technical support (hours)`."),
 
-    block("3.10", "3.12", "Practice for the exam: films.xml"),
+    md("### After the lecture: 3.10–3.12 · Exam practice on films.xml\n\n"
+       "In class, the slides ask these three questions and show the answers. Run the cells after the lecture."),
     md(r'''
 The past papers ask XPath questions about small XML files of films, music, books or plays, and they often set traps. `films.xml` has five films. The first one:
 
@@ -166,7 +171,7 @@ Every value here is an attribute, and each actor is inside a `cast` element.
 ### What Part 3 showed
 
 - **A path walks down the tree:** `/` to a child, `//` to any depth, `@` to an attribute, `text()` to the text, `..` up to the parent, and `*` for any element.
-- **A predicate `[ ]` keeps the nodes that match.** Inside it, a name means a child element (`[year=2023]`), and `@` means an attribute (`[@year=2023]`).
+- **A predicate, a filter in `[ ]`, keeps the nodes that match**; a node is any part of the tree. Inside it, a name means a child element (`[year=2023]`), and `@` means an attribute (`[@year=2023]`).
 - **`count()` and `sum()`** work on the nodes that a path finds; a comparison gives `true` or `false`.
 - **Business rules are XPath tests.** BR-CO-10 is `sum(...) = ...`; a second rule, quantity × unit price, found the wrong line. Peppol publishes its rules in Schematron, a file of such tests.
 - **An empty result is not an error:** the path matched nothing. Look for a missing step, an attribute written as an element, a name in the wrong case, or a namespace (Part 4).
@@ -186,16 +191,19 @@ def p3_title(C, O):
 ''' + recap("Part 2", "An XSD checks names, order, how many and the kind of each value. The second try met the "
                       "schema, but its lines add up to 2050.00, not 2000.00.")
     return slide("p3-title", body=body, cls="opener", notes="""
-Welcome back. Part 3 is about reading XML: first from the customer’s side, taking values out of the invoice; then the network’s business rules, which are XPath tests; then three traps that the past papers set. If someone’s Colab disconnected over the break, they run the two Setup cells again.""")
+Welcome back. Part 3 is about reading XML: first from the customer’s side, taking values out of the invoice; then the network’s business rules, which are XPath tests, on the second try; then three traps that the past papers set, as questions on the slides. If someone’s Colab disconnected over the break, they run the two Setup cells again.""")
 
 
 @slide_fn
 def p3_path(C, O):
+    element = xmllint("--xpath", "/Invoice/Supplier/Name", "invoice.xml")
+    assert element == "<Name>Kopi Tech Pte Ltd</Name>", element
     body = f'''
 <div class="cols">
 <div class="stack grow">
 {panel_code(C["3.1"].split(chr(10)), lang="xpath")}
 {panel_out(O["3.1"], cls="fragment")}
+{panel_out(element, cls="fragment", label="Without text(): /Invoice/Supplier/Name")}
 </div>
 <div class="stack" style="width:640px">
 <p class="note">The first / starts at the root. Each next / steps down to a child: Invoice, then Supplier, then Name.</p>
@@ -206,7 +214,7 @@ def p3_path(C, O):
                  body=body, notes="""
 Your turn: 3.1 to 3.3, about six minutes. 3.1 runs as it is. In 3.2, answer the question first. 3.3 has blanks.
 
-The receiver’s view: Marina Bay Trading’s system takes a few values out of each invoice it receives. A path from the root names each step, so it finds exactly one thing. Show what happens without text(): the whole Name element comes back, tags and all.""")
+The receiver’s view: Marina Bay Trading’s system takes a few values out of each invoice it receives. A path from the root names each step, so it finds exactly one thing. Then reveal the second result: without text(), the whole Name element comes back, tags and all.""")
 
 
 @slide_fn
@@ -252,9 +260,10 @@ def p3_filter(C, O):
 {panel_out(O["3.5"], cls="fragment")}
 </div>
 </div>
-<p class="note">Inside [ ], a name means a child of the node being tested: here, of each InvoiceLine.</p>'''
-    return slide("p3-filter", eyebrow=P3, tags=[turn("3.4", "3.6"), run("3.4"), FILL],
-                 title="A predicate keeps only the nodes that match", body=body, notes="""
+<p class="note">A filter in [ ] is called a predicate. Inside it, a name means a child of the node being tested: here, of each InvoiceLine.</p>
+<p class="note">A node is any part of the tree: an element, an attribute or a piece of text.</p>'''
+    return slide("p3-filter", eyebrow=P3, tags=[turn("3.4", "3.6"), run("3.4"), run("3.5"), FILL],
+                 title="A filter in [ ] keeps only the nodes that match", body=body, notes="""
 Your turn: 3.4 to 3.6, about six minutes. 3.4 runs as it is, 3.5 has a blank, and 3.6 has a question.
 
 A predicate is a test in square brackets. XPath runs it once for each node the path has found so far, and keeps the nodes where it is true. Inside the brackets, Quantity means the Quantity child of the InvoiceLine being tested. The comparison is numeric because one side is a number.""")
@@ -281,8 +290,13 @@ def p3_rule(C, O):
     sch = [l.strip() for l in sch]
     assert any('test="LineExtensionAmount = sum(' in l for l in sch), sch
     assert O["3.7"].strip() == "2050" and O["3.8"].strip() == "false", (O["3.7"], O["3.8"])
+    right = RULE_DONE.split(chr(10))[1]
+    on_accepted = xmllint("--xpath", right, "invoice.xml")
+    wrong = [xmllint("--xpath", right.replace("/Invoice/MonetaryTotal/LineExtensionAmount", w), f)
+             for w in ("LineExtensionAmount", "/Invoice/LineExtensionAmount") for f in ("invoice.xml", "second-try.xml")]
+    assert on_accepted == "true" and set(wrong) == {"false"}, (on_accepted, wrong)
     body = f'''
-<p class="label">br-co-10.sch · the rule as Peppol writes it, in Schematron</p>
+<p class="label">br-co-10.sch · BR-CO-10 as Peppol writes it, here with our short names</p>
 {panel_code(sch, lang="xml")}
 <div class="cols">
 <div class="stack grow">
@@ -292,14 +306,14 @@ def p3_rule(C, O):
 <div class="stack grow">
 {panel_code(C["3.8"].split(chr(10)), lang="xpath")}
 {panel_answer([("/Invoice/MonetaryTotal/LineExtensionAmount", "the total")], cls="fragment")}
-{panel_out(O["3.8"], cls="fragment")}
+{panel_out(O["3.8"], cls="fragment", label="Output on second-try.xml · on invoice.xml: true")}
 </div>
 </div>'''
-    return slide("p3-rule", eyebrow=P3, tags=[turn("3.7", "3.9"), run("3.8"), FILL],
+    return slide("p3-rule", eyebrow=P3, tags=[turn("3.7", "3.9"), run("3.7"), run("3.8"), FILL],
                  title="Peppol’s rule BR-CO-10 is an XPath test", body=body, notes="""
 Your turn: 3.7 to 3.9, about eight minutes. 3.7 runs as it is; 3.8 and 3.9 have blanks.
 
-This is how the network rejected the second try. After the XSD, it runs Peppol’s business rules, written in Schematron. Each rule has a context, here MonetaryTotal, and a test, which is an XPath expression that must be true. Students write the same test from the root: on the first try it is false, 2050 against 2000; on invoice.xml it is true. Peppol publishes a few hundred rules like this one.""")
+This is how the network rejected the second try. After the XSD, it runs Peppol’s business rules, written in Schematron. Each rule has a context, here MonetaryTotal, and a test, which is an XPath expression that must be true. The rule on the slide uses our short names; Part 4 runs it on the real format. Students write the same test from the root: on the second try it is false, 2050 against 2000; on invoice.xml it is true. Make them run both files. Copying LineExtensionAmount from the Schematron line also prints false on the second try, but it never prints true on invoice.xml: from the root, that path finds nothing. Peppol publishes a few hundred rules like this one.""")
 
 
 @slide_fn
@@ -311,11 +325,12 @@ def p3_line(C, O):
 {panel_answer([("Quantity * UnitPrice", "what the line should cost")], cls="grow fragment")}
 {panel_out(O["3.9"], cls="fragment")}
 </div>
-<p class="note fragment">5 × 120.00 = 600.00, but the line says 650.00. Here * is between two numbers, so it multiplies; in 3.6, * stood for any element.</p>'''
+<p class="note fragment">5 × 120.00 = 600.00, but the line says 650.00. Here * is between two numbers, so it multiplies; in 3.6, * stood for any element.</p>
+<p class="note fragment">With 600.00 on that line, the third try is invoice.xml: valid and correct. The network accepted it.</p>'''
     return slide("p3-line", eyebrow=P3, tags=[FILL, run("3.9")], title="Which line is wrong?", body=body, notes="""
 BR-CO-10 says that the lines and the total disagree, but not which value is wrong: it could be a line or the total. A second rule decides: each line’s amount should be its quantity times its unit price. Only technical support fails. Its amount, 650.00, was worked out at last month’s rate of 130.00 an hour.
 
-The point for practice: a schema checks the form of each value; rules like these check how values fit together. Kopi Tech should run both before it sends an invoice.""")
+The point for practice: a schema checks the form of each value; rules like these check how values fit together. Kopi Tech should run both before it sends an invoice. Close the story here: Kopi Tech fixed the amount to 600.00, and that third try, invoice.xml, is the file the network accepted, the one students opened in 1.2.""")
 
 
 @slide_fn
@@ -331,9 +346,9 @@ def p3_films(C, O):
 </div>
 <p class="note fragment" style="width:760px">An actor is a child of cast, not of film. //film/cast/actor or //film//actor finds all five.</p>
 </div>'''
-    return slide("p3-films", eyebrow=P3, tags=[turn("3.10", "3.12"), run("3.10"), ASK],
+    return slide("p3-films", eyebrow=P3,
                  title="Exam practice: how many actors will //film/actor find?", body=body, notes="""
-Your turn: 3.10 to 3.12, about seven minutes. This block is practice for the exam: the past papers use small files of films, music or books, and the same traps.
+Exam practice, with no cells in class: about four minutes for this slide and the next. The past papers use small files of films, music or books, and the same traps. Ask, take answers, then reveal. Students run 3.10 to 3.12 after the lecture.
 
 Ask for a number first. Most say five. The answer is none: a / step goes to a child only, and an actor is a grandchild of film. In Topic 8, the same films become a graph, and the actor becomes a node of its own.""")
 
@@ -355,7 +370,7 @@ def p3_traps(C, O):
 <p class="note fragment">From actor, .. goes up to cast, and a second .. goes up to film.</p>
 </div>
 </div>'''
-    return slide("p3-traps", eyebrow=P3, tags=[FILL, run("3.11"), run("3.12")],
+    return slide("p3-traps", eyebrow=P3,
                  title="An attribute in a predicate, and going up with ..", body=body, notes="""
 Two more traps. [year=2023] tests a child element called year; there is none, so the path finds nothing. [@year=2023] tests the attribute. Ask students to say aloud which one they would use for the invoice’s currency: @currencyID.
 

@@ -1,6 +1,6 @@
 {
  "setup-1": "✓ xpath spell loaded — %xpath, %%xpath",
- "setup-2": "Helpers ready: 10 files written.",
+ "setup-2": "Helpers ready: 11 files written.",
  "1.1": "{\r\n  \"invoiceNumber\": \"KT-2026-0042\",\r\n  \"issueDate\": \"30/11/2026\",\r\n  \"customer\": {\r\n    \"name\": \"Marina Bay Trading Co.\",\r\n    \"address\": \"10 Collyer Quay, Singapore 049315\"\r\n  },\r\n  \"lines\": [\r\n    {\"item\": \"Cloud hosting, November\", \"qty\": 1, \"price\": 1200.00, \"amount\": 1200.00},\r\n    {\"item\": \"Technical support (hours)\", \"qty\": 5, \"price\": 120.00, \"amount\": 650.00},\r\n    {\"item\": \"SSL certificates\", \"qty\": 3, \"price\": 50.00, \"amount\": 150.00},\r\n    {\"item\": \"Domain renewals\", \"qty\": 2, \"price\": 25.00, \"amount\": 50.00}\r\n  ],\r\n  \"totals\": {\"tax\": 180.00, \"lines\": 2000.00, \"payable\": 2180.00},\r\n  \"currency\": \"SGD\",\r\n  \"paymentMethod\": \"bank_transfer\",\r\n  \"dueDate\": \"2026-12-30\",\r\n  \"notes\": \"Payment within 30 days of the invoice date.\"\r\n}\r",
  "1.2": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<Invoice>\r\n  <InvoiceNumber>KT-2026-0042</InvoiceNumber>\r\n  <IssueDate>2026-11-30</IssueDate>\r\n  <Supplier>\r\n    <Name>Kopi Tech Pte Ltd</Name>\r\n    <CompanyID>202512345K</CompanyID>\r\n    <Address>88 Amoy Street, Singapore 069907</Address>\r\n  </Supplier>\r\n  <Customer>\r\n    <Name>Marina Bay Trading Co.</Name>\r\n    <CompanyID>200512345M</CompanyID>\r\n    <Address>10 Collyer Quay, Singapore 049315</Address>\r\n  </Customer>\r\n  <InvoiceLines>\r\n    <InvoiceLine>\r\n      <ItemName>Cloud hosting, November</ItemName>\r\n      <Quantity>1</Quantity>\r\n      <UnitPrice currencyID=\"SGD\">1200.00</UnitPrice>\r\n      <LineAmount currencyID=\"SGD\">1200.00</LineAmount>\r\n    </InvoiceLine>\r\n    <InvoiceLine>\r\n      <ItemName>Technical support (hours)</ItemName>\r\n      <Quantity>5</Quantity>\r\n      <UnitPrice currencyID=\"SGD\">120.00</UnitPrice>\r\n      <LineAmount currencyID=\"SGD\">600.00</LineAmount>\r\n    </InvoiceLine>\r\n    <InvoiceLine>\r\n      <ItemName>SSL certificates</ItemName>\r\n      <Quantity>3</Quantity>\r\n      <UnitPrice currencyID=\"SGD\">50.00</UnitPrice>\r\n      <LineAmount currencyID=\"SGD\">150.00</LineAmount>\r\n    </InvoiceLine>\r\n    <InvoiceLine>\r\n      <ItemName>Domain renewals</ItemName>\r\n      <Quantity>2</Quantity>\r\n      <UnitPrice currencyID=\"SGD\">25.00</UnitPrice>\r\n      <LineAmount currencyID=\"SGD\">50.00</LineAmount>\r\n    </InvoiceLine>\r\n  </InvoiceLines>\r\n  <MonetaryTotal>\r\n    <LineExtensionAmount currencyID=\"SGD\">2000.00</LineExtensionAmount>\r\n    <TaxAmount currencyID=\"SGD\">180.00</TaxAmount>\r\n    <PayableAmount currencyID=\"SGD\">2180.00</PayableAmount>\r\n  </MonetaryTotal>\r\n  <PaymentMeans>\r\n    <PaymentMethodCode>30</PaymentMethodCode>\r\n    <PaymentDueDate>2026-12-30</PaymentDueDate>\r\n  </PaymentMeans>\r\n  <Note>Payment within 30 days of the invoice date.</Note>\r\n</Invoice>\r",
  "1.3": "✓ Well-formed",
@@ -31,11 +31,14 @@
  "4.2": "KT-2026-0042",
  "4.3": "2000",
  "4.4": "Hamlet\nOphelia\nLaertes",
- "4.5": "Overwriting polonius.xml",
+ "4.5": "Writing polonius.xml",
  "4.6": "✗ Validation failed:\npolonius.xml:3: element roleDesc: Relax-NG validity error : Did not expect element roleDesc there\npolonius.xml fails to validate",
  "P.1": " title=\"Interstellar\"\n title=\"Inception\"\n title=\"Oppenheimer\"",
  "P.2": " name=\"Cillian Murphy\"",
  "P.3": "2",
  "P.4": " name=\"Greta Gerwig\"",
- "P.5": "Ophelia\nLaertes"
+ "P.5": " name=\"Timothée Chalamet\"\n name=\"Timothée Chalamet\"\n name=\"Cillian Murphy\"\n name=\"Cillian Murphy\"\n name=\"Margot Robbie\"",
+ "P.6": " title=\"Barbie\"",
+ "P.7": " title=\"Oppenheimer\"",
+ "P.8": "Ophelia\nLaertes"
 }

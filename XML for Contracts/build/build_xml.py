@@ -110,6 +110,11 @@ def cmd_nb():
 def cmd_run():
     from nbclient import NotebookClient
     nb = nbformat.read(TEST_DIR / "test.ipynb", as_version=4)
+    # Start from a clean folder, as a student's Colab does: files that an earlier run wrote would turn
+    # "Writing" into "Overwriting"
+    for old in TEST_DIR.iterdir():
+        if old.is_file() and old.name not in ("test.ipynb", "labels.json"):
+            old.unlink()
     client = NotebookClient(nb, timeout=300, kernel_name="python3",
                             resources={"metadata": {"path": str(TEST_DIR)}})
     try:
