@@ -28,6 +28,7 @@ This notebook goes with the XML for Contracts lecture. Each step on a slide has 
 - **Part 2** checks it against the schema, an XSD: why the network rejected Kopi Tech's first try, and what a DTD would have missed.
 - **Part 3** reads the invoice with XPath, and finds the error that the schema could not.
 - **Part 4** reads the invoice in its real Peppol form, where every name is in a namespace; then a play in TEI, and its schema in RelaxNG.
+- **The close** answers today's question and asks when to use XML or JSON. The **practice** after it, for after the lecture, has questions in the style of the past papers.
 
 **How the code-along works**
 
@@ -38,7 +39,7 @@ This notebook goes with the XML for Contracts lecture. Each step on a slide has 
 
 **If you fall behind, or Colab restarts:** run the two Setup cells again. They write every file the lecture uses, and no later cell changes those files, so you can go on from where the class is.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~25 min | Part 2 ~35 min | Break 30 min | Part 3 ~35 min | Part 4 ~20 min | Close ~15 min | **Total 2 h 50 min, including the break**
+**Time budget:** Opening and setup ~10 min | Part 1 ~25 min | Part 2 ~35 min | Break 30 min | Part 3 ~35 min | Part 4 ~20 min | Close ~15 min | **Total 2 h 50 min, including the break** | After the lecture: Practice ~30 min
 
 **Tools required:** Google Colab, with `xmllint` (through the `%%xpath` magic of `cellspell`) and Python's `lxml`
 
