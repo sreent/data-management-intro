@@ -4,6 +4,7 @@ import re
 from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, panel_out, turn, ASK,
                  FILL, slide, esc)
 from xml_data import helpers_files, lines_of, xmllint, wrap, FILES
+from xml_checks import CHECKS_SRC
 
 NAME = "07-code-along-xml-for-contracts"
 COLAB_URL = ("https://colab.research.google.com/github/sreent/data-management-intro/"
@@ -77,7 +78,7 @@ _shell = get_ipython()
 _shell.input_transformers_cleanup[:] = [t for t in _shell.input_transformers_cleanup
                                         if getattr(t, "__name__", "") != "_blanks_first"]
 _shell.input_transformers_cleanup.append(_blanks_first)
-
+''' + CHECKS_SRC + r'''
 print(f"Helpers ready: {len(FILES)} files written.")
 ''', label="setup-2", form=True),
     expect(f"`Helpers ready: {len(FILES)} files written.`"),

@@ -94,8 +94,8 @@ Elements nest, so the whole document is one tree under one **root** element, `In
               "`%xpath` with only a file name runs `xmllint` on it: with no schema given, it checks only that the "
               "file parses."),
     code("%xpath invoice.xml", label="1.3"),
-    expect("`✓ Valid`. With no schema given, the magic's word *Valid* means only that the file parsed: it is "
-           "**well-formed**. Whether it meets the contract is Part 2's question."),
+    expect("`✓ Well-formed`: the file parses. Whether it also meets a contract, and so is **valid**, "
+           "is Part 2's question."),
 
     step("1.4", "Three slips",
          body="RideLink's export code once built its XML by joining strings together. This small file has three "
@@ -120,7 +120,7 @@ Elements nest, so the whole document is one tree under one **root** element, `In
                 "that the parser turns back into `&`. The value needs quotes, double or single. A library that "
                 "builds the tree and writes the file, such as Python's `lxml`, does all three, which is why an "
                 "export should not build XML by joining strings."),
-    expect("`✓ Valid`: the file parses."),
+    expect("`✓ Well-formed`: the file parses."),
     md(r'''
 ### What Part 1 showed
 
@@ -216,7 +216,7 @@ def p1_rules(C, O):
 <div class="stack" style="width:520px">
 {panel_code(C["1.3"].split(chr(10)), lang="xpath")}
 {panel_out(O["1.3"], cls="fragment")}
-<p class="note warn fragment">With no schema given, “Valid” here means only that the file parses: well-formed.</p>
+<p class="note fragment">Well-formed: the file parses. Valid, in Part 2: it also meets a schema.</p>
 </div>
 </div>'''
     return slide("p1-rules", eyebrow=P1, tags=[turn("1.3", "1.5"), run("1.3")],
@@ -225,7 +225,7 @@ Your turn: 1.3 to 1.5, about seven minutes. 1.3 runs as it is; answer 1.4’s qu
 
 These rules are XML itself, the same for every document, whatever the schema. A parser that meets a break stops: there is no “mostly XML”. The past papers ask exactly this: why is this fragment not well-formed?
 
-The magic prints “Valid” for a file that only parsed. Say it plainly: well-formed is the first check, valid is the second, and Part 2 is about the second.""")
+The magic says “Well-formed”, not “Valid”: well-formed is the first check, valid is the second, and Part 2 is about the second.""")
 
 
 @slide_fn

@@ -43,7 +43,9 @@ Each error comes from turning the billing JSON into XML without reading the cont
 | 4 | `<PaymentMethodCode>bank_transfer</…>` | `paymentMethod` is the app's own code | Enumeration: 30, 42 or 48 | Content (code list) |
 | 5 | `<Notes>` | the key `notes` | The element is `Note` | Name |
 
-The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 37, 42 and 45. The DTD catches 2, 3 and 5 and misses 1 and 4: in a DTD, element content is only text (`#PCDATA`).
+The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 37, 42 and 45. The message at line 12 names `Address`, where the validator expected `CompanyID`: the cause is the missing `CompanyID`. The DTD catches 2, 3 and 5, in four messages (`Notes` twice), and misses 1 and 4: in a DTD, element content is only text (`#PCDATA`).
+
+**The second try.** In step 2.6 students write `second-try.xml`: the first try with its five errors fixed, which is `invoice.xml` except for the Premium rides line, still 96.00. It is valid against the XSD, and BR-CO-10 rejects it.
 
 **The wrong amount.** The Premium rides line says 96.00, a price from before a correction, while the totals say 300.00. The XSD cannot see it: every value has the right type. Peppol's business rule BR-CO-10, run with Schematron after the XSD, can: `sum(//InvoiceLine/LineAmount) = //MonetaryTotal/LineExtensionAmount` is `true` for `invoice.xml` and `false` for `first-try.xml` (306 against 300).
 
