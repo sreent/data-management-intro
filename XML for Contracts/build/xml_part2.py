@@ -6,7 +6,10 @@ from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answe
                  fill_answer, fill, panel_code, panel_out, recap, turn, run, pill, ASK, FILL,
                  slide, esc, _highlight)
 from xml_data import TEXT, lines_of, find_line, wrap
-from xml_checks import CARD_ANSWERS, CHECK_ANSWERS
+from xml_checks import CARD_ANSWERS, CHECK_ANSWERS, ERRORS
+
+L_DATE, L_ADDRESS, L_TAX, L_CODE, L_NOTES = ERRORS
+LINES_TEXT = ", ".join(str(n) for n in ERRORS[:-1]) + f" and {ERRORS[-1]}"
 
 P2 = "Part 2 · Validate"
 
@@ -48,15 +51,15 @@ check_card(card)
 '''
 
 # 2.5: the check each of the five errors fails
-CHECKS_CELL = '''
+CHECKS_CELL = f'''
 # For each line the validator names: "name", "order", "how many" or "value"
-checks = {
-    4:  "___",   # IssueDate
-    12: "___",   # Address, where the schema expects CompanyID
-    37: "___",   # TaxAmount
-    42: "___",   # PaymentMethodCode
-    45: "___",   # Notes
-}
+checks = {{
+    {L_DATE}:  "___",   # IssueDate
+    {L_ADDRESS}: "___",   # Address, where the schema expects CompanyID
+    {L_TAX}: "___",   # TaxAmount
+    {L_CODE}: "___",   # PaymentMethodCode
+    {L_NOTES}: "___",   # Notes
+}}
 check_checks(checks)
 '''
 
@@ -116,7 +119,7 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
          body="`first-try.xml` is the XML that Kopi Tech's export code first wrote from `invoice.json`: the file "
               "the network rejected."),
     code("%xpath --xsd invoice.xsd first-try.xml", label="2.4"),
-    expect("`✗ Validation failed:`, then five messages, at lines 4, 12, 37, 42 and 45 of `first-try.xml`, and "
+    expect(f"`✗ Validation failed:`, then five messages, at lines {LINES_TEXT} of `first-try.xml`, and "
            "`first-try.xml fails to validate`. Each message names one element. Unlike Part 1's parser, the "
            "validator has the whole tree, so one error does not cause others."),
     step("2.5", "Which check does each error fail?",
@@ -127,11 +130,11 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
          task="one word, or two, for each line."),
     blank_code(CHECKS_CELL, label="2.5", answers=CHECK_ANSWERS, done=fill(CHECKS_CELL.strip("\n"), CHECK_ANSWERS)),
     fill_answer("2.5", CHECKS_CELL, "py",
-                "Line 4 is `value`: `30/11/2026` is not an `xs:date`, which is written 2026-11-30. Line 12 is "
+                f"Line {L_DATE} is `value`: `30/11/2026` is not an `xs:date`, which is written 2026-11-30. Line {L_ADDRESS} is "
                 "`how many`: the message names `Address`, but `Address` is correct. `Customer` has no `CompanyID`, "
                 "and the schema needs exactly one. A validator reports where it noticed a problem, which is not "
-                "always where the problem is. Line 37 is `order`: `TaxAmount` comes before `LineExtensionAmount`. "
-                "Line 42 is `value`: `bank_transfer` is not one of the codes. Line 45 is `name`: the schema "
+                f"always where the problem is. Line {L_TAX} is `order`: `TaxAmount` comes before `LineExtensionAmount`. "
+                f"Line {L_CODE} is `value`: `bank_transfer` is not one of the codes. Line {L_NOTES} is `name`: the schema "
                 "declares `Note`, not `Notes`."),
     expect("`5 of 5 right.`"),
 
@@ -181,7 +184,7 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
     md(r'''
 ### Valid, and still wrong
 
-`second-try.xml` is valid. Now add up its four `LineAmount` values and compare the sum with `LineExtensionAmount`: 1200.00 + 650.00 + 150.00 + 50.00 = 2050.00, but the total says 2000.00. The technical support line still has the old rate from Kopi Tech's billing JSON (step 1.2): 5 hours at 130.00, not at the new rate of 120.00. Every value has the right type, so the XSD accepts the file. The network rejected the second try anyway, because of a Peppol business rule, **BR-CO-10**: the line amounts must add up to the total. A schema checks the form of each value, one element at a time. It does not add values up. Part 3 finds the 650.00 with XPath, as that rule does.
+`second-try.xml` is valid. Now add up its four `LineAmount` values and compare the sum with `LineExtensionAmount`: 1200.00 + 650.00 + 150.00 + 50.00 = 2050.00, but the total says 2000.00. The technical support line says 5 hours at a `UnitPrice` of 120.00, but its amount is 650.00: the amount that Kopi Tech's billing service worked out at last month's rate of 130.00 (step 1.2). Every value has the right type, so the XSD accepts the file. The network rejected the second try anyway, because of a Peppol business rule, **BR-CO-10**: the line amounts must add up to the total. A schema checks the form of each value, one element at a time. It does not add values up. Part 3 finds the 650.00 with XPath, as that rule does.
 '''),
     md(r'''
 ### What Part 2 showed
@@ -189,7 +192,7 @@ The network does more than parse Kopi Tech's invoice. It checks the invoice agai
 - **Valid** means well-formed *and* meeting a schema. The network checks every invoice against an XSD that it publishes, and Kopi Tech cannot change it.
 - **An XSD says** which elements, in what order (`xs:sequence`; `xs:choice`, `xs:all`), how many (`minOccurs`, `maxOccurs`, both 1 if not written: the (min, max) pairs of Topic 2), what kind of value (built-in types, patterns, code lists) and which attributes (`use="required"`).
 - **The element contract card** reads the declaration of one element into eight fields. Topic 8 reads an ontology with the same kind of card.
-- **A validator reports each error once**: the file parsed, so it checks every element. A message names the place where it noticed the error, which is not always the cause (line 12).
+- **A validator reports each error once**: the file parsed, so it checks every element. A message names the place where it noticed the error, which is not always the cause (the missing `CompanyID`).
 - **Each error came from the JSON**: a date written for people, a field that Kopi Tech did not have, keys whose order meant nothing, and the billing app's own code and name.
 - **A DTD** checks names, order and how many, but not kinds of value: the text of an element is `#PCDATA`.
 - **Valid is not correct**: a schema checks the form of each value, not that the values add up.
@@ -276,13 +279,13 @@ def p2_card(C, O):
         ("Compositor", "xs:sequence, xs:choice or xs:all around it", "xs:sequence"),
         ("Cardinality", "minOccurs, maxOccurs: both 1 if not written", "(1, unbounded)"),
         ("Type", "type=\"…\", or a type written inside", "InvoiceLineType, complex"),
-        ("Children", "the elements its type declares", "ItemName, Quantity, LineAmount"),
+        ("Children", "the elements its type declares", "ItemName, Quantity, UnitPrice, LineAmount"),
         ("Restrictions", "a simple type’s pattern or list of values", "none: a complex type"),
         ("Attributes", "xs:attribute in its type", "none"),
     ]
     xsd = TEXT["invoice.xsd"]
     for needle in ['name="InvoiceLine" type="InvoiceLineType" maxOccurs="unbounded"', 'name="ItemName"',
-                   'name="Quantity"', 'name="LineAmount"']:
+                   'name="Quantity"', 'name="UnitPrice"', 'name="LineAmount"']:
         assert needle in xsd, needle
     trs = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in rows)
     body = ('<table class="t"><tr class="thead"><th style="width:20%">Field</th>'
@@ -307,14 +310,14 @@ def p2_card_run(C, O):
                  title="Fill in the card for PaymentMethodCode", body=body, notes="""
 Your turn: 2.3, about four minutes. Fill in the card for PaymentMethodCode, from the XSD. check_card says which fields match, with a hint for the ones that do not.
 
-Show the answers. The parent is PaymentMeans: its type, PaymentMeansType, declares PaymentMethodCode. There is no minOccurs or maxOccurs, so (1, 1). The type is a named simple type, and its restriction is the list of codes. This card already shows the first try’s error at line 42: bank_transfer is not in the list.""")
+Show the answers. The parent is PaymentMeans: its type, PaymentMeansType, declares PaymentMethodCode. There is no minOccurs or maxOccurs, so (1, 1). The type is a named simple type, and its restriction is the list of codes. This card already shows the first try’s error in PaymentMethodCode: bank_transfer is not in the list.""")
 
 
 @slide_fn
 def p2_first(C, O):
     msgs = _short(O["2.4"], "first-try.xml")
     assert len(msgs) == 5, msgs
-    assert [m.split(":")[0] for m in msgs] == ["line 4", "line 12", "line 37", "line 42", "line 45"], msgs
+    assert [m.split(":")[0] for m in msgs] == [f"line {n}" for n in ERRORS], msgs
     body = f'''
 {panel_code(C["2.4"].split(chr(10)), lang="xpath")}
 {panel_out(wrap(chr(10).join(msgs), 104), cls="fragment", label="Output · 5 messages, then “first-try.xml fails to validate”")}
@@ -330,11 +333,11 @@ Point out the difference from Part 1. A parser that finds a broken tag loses its
 def p2_checks(C, O):
     assert O["2.5"].strip().endswith("5 of 5 right."), O["2.5"]
     rows = [
-        ("4", "IssueDate", "value", "\"issueDate\": \"30/11/2026\", a date written for people to read"),
-        ("12", "Customer’s CompanyID", "how many", "the customer record has no UEN"),
-        ("37", "TaxAmount", "order", "\"totals\" lists tax first; the order of JSON keys means nothing"),
-        ("42", "PaymentMethodCode", "value", "\"paymentMethod\": \"bank_transfer\", the billing app’s own code"),
-        ("45", "Notes", "name", "the key \"notes\""),
+        (str(L_DATE), "IssueDate", "value", "\"issueDate\": \"30/11/2026\", a date written for people to read"),
+        (str(L_ADDRESS), "Customer’s CompanyID", "how many", "the customer record has no UEN"),
+        (str(L_TAX), "TaxAmount", "order", "\"totals\" lists tax first; the order of JSON keys means nothing"),
+        (str(L_CODE), "PaymentMethodCode", "value", "\"paymentMethod\": \"bank_transfer\", the billing app’s own code"),
+        (str(L_NOTES), "Notes", "name", "the key \"notes\""),
     ]
     j = TEXT["invoice.json"]
     for needle in ['"issueDate": "30/11/2026"', '"paymentMethod": "bank_transfer"', '"notes"', '"tax": 180.00']:
@@ -345,13 +348,13 @@ def p2_checks(C, O):
     body = ('<table class="t fragment"><tr class="thead"><th style="width:8%">Line</th>'
             '<th style="width:26%">Element</th><th style="width:15%">Check</th>'
             '<th style="width:51%">Where it came from in invoice.json</th></tr>' + trs + "</table>"
-            '<p class="note fragment">The message at line 12 names Address, but Address is correct. A validator reports '
+            f'<p class="note fragment">The message at line {L_ADDRESS} names Address, but Address is correct. A validator reports '
             'where it noticed the error, which is not always where the error is.</p>')
     return slide("p2-checks", eyebrow=P2, tags=[FILL, run("2.5")],
                  title="Which check does each error fail?", body=body, notes="""
 Show the table after 2.5. The check column holds the four checks. The last column shows where each error came from: Kopi Tech’s JSON, turned into XML by export code that did not follow the schema. A date written for people. A field that Kopi Tech never stored. Keys in whatever order the code wrote them, because in JSON the order means nothing. And the billing app’s own payment code and field name.
 
-Line 12 is the one most students get wrong. The message is about Address, because the validator expected CompanyID there. The error is the missing CompanyID, so the check is how many.""")
+The customer’s CompanyID is the one most students get wrong. The message is about Address, because the validator expected CompanyID there. The error is the missing CompanyID, so the check is how many.""")
 
 
 @slide_fn
@@ -439,7 +442,7 @@ def p2_correct(C, O):
 {panel_out(f"[{rule_id}] {texts[0]}", cls="fragment", label="The second try: rejected again")}
 <p class="note fragment">A schema checks the form of each value. It does not add values up. Peppol checks business rules after the schema: that is Part 3.</p>'''
     return slide("p2-correct", eyebrow=P2, title="The second try is valid. Is it correct?", body=body, notes="""
-Ask before you show the answer: it is valid, so will the network accept it? Most say yes. Then add the four lines on the slide: 2050.00, but the total says 2000.00. The technical support line still has the old rate from Kopi Tech’s billing JSON, 5 hours at 130.00 instead of 120.00. Some students saw this difference in Part 1. Every value has the right type, so the XSD accepts the file.
+Ask before you show the answer: it is valid, so will the network accept it? Most say yes. Then add the four lines on the slide: 2050.00, but the total says 2000.00. The technical support line says 5 hours at 120.00, but its amount, 650.00, was worked out at last month’s rate of 130.00. Some students saw this difference in Part 1. Every value has the right type, so the XSD accepts the file.
 
 The network rejects it again, because of a business rule: BR-CO-10, the line amounts must add up to the total. Peppol writes rules like this in Schematron, as XPath tests that run after the XSD. That is Part 3: XPath, and how this rule finds the 650.00.""")
 

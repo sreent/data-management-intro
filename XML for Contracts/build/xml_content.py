@@ -10,3 +10,4 @@ from kit import CELLS, SLIDES, SECTIONS  # noqa: F401  (the registry build_xml.p
 import xml_opening  # noqa: F401,E402  title, setup cells, opening slides
 import xml_part1    # noqa: F401,E402  parse: one invoice, written as XML
 import xml_part2    # noqa: F401,E402  validate: the XSD, the five errors, a DTD
+import xml_part3    # noqa: F401,E402  extract: XPath, the business rules, exam traps

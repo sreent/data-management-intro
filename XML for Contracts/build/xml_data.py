@@ -40,6 +40,16 @@ def find_line(name, text, start=1):
     return next(i + 1 for i in range(start - 1, len(lines)) if text in lines[i])
 
 
+def error_lines():
+    """The lines of first-try.xml where the schema validator reports its five errors, in order: the
+    date, the customer's Address (where CompanyID is missing), TaxAmount, PaymentMethodCode, Notes."""
+    return [find_line("first-try.xml", "<IssueDate>"),
+            find_line("first-try.xml", "<Address>", find_line("first-try.xml", "<Customer>")),
+            find_line("first-try.xml", "<TaxAmount"),
+            find_line("first-try.xml", "<PaymentMethodCode>"),
+            find_line("first-try.xml", "<Notes>")]
+
+
 def helpers_files():
     """Python source for the Setup cell: a FILES dictionary with each file's text."""
     out = ["FILES = {"]

@@ -6,10 +6,10 @@
     "address": "10 Collyer Quay, Singapore 049315"
   },
   "lines": [
-    {"item": "Cloud hosting, November", "qty": 1, "amount": 1200.00},
-    {"item": "Technical support (hours)", "qty": 5, "amount": 650.00},
-    {"item": "SSL certificates", "qty": 3, "amount": 150.00},
-    {"item": "Domain renewals", "qty": 2, "amount": 50.00}
+    {"item": "Cloud hosting, November", "qty": 1, "price": 1200.00, "amount": 1200.00},
+    {"item": "Technical support (hours)", "qty": 5, "price": 120.00, "amount": 650.00},
+    {"item": "SSL certificates", "qty": 3, "price": 50.00, "amount": 150.00},
+    {"item": "Domain renewals", "qty": 2, "price": 25.00, "amount": 50.00}
   ],
   "totals": {"tax": 180.00, "lines": 2000.00, "payable": 2180.00},
   "currency": "SGD",

@@ -16,6 +16,7 @@ FIRST_ITEM = BILL["lines"][0]["item"]
 STALE_ITEM = "Technical support (hours)"
 STALE_JSON = next(f'{l["amount"]:.2f}' for l in BILL["lines"] if l["item"] == STALE_ITEM)
 STALE_XML = re.search(rf"<ItemName>{re.escape(STALE_ITEM)}</ItemName>\s*<Quantity>\d+</Quantity>\s*"
+                      r'<UnitPrice currencyID="SGD">[\d.]+</UnitPrice>\s*'
                       r'<LineAmount currencyID="SGD">([\d.]+)</LineAmount>', TEXT["invoice.xml"]).group(1)
 assert (STALE_JSON, STALE_XML) == ("650.00", "600.00"), (STALE_JSON, STALE_XML)
 
@@ -52,15 +53,16 @@ TREE = '''Invoice
 ├── Supplier        Name · CompanyID · Address
 ├── Customer        Name · CompanyID · Address
 ├── InvoiceLines
-│   ├── InvoiceLine   Cloud hosting, November · 1 · 1200.00 SGD
-│   ├── InvoiceLine   Technical support (hours) · 5 · 600.00 SGD
-│   ├── InvoiceLine   SSL certificates · 3 · 150.00 SGD
-│   └── InvoiceLine   Domain renewals · 2 · 50.00 SGD
+│   ├── InvoiceLine   Cloud hosting, November · 1 × 1200.00 = 1200.00
+│   ├── InvoiceLine   Technical support (hours) · 5 × 120.00 = 600.00
+│   ├── InvoiceLine   SSL certificates · 3 × 50.00 = 150.00
+│   └── InvoiceLine   Domain renewals · 2 × 25.00 = 50.00
 ├── MonetaryTotal   2000.00 · 180.00 · 2180.00 SGD
 ├── PaymentMeans    30 · 2026-12-30
 └── Note            Payment within 30 days of the invoice date.'''
 for value in ["KT-2026-0042", "2026-11-30", "Cloud hosting, November", "Technical support (hours)",
               "SSL certificates", "Domain renewals", ">1200.00<", ">600.00<", ">150.00<", ">50.00<",
+              ">120.00<", ">25.00<",
               ">2000.00<", ">180.00<", ">2180.00<", "2026-12-30", "Payment within 30 days of the invoice date."]:
     assert value in TEXT["invoice.xml"], value
 
@@ -86,8 +88,8 @@ Elements nest, so the whole document is one tree under one **root** element, `In
          body="`!cat` prints a file. This is the JSON that Kopi Tech's billing service keeps for the November "
               "invoice, like the JSON documents in Topic 6."),
     code("!cat invoice.json", label="1.1"),
-    expect("The November invoice as one JSON object: the `customer`, four `lines`, the `totals`, the `currency`, a "
-           "`paymentMethod` and `notes`."),
+    expect("The November invoice as one JSON object: the `customer`, four `lines` (each with an item, a quantity, "
+           "a price and an amount), the `totals`, the `currency`, a `paymentMethod` and `notes`."),
 
     step("1.2", "The same invoice, as the network wants it",
          body="The invoice that the network accepted, as XML. Find the same four lines and the totals, and "
@@ -169,9 +171,9 @@ def _json_one_per_line(raw):
 def p1_two(C, O):
     raw = lines_of("invoice.json", find_line("invoice.json", f'"{FIRST_ITEM}"'))[0]
     json_lines = _json_one_per_line(raw)
-    assert len(json_lines) == 5, json_lines
+    assert len(json_lines) == 6, json_lines
     start = find_line("invoice.xml", "<InvoiceLine>")
-    xml_lines = [l[4:] for l in lines_of("invoice.xml", start, start + 4)]
+    xml_lines = [l[4:] for l in lines_of("invoice.xml", start, start + 5)]
     assert xml_lines[0] == "<InvoiceLine>" and xml_lines[-1] == "</InvoiceLine>", xml_lines
     body = f'''
 <div class="cols">
@@ -184,7 +186,7 @@ def p1_two(C, O):
 {panel_code(xml_lines, lang="xml")}
 </div>
 </div>
-<p class="note">The same line in both files. JSON names each value with a key. XML puts each value between a start tag and an end tag, and gives the amount its currency as an attribute.</p>'''
+<p class="note">The same line in both files. JSON names each value with a key. XML puts each value between a start tag and an end tag, and gives the price and the amount their currency as an attribute.</p>'''
     return slide("p1-two", eyebrow=P1, tags=[turn("1.1", "1.2"), run("1.2")],
                  title="The invoice in JSON and in XML", body=body, notes=f"""
 Your turn: 1.1 and 1.2, about three minutes. Two files, the same invoice. 1.1 is the JSON that Kopi Tech’s billing service keeps, with each invoice line on one line of the file; on the slide it has one key per line, to line up with the XML. 1.2 is the XML that the network accepted, {XML_LINES} lines.
@@ -206,7 +208,7 @@ def p1_tree(C, O):
 </div>
 </div>'''
     return slide("p1-tree", eyebrow=P1, title="An XML document is a tree", body=body, notes="""
-Read the tree from the root down. Supplier and Customer have the same three children. InvoiceLines holds four InvoiceLine elements, each with a name, a quantity and an amount.
+Read the tree from the root down. Supplier and Customer have the same three children. InvoiceLines holds four InvoiceLine elements, each with a name, a quantity, a unit price and an amount: the amount is the quantity times the price.
 
 The order matters today. In the JSON and MongoDB code-along, the order of an object’s fields meant nothing, and the order of an array’s elements did. In XML, every element’s children keep their order, and a schema can require one order. One of the five errors in the rejected invoice is an order error.""")
 

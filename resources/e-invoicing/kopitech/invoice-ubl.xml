@@ -37,23 +37,27 @@
     <cbc:InvoicedQuantity unitCode="MON">1</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="SGD">1200.00</cbc:LineExtensionAmount>
     <cac:Item><cbc:Name>Cloud hosting, November</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">1200.00</cbc:PriceAmount></cac:Price>
   </cac:InvoiceLine>
   <cac:InvoiceLine>
     <cbc:ID>2</cbc:ID>
     <cbc:InvoicedQuantity unitCode="HUR">5</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="SGD">600.00</cbc:LineExtensionAmount>
     <cac:Item><cbc:Name>Technical support (hours)</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">120.00</cbc:PriceAmount></cac:Price>
   </cac:InvoiceLine>
   <cac:InvoiceLine>
     <cbc:ID>3</cbc:ID>
     <cbc:InvoicedQuantity unitCode="C62">3</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="SGD">150.00</cbc:LineExtensionAmount>
     <cac:Item><cbc:Name>SSL certificates</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">50.00</cbc:PriceAmount></cac:Price>
   </cac:InvoiceLine>
   <cac:InvoiceLine>
     <cbc:ID>4</cbc:ID>
     <cbc:InvoicedQuantity unitCode="C62">2</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="SGD">50.00</cbc:LineExtensionAmount>
     <cac:Item><cbc:Name>Domain renewals</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="SGD">25.00</cbc:PriceAmount></cac:Price>
   </cac:InvoiceLine>
 </Invoice>

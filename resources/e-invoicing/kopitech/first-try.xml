@@ -15,21 +15,25 @@
     <InvoiceLine>
       <ItemName>Cloud hosting, November</ItemName>
       <Quantity>1</Quantity>
+      <UnitPrice currencyID="SGD">1200.00</UnitPrice>
       <LineAmount currencyID="SGD">1200.00</LineAmount>
     </InvoiceLine>
     <InvoiceLine>
       <ItemName>Technical support (hours)</ItemName>
       <Quantity>5</Quantity>
+      <UnitPrice currencyID="SGD">120.00</UnitPrice>
       <LineAmount currencyID="SGD">650.00</LineAmount>
     </InvoiceLine>
     <InvoiceLine>
       <ItemName>SSL certificates</ItemName>
       <Quantity>3</Quantity>
+      <UnitPrice currencyID="SGD">50.00</UnitPrice>
       <LineAmount currencyID="SGD">150.00</LineAmount>
     </InvoiceLine>
     <InvoiceLine>
       <ItemName>Domain renewals</ItemName>
       <Quantity>2</Quantity>
+      <UnitPrice currencyID="SGD">25.00</UnitPrice>
       <LineAmount currencyID="SGD">50.00</LineAmount>
     </InvoiceLine>
   </InvoiceLines>

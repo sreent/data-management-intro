@@ -3,7 +3,7 @@ import re
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, expect, panel_code, panel_out, turn, ASK,
                  FILL, slide, esc)
-from xml_data import helpers_files, lines_of, xmllint, wrap, FILES
+from xml_data import helpers_files, lines_of, find_line, xmllint, wrap, FILES
 from xml_checks import CHECKS_SRC
 
 NAME = "07-code-along-xml-for-contracts"
@@ -90,8 +90,9 @@ SECTIONS["s0"] = {"description": "Opening: Kopi Tech's rejected invoice, where X
 
 @slide_fn
 def cover(C, O):
-    first_line = [line[4:] for line in lines_of("invoice.xml", 16, 20)]
-    assert first_line[0] == "<InvoiceLine>", first_line
+    start = find_line("invoice.xml", "<InvoiceLine>")
+    first_line = [line[4:] for line in lines_of("invoice.xml", start, start + 5)]
+    assert first_line[0] == "<InvoiceLine>" and first_line[-1] == "</InvoiceLine>", first_line
     body = f'''
 <div class="cover-grid">
 <div class="cover-text">

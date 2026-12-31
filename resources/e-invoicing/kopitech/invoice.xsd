@@ -41,6 +41,7 @@
     <xs:sequence>
       <xs:element name="ItemName" type="xs:string"/>
       <xs:element name="Quantity" type="xs:positiveInteger"/>
+      <xs:element name="UnitPrice" type="AmountType"/>
       <xs:element name="LineAmount" type="AmountType"/>
     </xs:sequence>
   </xs:complexType>

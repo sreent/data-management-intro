@@ -8,9 +8,11 @@
 <!ELEMENT CompanyID (#PCDATA)>
 <!ELEMENT Address (#PCDATA)>
 <!ELEMENT InvoiceLines (InvoiceLine+)>
-<!ELEMENT InvoiceLine (ItemName, Quantity, LineAmount)>
+<!ELEMENT InvoiceLine (ItemName, Quantity, UnitPrice, LineAmount)>
 <!ELEMENT ItemName (#PCDATA)>
 <!ELEMENT Quantity (#PCDATA)>
+<!ELEMENT UnitPrice (#PCDATA)>
+<!ATTLIST UnitPrice currencyID (SGD | MYR | USD) #REQUIRED>
 <!ELEMENT LineAmount (#PCDATA)>
 <!ATTLIST LineAmount currencyID (SGD | MYR | USD) #REQUIRED>
 <!ELEMENT MonetaryTotal (LineExtensionAmount, TaxAmount, PayableAmount)>

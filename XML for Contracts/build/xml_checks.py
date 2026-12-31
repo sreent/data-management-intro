@@ -3,6 +3,10 @@ the check each of the first try's errors fails (2.5). CHECKS_SRC goes into the n
 cell as it is; the build runs it here too, to test it against right and wrong answers.
 """
 
+from xml_data import error_lines
+
+ERRORS = error_lines()
+
 CHECKS_SRC = r'''
 # Checkers for the steps where you read the contract (2.3) and the validator's messages (2.5)
 def _norm(value):
@@ -40,11 +44,11 @@ CHECK_WORDS = {"name": "name", "order": "order", "sequence": "order",
                "how many": "how many", "cardinality": "how many", "count": "how many",
                "value": "value", "kind of value": "value", "type": "value", "content": "value"}
 FIVE = {  # the line a message names -> the check it fails, and a hint
-    4: ("value", "IssueDate is the right element, in the right place. Is its value written as an xs:date, year-month-day?"),
-    12: ("how many", "The message names Address, but Address is correct. What is missing just before it?"),
-    37: ("order", "Both elements belong in MonetaryTotal. Are they where its xs:sequence puts them?"),
-    42: ("value", "The element is right. Is its value one of the codes its type allows?"),
-    45: ("name", "Compare the element's name with the one the contract declares."),
+    LINE_DATE: ("value", "IssueDate is the right element, in the right place. Is its value written as an xs:date, year-month-day?"),
+    LINE_ADDRESS: ("how many", "The message names Address, but Address is correct. What is missing just before it?"),
+    LINE_TAX: ("order", "Both elements belong in MonetaryTotal. Are they where its xs:sequence puts them?"),
+    LINE_CODE: ("value", "The element is right. Is its value one of the codes its type allows?"),
+    LINE_NOTES: ("name", "Compare the element's name with the one the contract declares."),
 }
 
 def check_checks(checks):
@@ -60,6 +64,9 @@ def check_checks(checks):
 '''
 
 CARD_ANSWERS = ["PaymentMeans", "xs:sequence", "(1, 1)", "PaymentMethodCodeType", "enumeration: 30, 42, 48"]
+for _token, _line in zip(["LINE_DATE", "LINE_ADDRESS", "LINE_TAX", "LINE_CODE", "LINE_NOTES"], ERRORS):
+    CHECKS_SRC = CHECKS_SRC.replace(_token, str(_line))
+
 CHECK_ANSWERS = ["value", "how many", "order", "value", "name"]
 
 
@@ -83,9 +90,9 @@ def _selftest():
     assert "✗ Cardinality" in run("check_card", {**right_card, "Cardinality": "(0, 1)"})
     assert run("check_card", {**right_card, "Cardinality": "1..1", "Compositor": "sequence"}).endswith(
         "8 of 8 fields match the contract.\n")
-    right_checks = dict(zip([4, 12, 37, 42, 45], CHECK_ANSWERS))
+    right_checks = dict(zip(ERRORS, CHECK_ANSWERS))
     assert run("check_checks", right_checks).endswith("5 of 5 right.\n")
-    assert "✗ line 12" in run("check_checks", {**right_checks, 12: "order"})
+    assert f"✗ line {ERRORS[1]}" in run("check_checks", {**right_checks, ERRORS[1]: "order"})
 
 
 _selftest()
