@@ -156,13 +156,13 @@ def close_question(C, O):
 <div class="card"><h3>Agreed: a written contract</h3><p class="body">Changed in steps, and checked where each mistake can be caught.</p></div>
 <div class="card"><h3>Not everything belongs there</h3><p class="body">Settlement stays relational. Data whose value is in its relationships goes to a graph: in Topic 10, a ring of transfers shows only when you follow the money.</p></div>
 </div>
-<p class="note">Today the teams agree on a contract. In Topic 7, RideLink follows a contract it cannot change; in Topic 11, it translates between its own stores.</p>'''
+<p class="note">Today the teams agree on a contract. In Topic 7, a company must follow a contract that it cannot change. In Topic 11, RideLink translates between its own stores.</p>'''
     return slide("close-question", eyebrow=CLOSE, title="Today’s question", body=body, notes="""
 Back to the question from the start. Parts 1 to 3 answered how to store the profile, Parts 4 and 5 how the teams agree on its shape, and the close what does not belong in a document store at all.
 
 Topic 10’s data is a network of transfers between bank accounts. Three transfers in March 2024 form a ring, from Alice Chen’s flagged account and back. Each account and each transfer looks ordinary on its own; the ring shows only when you follow the money from account to account, which a graph database does with one pattern. The notebook has the details.
 
-The boundary moves outward. Today the profile team and its readers are in one company: they can agree a change and make it in steps, and the readers’ tests run in the owner’s build. In Topic 7 the contract is an XSD that a standards body publishes, so RideLink can only check its own e-invoices before sending them. Topic 11 is the capstone: it follows one ride through RideLink’s stores. In its design the ride sits in a relational database with its payment, for the settlement slide’s reason; the copy in Sarah’s profile, Part 3’s capped copy, is made a moment later in MongoDB, and at month end Ahmad’s rides go into an e-invoice. Each copy has a trigger, a delay it can accept, and a plan for when it fails. The notebook has the boundaries as a table.""")
+The boundary moves outward. Today the profile team and its readers are in one company: they can agree a change and make it in steps, and the readers’ tests run in the owner’s build. In Topic 7 the contract is an XSD that a standards body publishes, so a company that sends e-invoices can only check its own invoices before it sends them. Topic 11 is the capstone: it follows one ride through RideLink’s stores. In its design the ride sits in a relational database with its payment, for the settlement slide’s reason; the copy in Sarah’s profile, Part 3’s capped copy, is made a moment later in MongoDB, and at month end Ahmad’s rides go into an e-invoice. Each copy has a trigger, a delay it can accept, and a plan for when it fails. The notebook has the boundaries as a table.""")
 
 
 @slide_fn
