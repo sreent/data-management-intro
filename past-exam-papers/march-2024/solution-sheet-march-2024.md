@@ -224,6 +224,7 @@ WHERE {
 
     ?person skos:exactMatch ?wikidataId .
     ?wikidataId wdt:P1477 ?birthName .
+    FILTER (LANG(?birthName) = "en")
 
     OPTIONAL { ?person rdfs:label ?personLabel }
 }
@@ -242,8 +243,11 @@ WHERE {
     ?person gnd:playedInstrument chi:61 .
     ?person skos:exactMatch ?wdEntity .
     ?wdEntity wdt:P1477 ?birthName .
+    FILTER (LANG(?birthName) = "en")
 }
 ```
+
+**One row for each soprano:** Wikidata gives Maria Callas's birth name twice, in English and in Greek (`@en` and `@el`), and each is a match of its own, so without the `FILTER` she is listed twice. The `FILTER` keeps the English form. A soprano whose birth name has no `@en` form would then be left out, so say which language you want.
 
 ---
 

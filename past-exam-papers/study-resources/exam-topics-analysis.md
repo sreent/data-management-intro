@@ -18,7 +18,7 @@ This document provides a comprehensive analysis of exam questions and solution s
 | **TEI** | Text encoding, lg/l elements | | | | ✓ | | ✓ | | ✓ | | |
 | **XSLT** | Transformations, namespaces | | | | ✓ | | | | | | |
 | **RDF/Turtle** | Triple counting, serialization | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ | |
-| **SPARQL** | Basic queries, property paths, SERVICE | | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| **SPARQL** | Basic queries, property paths, SERVICE | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
 | **Linked Data Principles** | URIs, dereferencing, 4 principles, BIBFRAME | ✓ | | | | | ✓ | ✓ | ✓ | | ✓ |
 | **Ontologies** | schema.org, FOAF, Dublin Core, OWL | ✓ | | | ✓ | ✓ | ✓ | ✓ | | ✓ | |
 | **Wikidata** | Property paths, P-codes, federated queries | | | ✓ | | | | ✓ | ✓ | | |
@@ -43,7 +43,7 @@ This document provides a comprehensive analysis of exam questions and solution s
 | Data Model Comparison | 9/10 | **90%** |
 | XML/XPath | 8/10 | **80%** |
 | RDF/Turtle | 8/10 | **80%** |
-| SPARQL | 7/10 | **70%** |
+| SPARQL | 8/10 | **80%** |
 | MongoDB | 7/10 | **70%** |
 | Ontologies | 6/10 | **60%** |
 | Precision/Recall | 5/10 | **50%** |
@@ -89,7 +89,7 @@ Almost every exam includes a question asking students to evaluate when to use re
 Linked Data has become increasingly important:
 
 - Triple counting in Turtle (understanding `;` and `,` syntax)
-- Writing SPARQL queries (especially property paths since 2022)
+- Writing SPARQL queries (especially property paths, from the Mar 2021 mock on)
 - Understanding ontologies and vocabulary reuse
 - Wikidata queries appear regularly from March 2022 onwards
 
@@ -139,8 +139,8 @@ These appear sporadically (about 1/3 of exams):
 
 | Year | SPARQL Complexity |
 |------|-------------------|
-| 2021 | Basic triple patterns |
-| 2022 | Property paths introduced (`wdt:P131*`) |
+| 2021 | Basic triple patterns; the Mar 2021 mock's query to fix already has a property path (`dbp:next+`) |
+| 2022 | Property paths on Wikidata (`wdt:P131*`) |
 | 2024-2025 | Federated queries with SERVICE, complex FILTER patterns |
 
 #### 2. Real-World Data Sources

@@ -1401,19 +1401,17 @@ erDiagram
 ```sql
 SELECT tBodyVal.Object AS BodyText,
        tCreatorName.Object AS CreatorName
-FROM Triples tAnno
-INNER JOIN Triples tType
-    ON tAnno.Subject = tType.Subject
+FROM Triples tType
 INNER JOIN Triples tBody
-    ON tAnno.Subject = tBody.Subject
+    ON tType.Subject = tBody.Subject
 INNER JOIN Triples tBodyVal
     ON tBody.Object = tBodyVal.Subject
 INNER JOIN Triples tCreator
-    ON tAnno.Subject = tCreator.Subject
+    ON tType.Subject = tCreator.Subject
 INNER JOIN Triples tCreatorName
     ON tCreator.Object = tCreatorName.Subject
 INNER JOIN Triples tTarget
-    ON tAnno.Subject = tTarget.Subject
+    ON tType.Subject = tTarget.Subject
 INNER JOIN Triples tSource
     ON tTarget.Object = tSource.Subject
 WHERE tType.Predicate = 'rdf:type'
@@ -1426,6 +1424,8 @@ WHERE tType.Predicate = 'rdf:type'
   AND tSource.Predicate = 'oa:hasSource'
   AND tSource.Object = 'armadale:Chapter3';
 ```
+
+Each copy of the table stands for one triple pattern of the 4(d) query, seven in all, and each has a condition on its Predicate. A copy with no condition would match every triple about the annotation, and repeat each row once for each of them: six times with this data.
 
 **Note:** This demonstrates why SPARQL is more natural for RDF data - the SQL requires many self-joins.
 
