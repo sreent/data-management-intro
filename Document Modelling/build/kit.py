@@ -40,7 +40,11 @@ def check(src, label):
 
 def block(first, last, title):
     """Markdown heading for a run block: the cells a "Your turn" slide names."""
-    return md(f"### Your turn: {first}–{last} · {title}")
+    return md(f"### Your turn: {_span(first, last)} · {title}")
+
+
+def _span(first, last):
+    return first if first == last else f"{first}–{last}"
 
 
 def step(label, title, body=None, ask=None, task=None):
@@ -278,7 +282,7 @@ def run(label):
 
 def turn(first, last):
     """The cue on the first slide of a run block: the cells to run."""
-    return pill("turn", f"Your turn: {first}–{last}", "Code")
+    return pill("turn", f"Your turn: {_span(first, last)}", "Code")
 
 
 ASK = pill("ask", "Before you run", "Clock")

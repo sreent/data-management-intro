@@ -244,7 +244,7 @@ function extractSlides() {
       const uniform = sides.every((s) => s.w > 0 && s.w === sides[0].w && hex(s.c) === hex(sides[0].c));
       const fill = bg && bg.a > 0 ? hex(bg) : null;
       if (fill || uniform) {
-        items.push({ kind: 'rect', ...r, fill, line: uniform ? { w: sides[0].w, color: hex(sides[0].c) } : null,
+        items.push({ kind: 'rect', ...r, fill, line: uniform ? { w: sides[0].w, color: hex(sides[0].c), dash: cs.borderTopStyle === 'dashed' } : null,
                      radius: px(cs.borderTopLeftRadius), frag });
       }
       if (uniform) return;
@@ -386,7 +386,7 @@ function addItem(pres, slide, it, n) {
     slide.addShape(radius > 0 ? pres.shapes.ROUNDED_RECTANGLE : pres.shapes.RECTANGLE, {
       x: (it.x + lw / 2) * IN, y: (it.y + lw / 2) * IN, w: w * IN, h: h * IN,
       fill: it.fill ? { color: col(it.fill) } : { type: 'none' },
-      line: it.line ? { color: col(it.line.color), width: it.line.w * PT } : { type: 'none' },
+      line: it.line ? { color: col(it.line.color), width: it.line.w * PT, ...(it.line.dash ? { dashType: 'dash' } : {}) } : { type: 'none' },
       rectRadius: radius > 0 ? radius * IN : undefined,
       objectName: name(radius > 0 ? 'Box' : 'Band'),
     });
@@ -608,7 +608,8 @@ async function rasterize(browser, slides) {
     if (it.kind !== 'icon' && it.kind !== 'svg') continue;
     const key = `${it.kind}|${it.color || ''}|${it.svg}|${it.w}x${it.h}`;
     if (!done.has(key)) {
-      const style = `width:${it.w}px;height:${it.h}px${it.color ? `;color:#${it.color}` : ''}`;
+      // position:relative: an svg that its page pinned with position:absolute is sized against this box, not the page
+      const style = `position:relative;width:${it.w}px;height:${it.h}px${it.color ? `;color:#${it.color}` : ''}`;
       await page.setContent(`<!DOCTYPE html><html><head><style>html,body{margin:0;background:transparent}` +
         `svg{display:block;width:100%;height:100%}</style></head><body><div style="${style}">${it.svg}</div></body></html>`);
       done.set(key, (await page.locator('div').screenshot({ omitBackground: true })).toString('base64'));
