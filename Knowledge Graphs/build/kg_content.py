@@ -13,3 +13,4 @@ import kg_part2    # noqa: F401,E402  one graph from two sources, and the vocabu
 import kg_part3    # noqa: F401,E402  questions as graph patterns: SPARQL on the merged graph
 import kg_part4    # noqa: F401,E402  missing facts and longer paths
 import kg_part5    # noqa: F401,E402  facts from Wikidata: Linked Data, and publishing the programme
+import kg_close    # noqa: F401,E402  back to the question: a graph, tables or a tree

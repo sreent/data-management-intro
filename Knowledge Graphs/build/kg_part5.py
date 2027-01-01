@@ -163,9 +163,8 @@ The queries here run on `wikidata.ttl`, {N_WD} triples that Wikidata gave about 
          ask="The query looks for three directors' names in English. How many rows does it find?"),
     code(NAMES, label="5.1"),
     answer("**Two.** Christopher Nolan is missing: on Wikidata his name is labelled `mul`, for a name that is "
-           "the same in every language, and it has no `en` label, so the `FILTER` drops it. Wikidata began using "
-           "`mul` in 2024. A query written for the past papers can now miss people: the missing row is a fact stored "
-           "another way, not a missing person.\n\n"
+           "the same in every language, and it has no `en` label, so the `FILTER` drops it. A query written for the "
+           "past papers can now miss people: the missing row is a fact stored another way, not a missing person.\n\n"
            "Change the test to `LANG(?name) IN (\"en\", \"mul\")` and run it again: five rows, Nolan once and the "
            "other two twice, because they have both an `en` and a `mul` label with the same text. Those are two "
            "different literals, so `DISTINCT` keeps both. `SELECT DISTINCT ?imdb ?person (STR(?name) AS ?text)` "
@@ -305,7 +304,7 @@ def p5_names(C, O):
                  title="Three directors. How many does the query find?", body=body, notes="""
 Your turn: 5.1 and 5.2, about seven minutes. Ask the question first.
 
-Everyone says three. The query finds two: since 2024 Wikidata labels a name that is the same in every language with mul, and Nolan’s name has a mul label and no en one (checked 2027-01-01). The FILTER asks for en, so his row is dropped. The March 2022 solution sheet gets names for question 3(e) in just this way, with FILTER (lang(?personLabel) = "en"); its second way, Wikidata’s label service with wikibase:language "en", now shows Q25191 instead of Nolan’s name (checked the same day). Both need mul: IN ("en", "mul"), or "en,mul".
+Everyone says three. The query finds two: Wikidata can give an item one default name for all languages, tagged mul, and Nolan’s name has a mul label and no en one (checked 2027-01-01). The FILTER asks for en, so his row is dropped. The March 2022 solution sheet gets names for question 3(e) in just this way, with FILTER (lang(?personLabel) = "en"); its second way, Wikidata’s label service with wikibase:language "en", now shows Q25191 instead of Nolan’s name (checked the same day). Both need mul: IN ("en", "mul"), or "en,mul".
 
 The point is not Wikidata’s labels: it is that a query returns what matches, and a missing row may be a fact stored another way. The collapsed Answer shows the fix, IN ("en", "mul"), and why it then lists two of the names twice.""")
 

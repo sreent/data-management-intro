@@ -156,7 +156,7 @@ CONSTRUCT {
 | Denis Villeneuve | nm0898288 | Q548823 | `en` and `mul` | Gentilly (Q5533651, a sector of the city of Bécancour), Bécancour (Q141542, the city), Bécancour (Q1019386, the regional county municipality), Centre-du-Québec (Q764294), Quebec (Q176), Canada (Q16) |
 | Greta Gerwig | nm1950086 | Q271967 | `en` and `mul` | Sacramento (Q18013), Sacramento County (Q108131), California (Q99), United States (Q30) |
 
-Nolan's name has no `en` label on Wikidata: a query that filters names with `LANG(?name) = "en"` finds two of the three directors (5.1). Wikidata began using `mul` in 2024 for names that are the same in every language. The live Wikidata may have changed since the extract: each step says how to run its query there.
+Nolan's name has no `en` label on Wikidata: a query that filters names with `LANG(?name) = "en"` finds two of the three directors (5.1). `mul` is Wikidata's code for a default name for all languages; the query service does not use it in place of `en` unless a query asks for it (`IN ("en", "mul")`, or the label service's `"en,mul"`). The live Wikidata may have changed since the extract: each step says how to run its query there.
 
 ## Files that the notebook's own cells write (Part 5)
 
