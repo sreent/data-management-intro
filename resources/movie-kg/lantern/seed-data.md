@@ -60,7 +60,7 @@ These are not in this folder: a cell writes each one when it runs.
 
 | Step | What it prints |
 |------|----------------|
-| 1.2 | the 9 triples of `dune.ttl`, one per line, then `9 triples` |
+| 1.2 | the 9 triples of `dune.ttl`, one per line, then `9 triples`. The Answer's count to try, Nolan's entry in `catalogue.ttl` (a comma list of three films): `5 triples` |
 | 1.4 | `✓ interstellar.ttl: all 6 triples match films.xml` |
 | 1.5 | the 9 triples as N-Triples, then as JSON-LD, one object for each of the three subjects |
 | 1.6 | `converted.ttl: 37 triples, the same as catalogue.ttl`, then Chalamet's 4 triples: one name, two `ex:actedIn` |
@@ -91,6 +91,7 @@ The notebook's `infer()` applies these rules until they add nothing more. It doe
 | 2.4 | `✓ ex:film_tt0468569  a  ex:Film`, added by `ex:hasGenre rdfs:domain ex:Film` |
 | 2.5 | `8 new triples`: The Dark Knight and Lady Bird are films (the domain of `ex:hasGenre`), and the six people of the catalogue are persons (the subclass triples) |
 | 2.6 | `2 new triples` about Cillian Murphy, once a triple says that he won Best Actor: `a ex:Film`, from the domain of `ex:wonAward`, and `a ex:Person`, from the subclass rule |
+| 2.7 | the rules of `movie_ontology.ttl` plus one triple that the cell adds, `ex:directed owl:inverseOf ex:directedBy` (not in the file), on one fact, Villeneuve `ex:directed` Dune: of five statements, iii (`ex:film_tt1160419 a ex:Film`, from the range) and iv (`ex:film_tt1160419 ex:directedBy ex:person_nm0898288`, from `owl:inverseOf`) MUST be true; i and ii swap the domain and the range; v names `ex:film_tt1160418`, one character off Dune's URI, so another node. The marks: ✗ nothing says it, ✗, ✓ from the range, ✓ from `owl:inverseOf`, ✗ |
 
 ## Checked results (Part 3)
 
@@ -119,7 +120,7 @@ The build also runs 3.2 as SQL, on one table `triples(s, p, o)` of the catalogue
 | 4.5 | on the three files, `107 triples in the merged graph`, then `(no results)`: no file says that anyone is an `ex:Person` |
 | 4.6 | the six people of the catalogue, found with `a/rdfs:subClassOf*` |
 
-### The awards that the merged graph does not have (slide "Did the four films win no award?")
+### The awards that the merged graph does not have (slide "Did any of the four films win an award?")
 
 Wikidata, checked on 2027-01-01 (property P166, award received, with the ceremony from its qualifier P805), lists Academy Awards for three of the four films that have none in the merged graph:
 
@@ -129,6 +130,8 @@ Wikidata, checked on 2027-01-01 (property P166, award received, with the ceremon
 | Dune | Q60834962 | 2, at the 94th Academy Awards: Cinematography, Original Score |
 | Interstellar | Q13417189 | 1, at the 87th Academy Awards: Visual Effects |
 | Barbie | (by IMDb id tt1517268) | none on the film itself |
+
+Wikidata's list is not complete either: Dune won six Academy Awards at the 94th ceremony (Cinematography, Film Editing, Original Score, Production Design, Sound and Visual Effects; reported by The Hollywood Reporter and Space.com), and its item lists two. The slide says so, as a second open-world example.
 
 ## The Wikidata extract (Part 5)
 
@@ -169,10 +172,10 @@ Nolan's name has no `en` label on Wikidata: a query that filters names with `LAN
 | Step | What it prints |
 |------|----------------|
 | 5.1 | `✓ Loaded: wikidata.ttl (46 triples)`, then 2 rows: Villeneuve and Gerwig; Nolan is missing (his name is labelled `mul`) |
-| 5.2 | 3 rows: nm0634240 City of Westminster, nm0898288 Gentilly, nm1950086 Sacramento |
-| 5.3 | `(no results)`: no director has `wdt:P19 wd:Q16` |
-| 5.4 | 1 row: nm0898288, with `wdt:P19/wdt:P131*` |
-| 5.5 | `Writing links.ttl` |
+| 5.2 | 3 rows: nm0634240 City of Westminster, nm0898288 Gentilly, nm1950086 Sacramento. The Try it, with `wdt:P569 ?dob` and `FILTER (YEAR(?dob) < 1970)`: 1 row, nm0898288 Gentilly (Villeneuve, born 1967; Nolan 1970, Gerwig 1983) |
+| 5.3 | `(no results)`: no director has `wdt:P19 wd:Q16`. Like 5.1 and 5.2, it names the three directors with `VALUES`, so it runs unchanged on Wikidata: there too, no results (checked 2027-01-01) |
+| 5.4 | 1 row: nm0898288, with `wdt:P19/wdt:P131*`; on Wikidata, the same row (checked 2027-01-01) |
+| 5.5 | `Writing links.ttl`; then the check, `check_links("links.ttl")`: `✓ links.ttl: all 3 links match the IMDb ids`. With a mistake it names the link to fix without giving the answer, such as `✗ ex:person_nm195086 is not a director in catalogue.ttl …` and `✗ no right link yet for Greta Gerwig.`; with the blanks left, `✗ links.ttl is not written yet …` |
 | 5.6 | on the four files, `122 triples in the merged graph`, then 7 rows: each film, its director, the director's place of birth, and its awards (Oppenheimer three times) |
-| 5.7 | live, with `SERVICE`: 3 rows, each director's name and place of birth |
-| 5.8 | `24 triples in schema.org's words`, then Dune's and Villeneuve's nodes as JSON-LD |
+| 5.7 | live, with `SERVICE`: 3 rows, each director's name and place of birth. In class, the lecturer runs it on the screen |
+| 5.8 | `24 triples in schema.org's terms`, then Dune's and Villeneuve's nodes as JSON-LD |

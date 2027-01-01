@@ -1,5 +1,5 @@
 """Knowledge Graphs code-along, Part 2 — One graph from two sources, and the vocabulary they share."""
-from rdflib import RDFS, XSD
+from rdflib import RDFS, OWL, XSD, Graph, BNode
 
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, blank_code, fill_answer,
                  filled, panel_code, panel_answer, panel_out, recap, turn, run, ASK, FILL, slide, esc)
@@ -7,6 +7,7 @@ from kg_data import (TEXT, lines_of, EX, CATALOGUE, SOURCE_B, VOCAB, MERGED, FIL
                      N_GENRES, N_AWARDS, N_CLASSES, N_PROPERTIES)
 from kg_helpers import run_helpers
 from kg_draw import Node, draw, alt_text, legend
+from kg_opening import bullets
 
 P2 = "Part 2 · One graph from two sources"
 N_CAT, N_B, N_MERGED, N_VOCAB = len(CATALOGUE), len(SOURCE_B), len(MERGED), len(VOCAB)
@@ -37,6 +38,41 @@ check_by_hand(by_hand, merged)
 BY_HAND_PIECES = ["film_tt0468569", "Film"]
 BY_HAND_BLANKS = BY_HAND.replace("EX.film_tt0468569", "EX.___").replace("EX.Film", "EX.___")
 INFER = "infer(merged)"
+MUST = '''
+# The rules: movie_ontology.ttl, and one more triple, from OWL
+rules = Graph().parse("movie_ontology.ttl")
+rules.add((EX.directed, OWL.inverseOf, EX.directedBy))
+
+# The data: one fact
+fact = Graph()
+fact.add((EX.person_nm0898288, EX.directed, EX.film_tt1160419))
+
+# Which of these MUST be true?
+must_be_true(fact, rules, """
+ex:person_nm0898288  a  ex:Film .
+ex:film_tt1160419  a  ex:Person .
+ex:film_tt1160419  a  ex:Film .
+ex:film_tt1160419  ex:directedBy  ex:person_nm0898288 .
+ex:film_tt1160418  a  ex:Film .
+""")
+'''
+# The five statements as the slide lists them, and the two that MUST be true (iii, iv)
+STATEMENTS = ["ex:person_nm0898288 a ex:Film", "ex:film_tt1160419 a ex:Person", "ex:film_tt1160419 a ex:Film",
+              "ex:film_tt1160419 ex:directedBy ex:person_nm0898288", "ex:film_tt1160418 a ex:Film"]
+assert sum(a != b for a, b in zip("tt1160418", "tt1160419")) == 1, "v's URI is one character off Dune's"
+# A fact about three things gets a node of its own, as the past papers' data does: here a blank node (2.6's Answer)
+AWARD_NODE = """ex:person_nm0614165  ex:won  [
+    ex:award    ex:award_bestactor ;
+    ex:forFilm  ex:film_tt15398776
+] ."""
+ROLE_NODE = 'ex:person_nm3154303  ex:played  [ ex:character "Paul Atreides" ; ex:inFilm ex:film_tt1160419 ] .'
+for ttl in (AWARD_NODE, ROLE_NODE):
+    _g = Graph().parse(data="@prefix ex: <http://example.org/movie#> .\n" + ttl, format="turtle")
+    assert len(_g) == 3 and len({o for o in _g.objects() if isinstance(o, BNode)}) == 1, ttl
+assert (EX.person_nm0614165, EX.actedIn, EX.film_tt15398776) in CATALOGUE, "Murphy is in Oppenheimer"
+assert '<actor id="nm3154303" name="Timothée Chalamet" role="Paul Atreides"/>' in TEXT["films.xml"]
+assert TEXT["films.xml"].split("Paul Atreides")[0].rsplit("<film ", 1)[1].startswith('id="tt1160419"'), \
+    "Paul Atreides is Chalamet's role in Dune"
 MURPHY = '''
 # One more triple: Cillian Murphy won the Academy Award for Best Actor
 extra = Graph()
@@ -56,9 +92,9 @@ CELLS.extend([
     md(rf'''
 ---
 
-## Part 2 — One graph from two sources, and the vocabulary they share (~25 min)
+## Part 2 — One graph from two sources, and the vocabulary they share (~35 min)
 
-The film data service sends Lantern `source_b.ttl`: {N_B} triples, with {N_GENRES} genres, the genres of {len(FILMS_B)} films, and {N_AWARDS} awards. It builds its URIs from IMDb ids, as Lantern's catalogue does. So joining the two files needs no key and no mapping: parse both into one graph, and the same URI is the same node. Then this part reads `movie_ontology.ttl`, the vocabulary that both files use, and runs the rules it gives. A vocabulary like this is also called an **ontology**.
+The film data service sends Lantern `source_b.ttl`: {N_B} triples, with {N_GENRES} genres, the genres of {len(FILMS_B)} films, and {N_AWARDS} awards. It builds its URIs from IMDb ids, as Lantern's catalogue does. So joining the two files needs no key and no mapping: parse both into one graph, and the same URI is the same node. Then this part reads `movie_ontology.ttl`, the vocabulary that the two files take their classes and properties from, and runs the rules it gives. A vocabulary like this is also called an **ontology**: today the two words mean the same thing.
 
 | In the vocabulary | Written as | It says |
 |---|---|---|
@@ -70,7 +106,7 @@ The film data service sends Lantern `source_b.ttl`: {N_B} triples, with {N_GENRE
 
 The file declares its classes and properties with words from OWL, the Web Ontology Language (`owl:Class`, `owl:ObjectProperty`). The rules used here are those of RDF Schema (**RDFS**): one for `rdfs:subClassOf`, one for `rdfs:domain` and one for `rdfs:range`.
 '''),
-    block("2.1", "2.2", "Two files, one graph"),
+    block("2.1", "2.2", "Both files parsed into one graph"),
     step("2.1", "Merge the catalogue and the data service's file",
          body="Parsing a second file into the same `Graph` adds its triples to those already there. The cell prints "
               "how many triples the merged graph holds, then Dune's triples."),
@@ -128,8 +164,34 @@ The file declares its classes and properties with words from OWL, the Web Ontolo
            "world**: a fact that is not in the graph is not false; it may just be missing. Nothing in the graph says "
            "that a person is not a film, so there is no clash to find. OWL can say it, with "
            "`ex:Person owl:disjointWith ex:Film`, and an OWL reasoner would then report that the graph contradicts "
-           "itself. To reject data as it arrives, as the network's XSD rejected Kopi Tech's invoice in XML for "
-           "Contracts, RDF has **SHACL**, a W3C standard for checking a graph against shapes."),
+           "itself. To reject data as it arrives, as the e-invoicing network's XSD rejected Kopi Tech's invoice in XML "
+           "for Contracts, RDF has **SHACL**, a standard for checking a graph against shapes: rules that the data "
+           "must meet.\n\n"
+           "So how would data record that Murphy won Best Actor, for Oppenheimer? That is a fact about three things: "
+           "the person, the award and the film. One triple links only two, which is why the data service records its "
+           "awards on the film. The usual way is a node for the win itself, often a **blank node**: a node with no "
+           "URI, written `[ … ]` in Turtle.\n\n```turtle\n" + AWARD_NODE + "\n```\n\n"
+           "That is three triples: the blank node is the object of the first, and the subject of the other two. "
+           "`ex:won`, `ex:award` and `ex:forFilm` are not in `movie_ontology.ttl`: a vocabulary would have to add "
+           "them. The role that `dune.ttl` left out in 1.1 is the same kind of fact, and takes the same shape: `"
+           + ROLE_NODE + "`"),
+    block("2.7", "2.7", "What MUST be true"),
+    step("2.7", "Which of these MUST be true?",
+         body="A question that the past papers ask, on Lantern's data. The rules come from `movie_ontology.ttl`: "
+              "there, `ex:directed` has the domain `ex:Person` and the range `ex:Film`. One more rule comes from OWL: "
+              "`ex:directed owl:inverseOf ex:directedBy` says that `ex:directedBy` is the same link the other way "
+              "round. The data is one fact: Villeneuve directed Dune. `must_be_true()` says, for each statement, "
+              "whether the data or a rule makes it true.",
+         ask="Which of the five statements in the cell MUST be true?"),
+    code(MUST, label="2.7"),
+    answer("**iii and iv.** iii: the range of `ex:directed` is `ex:Film`, so the object of the fact, Dune's node, "
+           "is a film. iv: `owl:inverseOf` adds the same link the other way round: Dune `ex:directedBy` Villeneuve. "
+           "i and ii swap the domain and the range: the domain gives a class to the subject (Villeneuve is an "
+           "`ex:Person`), and the range gives a class to the object. v names `ex:film_tt1160418`: one character "
+           "differs from Dune's URI, so it is another node, and nothing is said about it. A ✗ does not mean false: "
+           "in an open world, the graph just does not say it.\n\n"
+           "The April 2021 mock asks this question, question 1(h), with the Music Ontology: `mo:listened` has the "
+           "domain `foaf:Agent`, the range `mo:Performance` and the inverse `mo:listener`."),
     md(r'''
 ### What Part 2 showed
 
@@ -137,7 +199,8 @@ The file declares its classes and properties with words from OWL, the Web Ontolo
 - **A merge brings in all that each file holds**, such as two films that Lantern does not screen, known only by their genres.
 - **A vocabulary (an ontology) names the classes and properties**, and says how they relate: `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`.
 - **Its rules add facts**: every member of a subclass is in the class above it; the subject of a property is in its domain, and its object in its range.
-- **They do not check facts.** A person who won an award became a film, and nothing complained. In an open world, a fact that is missing is not false. To reject data, a vocabulary needs OWL's stronger words, such as `owl:disjointWith`, or a check: a SHACL shape, or a query.
+- **A statement MUST be true** only if the data says it or a rule adds it. The domain gives a class to a triple's subject, the range to its object, and `owl:inverseOf` adds the same link the other way round. A URI with one character changed is another node.
+- **They do not check facts.** A person who won an award became a film, and no error was shown. In an open world, a fact that is missing is not false. To reject data, a vocabulary needs OWL's stronger words, such as `owl:disjointWith`, or a check: a SHACL shape, or a query.
 '''),
 ])
 
@@ -148,13 +211,13 @@ SECTIONS["s2"] = {"description": "Part 2: one graph from two sources, and the vo
 @slide_fn
 def p2_title(C, O):
     body = '''
-<p class="eyebrow">Part 2 · 25 min</p>
+<p class="eyebrow">Part 2 · 35 min</p>
 <h1>One graph from two sources</h1>
 <p class="lede">Lantern’s catalogue and the film data service’s file in one graph; then the vocabulary they share, and what its rules add.</p>
 ''' + recap("In Part 1", f"Lantern’s catalogue became {N_CAT} triples, and each person one node: Chalamet, in two "
                          "films, has one name and two edges.")
     return slide("p2-title", body=body, cls="opener", notes="""
-Part 2 joins the data service’s file to the catalogue, then reads the vocabulary that both files use and runs its rules. Three blocks: about five minutes, six, and five. The rest is talk.""")
+Part 2 joins the data service’s file to the catalogue, then reads the vocabulary that both files use and runs its rules. Four blocks: about five minutes, six, five and six. The rest is talk.""")
 
 
 @slide_fn
@@ -167,18 +230,17 @@ def p2_service(C, O):
              "the same URIs as Lantern’s catalogue: ex:film_tt1160419 is Dune in both files",
              f"{len(NOT_SCREENED)} of the {len(FILMS_B)} films are not in Lantern’s season",
              "no triple that is also in the catalogue"]
-    items = "".join(f"<li>{esc(f)}</li>" for f in facts)
     body = f'''
 <div class="cols">
 <div class="stack grow">
 <p class="label">source_b.ttl · Dune’s genres, and the awards</p>
 {panel_code(dune + [""] + wins, lang="turtle")}
 </div>
-<div class="card" style="width:600px"><p class="label">What the file holds</p><ul class="list">{items}</ul></div>
+<div class="card" style="width:600px"><p class="label">What the file holds</p>{bullets(esc(f) for f in facts)}</div>
 </div>
 <p class="note">The catalogue says what each film is and who made it. The data service says its genres and its awards.</p>'''
     return slide("p2-service", eyebrow=P2, title="What the film data service sends", body=body, notes="""
-The data service’s file is source_b.ttl, the file that the SPARQL labs use too. It writes one triple per line. It gives genres for seven films: Lantern’s five, and two more, The Dark Knight and Lady Bird. Its three awards are Oppenheimer’s, from the 2024 Academy Awards: Best Picture, Best Director and Best Actor (Wikidata lists all three, checked 2027-01-01). Two of them went to people, Nolan and Murphy, not to the film: step 2.6 comes back to that.
+The data service’s file is source_b.ttl, the same file as the lab in the folder “SPARQL for Graph Querying”. It writes one triple per line. It gives genres for seven films: Lantern’s five, and two more, The Dark Knight and Lady Bird. Its three awards are Oppenheimer’s, from the 2024 Academy Awards: Best Picture, Best Director and Best Actor (Wikidata lists all three, checked 2027-01-01). Two of them went to people, Nolan and Murphy, not to the film: step 2.6 comes back to that.
 
 The files share no triple: the catalogue says what each film is and who made it, and the service says its genres and its awards. What they share is the names: ex:film_tt1160419 is Dune in both.""")
 
@@ -197,7 +259,7 @@ def p2_merge(C, O):
 </div>
 <p class="note">{N_MERGED} = {N_CAT} + {N_B}: no triple is in both files. Dune’s a, hasTitle and releaseYear come from the catalogue, and its three genres from the data service: one node, and no join written.</p>'''
     return slide("p2-merge", eyebrow=P2, tags=[turn("2.1", "2.2"), run("2.1")],
-                 title="Two files, one graph", body=body, notes="""
+                 title="Both files parsed into one graph", body=body, notes="""
 Your turn: 2.1 and 2.2, about five minutes. Before they run 2.2, ask the question on the next slide.
 
 With tables or XML, joining two sources means writing a join on a key, or mapping one schema to the other. Here the cell parses both files into one Graph and stops. The graph holds the sum of the two, as no triple is in both files, and Dune’s node now has six triples, three from each file. The same URI is the same node, so the facts meet without a join. That is why Part 1 built its URIs from IMDb ids, as the data service does. Had the service used names of its own, the two Dunes would be two nodes, and some triple would have to say that they are the same thing: owl:sameAs is OWL’s word for it.""")
@@ -230,6 +292,8 @@ def p2_graph(C, O):
 {legend([("", "from catalogue.ttl"), ("b", "from source_b.ttl")])}
 <p class="note">One node: the catalogue’s three edges on the left, the data service’s three on the right. The same URI in both files made them one node.</p>'''
     return slide("p2-graph", eyebrow=P2, title="Dune’s node, with edges from both files", body=body, notes="""
+If you are behind, skip this slide: 2.1’s output, on the slide before, says the same.
+
 The six triples that 2.1 printed about Dune, drawn: on the left the three from Lantern’s catalogue, on the right the three from the data service. Nobody wrote a join: parsing both files into one graph put the six edges on one node, because both files name the film ex:film_tt1160419.
 
 Had the data service named the film with a URI of its own, this would be two nodes, one with each set of edges, and nothing in the graph would say they are the same film.""")
@@ -268,13 +332,13 @@ def p2_vocab(C, O):
     rows = "".join(f'<div class="ans"><p class="mono filled" style="width:{width:.0f}px">{esc(a)}</p>'
                    f'<p class="why">{esc(why[a])}</p></div>' for a, _ in RULE_TRIPLES)
     body = f'''
-<p class="note">movie_ontology.ttl has {N_VOCAB} triples about {N_CLASSES} classes and {N_PROPERTIES} properties. Three kinds of triple in it carry rules:</p>
+<p class="note">movie_ontology.ttl is an ontology, or vocabulary: in {N_VOCAB} triples, it names {N_CLASSES} classes and {N_PROPERTIES} properties, and says how they relate. Each file uses some of them. Three kinds of triple in it carry rules:</p>
 <div class="out"><p class="label">A triple of the vocabulary · what a program may add from it</p>{rows}</div>
-<p class="note">A program that knows the rules can add facts that no file states. The file declares its classes and properties with OWL’s words (owl:Class, owl:ObjectProperty); the three rules are RDF Schema’s (RDFS).</p>'''
-    return slide("p2-vocab", eyebrow=P2, title="The vocabulary both files use", body=body, notes="""
-movie_ontology.ttl is the vocabulary that both files use: the textbook’s ontology for its movie graph, in Chapter 8. Most of it declares the classes and the properties. Three kinds of its triples carry rules. A subclass: every director is a person. A domain: whatever has the property is in the domain’s class. A range: whatever the property points to is in the range’s class; for a value, the range names its datatype.
+<p class="note">A program that knows the rules can add facts that no file states. The file declares its classes and properties with terms from OWL, the Web Ontology Language (owl:Class, owl:ObjectProperty); the three rules are RDF Schema’s (RDFS).</p>'''
+    return slide("p2-vocab", eyebrow=P2, title="An ontology: the vocabulary both files use", body=body, notes="""
+An ontology names the classes and properties of a domain, and says how they relate; today “vocabulary” means the same. movie_ontology.ttl is the ontology that both files take their terms from: the textbook’s, for its movie graph, in Chapter 8. Each file uses some of its terms: the catalogue its films, people and their links, the data service its genres and awards; ex:hasName is in both, and two properties, ex:runtime and ex:sequelOf, are in neither. Most of it declares the classes and the properties. Three kinds of its triples carry rules. A subclass: every director is a person. A domain: whatever has the property is in the domain’s class. A range: whatever the property points to is in the range’s class; for a value, the range names its datatype.
 
-The file declares things with OWL’s words: owl:Class, owl:ObjectProperty for a link to a thing, owl:DatatypeProperty for a link to a value. The rules are RDF Schema’s. The past papers ask for both: write the classes and properties for a small domain, and say what can be inferred from a few triples.""")
+The file declares things with OWL’s words: owl:Class, owl:ObjectProperty for a link to a thing, owl:DatatypeProperty for a link to a value. The rules are RDF Schema’s. The past papers ask what an ontology is for (September 2023, question 1(d): the role of an ontology extract) and what can be inferred from a few triples (the April 2021 mock’s question 1(h), which 2.7 asks on Lantern’s data). The topic analysis finds ontologies in 6 of the 10 sittings, with FOAF, Dublin Core, schema.org and OWL.""")
 
 
 @slide_fn
@@ -292,7 +356,7 @@ def p2_card(C, O):
 </div>
 <div class="cols">
 <p class="note grow">owl:ObjectProperty: a link to a thing, which has a URI. ex:hasTitle, a link to a value, is an owl:DatatypeProperty.</p>
-<p class="note grow">rdfs:domain is the class of the property’s subjects; rdfs:range, the class of its objects.</p>
+<p class="note grow">rdfs:domain is the class of the property’s subjects; rdfs:range is the class of its objects.</p>
 </div>'''
     return slide("p2-card", eyebrow=P2, tags=[turn("2.3", "2.4"), run("2.3")],
                  title="Two entries of the vocabulary", body=body, notes="""
@@ -329,7 +393,7 @@ def p2_infer(C, O):
 <p class="note grow">The three rules, run on the merged graph until they add nothing more. Each line: a new triple, then the vocabulary’s triple that adds it.</p>
 </div>
 {panel_out(out, label="Output · 2.5")}
-<p class="note">Two films, The Dark Knight and Lady Bird, and six persons: everyone in the catalogue. The rules only add triples; merged is as it was.</p>'''
+<p class="note">Two films, The Dark Knight and Lady Bird, and six persons: everyone in the catalogue. <code>infer()</code> prints what the rules would add; the graph <code>merged</code> and the files stay as they were.</p>'''
     return slide("p2-infer", eyebrow=P2, tags=[turn("2.5", "2.6"), run("2.5")],
                  title="What the rules add to the merged graph", body=body, notes=f"""
 Your turn: 2.5 and 2.6, about five minutes. Before they run 2.6, ask the question on the next slide.
@@ -345,10 +409,10 @@ def p2_murphy(C, O):
     body = f'''
 {panel_code(C["2.6"].split(chr(10)), lang="py")}
 {panel_out(out, cls="fragment", label="Output · 2.6")}
-<p class="note fragment">Murphy is now a film, as well as a person, and nothing complains. A domain gives a class to the subject of every triple with the property: it does not check.</p>'''
+<p class="note fragment">Murphy is now a film, as well as a person, and no error is shown. A domain gives a class to the subject of every triple with the property: it does not check.</p>'''
     return slide("p2-murphy", eyebrow=P2, tags=[run("2.6"), ASK], title="Murphy won Best Actor. What do the rules add?",
                  body=body, notes="""
-Ask first. Many expect an error, or expect the triple to be ignored. The rules make Murphy a film: the domain of ex:wonAward is ex:Film, and the domain rule puts the subject of every ex:wonAward triple in it, whatever the subject is. Murphy is now a film and a person, and nothing complains.
+Ask first. Many expect an error, or expect the triple to be ignored. The rules make Murphy a film: the domain of ex:wonAward is ex:Film, and the domain rule puts the subject of every ex:wonAward triple in it, whatever the subject is. Murphy is now a film and a person, and no error is shown.
 
 Real data does say that a person won this award: Wikidata records the Best Actor award on Murphy, and on the film too (property P166, award received; checked 2027-01-01). The data service’s vocabulary gives ex:wonAward the domain ex:Film, perhaps meaning that only films win awards; RDFS reads it as a rule that makes every winner a film.""")
 
@@ -357,22 +421,51 @@ Real data does say that a person won this award: Wikidata records the Best Actor
 def p2_rule(C, O):
     cards = [("An open world", "A fact that is not in the graph is not false: it may just be missing. Nothing says "
                                "that a person is not a film, so the two classes do not clash."),
-             ("Rules that add", "A domain gives a class to a triple’s subject, and a range to its object; neither "
-                                "rejects a triple. In XML for Contracts, an XSD rejected the invoice; an RDFS "
-                                "vocabulary is not that kind of schema."),
-             ("To reject data", "OWL can say that no person is a film, ex:Person owl:disjointWith ex:Film, and a "
-                                "reasoner then reports the clash. SHACL, a W3C standard, checks a graph against "
-                                "shapes, as an XSD checks a document.")]
+             ("Rules that add", "A domain gives a class to a triple’s subject, and a range gives one to its "
+                                "object. Neither rejects a triple, as an XSD rejected the invoice in XML for "
+                                "Contracts."),
+             ("To reject data", "OWL can say that no person is a film: ex:Person owl:disjointWith ex:Film. A "
+                                "reasoner, a program that applies the rules, then reports the clash. SHACL checks "
+                                "data against rules, called shapes.")]
     cards_html = "".join(f'<div class="card"><h3>{a}</h3><p class="body">{esc(b)}</p></div>' for a, b in cards)
     nodes = {"m": Node("ex:person_nm0614165", 560, 115), "actor": Node("ex:Actor", 110, 115),
              "award": Node("ex:award_bestactor", 1370, 30), "film": Node("ex:Film", 1370, 115),
              "person": Node("ex:Person", 1370, 200)}
     edges = [("m", "actor", "a"), ("m", "award", "ex:wonAward", {"side": "above"}),
-             ("m", "film", "a", {"style": "new"}), ("m", "person", "a", {"style": "new", "side": "below"})]
+             ("m", "film", "a", {"style": "new", "t": 0.88}),
+             ("m", "person", "a", {"style": "new", "side": "below", "t": 0.88})]
     body = (f'<div class="cards three">{cards_html}</div>'
             + draw(nodes, edges, 1664, 230, "Murphy’s node after the rules: " + alt_text(edges, nodes))
             + legend([("", "in the data"), ("new", "added by the rules: the domain of ex:wonAward, and the subclass rule")]))
     return slide("p2-rule", eyebrow=P2, title="Why no rule rejected Murphy’s award", body=body, notes="""
-Three points. First, the open world: RDF takes a missing fact as unknown, not as false, so nothing in the graph says that a person is not a film, and the two classes do not clash. Second, the domain and range rules add; they never reject a triple. In XML for Contracts, an XSD rejected the invoice; an RDFS vocabulary is not that kind of schema. Third, to reject data: OWL can say that no person is a film, with owl:disjointWith, and an OWL reasoner then reports that the graph contradicts itself; SHACL, a W3C standard since 2017, checks a graph against shapes, as an XSD checks a document.
+Three points. First, the open world: RDF takes a missing fact as unknown, not as false, so nothing in the graph says that a person is not a film, and the two classes do not clash. Second, the domain and range rules add; they never reject a triple. In XML for Contracts, an XSD rejected the invoice; an RDFS vocabulary is not that kind of schema. Third, to reject data: OWL can say that no person is a film, with owl:disjointWith, and an OWL reasoner, a program that applies a vocabulary’s rules, then reports that the graph contradicts itself. SHACL checks a graph against shapes, rules that each node must meet, as an XSD checks a document; it is a standard of the W3C, the World Wide Web Consortium, which writes the web’s standards, since 2017.
 
-Who won the award, and for which film, is a fact about three things: Murphy, the award and Oppenheimer. One triple links only two. The past papers give such a fact a node of its own, as MusicBrainz does for a member of a band (March 2023).""")
+Who won the award, and for which film, is a fact about three things: Murphy, the award and Oppenheimer. One triple links only two. The past papers give such a fact a node of its own, as MusicBrainz does for a member of a band (March 2023, March 2025). 2.6’s Answer in the notebook shows it as a blank node, written [ … ]: Murphy ex:won [ ex:award ex:award_bestactor ; ex:forFilm Oppenheimer ], three triples. The role that dune.ttl left out in Part 1, Chalamet as Paul Atreides in Dune, takes the same shape.""")
+
+
+
+@slide_fn
+def p2_must(C, O):
+    out = O["2.7"]
+    marks = [l.split("  ")[-1].split()[0] for l in out.splitlines()]
+    assert marks == ["✗", "✗", "✓", "✓", "✗"], out
+    assert (EX.directed, RDFS.domain, EX.Person) in VOCAB and (EX.directed, RDFS.range, EX.Film) in VOCAB
+    assert not list(VOCAB.objects(EX.directed, OWL.inverseOf)), "owl:inverseOf is the cell's own triple"
+    rules = ["ex:directed  rdfs:domain    ex:Person ;", "             rdfs:range     ex:Film ;",
+             "             owl:inverseOf  ex:directedBy .",
+             "ex:person_nm0898288 ex:directed ex:film_tt1160419 ."]
+    shown = "\n".join(f"{n:<5}{t}" for n, t in zip(["i.", "ii.", "iii.", "iv.", "v."], STATEMENTS))
+    body = f'''
+<div class="cols">
+<div class="stack grow"><p class="label">The rules, one from OWL, and the fact</p>{panel_code(rules, lang="turtle")}</div>
+<div class="stack" style="width:820px">{panel_out(shown, label="Which MUST be true?")}</div>
+</div>
+{panel_out(out, cls="fragment", label="Output · 2.7")}
+<p class="note fragment">iii and iv. i and ii swap the domain and the range; v is another URI: one character differs.</p>'''
+    return slide("p2-must", eyebrow=P2, tags=[turn("2.7", "2.7"), run("2.7"), ASK],
+                 title="Which of these MUST be true?", body=body, notes="""
+Your turn: 2.7, about six minutes. Ask first, with a show of hands for each statement.
+
+The two that must be true: iii, because the range of ex:directed is ex:Film, so whatever it points to is a film; and iv, because owl:inverseOf says that ex:directedBy is the same link the other way round, so the rule adds Dune ex:directedBy Villeneuve. i and ii swap the domain and the range: the domain gives a class to the subject, so Villeneuve is an ex:Person, and the range to the object. v is the trap: ex:film_tt1160418 differs from Dune’s URI, ex:film_tt1160419, by one character, so it is another node, and nothing at all is said about it. And a ✗ is not “false”: in an open world, the graph just does not say it.
+
+This is the April 2021 mock’s question 1(h), on Lantern’s data. The mock uses the Music Ontology: mo:listened has the domain foaf:Agent, the range mo:Performance and owl:inverseOf mo:listener. foaf: is FOAF, a shared vocabulary for people; Part 5 comes back to shared vocabularies. owl:inverseOf is not in movie_ontology.ttl: the cell adds it to a copy of the rules.""")

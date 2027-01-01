@@ -405,6 +405,15 @@ function addItem(pres, slide, it, n) {
       lineSpacing: it.lh * PT, paraSpaceBefore: 0, paraSpaceAfter: 0, fit: 'none', wrap: true,
       isTextBox: true, objectName: it.title ? 'Title' : name('Text'),
     });
+    if (it.tag === 'LI' && it.lines.length && it.lines[0].length) {
+      // A list item's bullet, where Chromium draws its marker: about 22 px left of the item's text
+      const st = it.lines[0][0].style;
+      slide.addText([{ text: '\u2022', options: { fontFace: SANS, fontSize: st.size * PT, color: col(st.color) } }], {
+        x: (it.x - 34) * IN, y: (it.y - lift(it.lh, it.font)) * IN, w: 24 * IN, h: it.lh * IN, margin: 0, valign: 'top',
+        align: 'center', lineSpacing: it.lh * PT, paraSpaceBefore: 0, paraSpaceAfter: 0, fit: 'none', wrap: false,
+        isTextBox: true, objectName: name('Bullet'),
+      });
+    }
   } else if (it.kind === 'icon' || it.kind === 'svg') {
     slide.addImage({
       data: `image/png;base64,${it.png}`, x: it.x * IN, y: it.y * IN, w: it.w * IN, h: it.h * IN,

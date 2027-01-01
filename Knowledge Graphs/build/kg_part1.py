@@ -4,7 +4,8 @@ import json
 from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answer, blank_code, fill_answer,
                  filled, panel_code, panel_answer, panel_out, recap, turn, run, ASK, FILL, slide, esc, _highlight)
 from kg_data import TEXT, lines_of, find_line, graph, CATALOGUE, EX
-from kg_opening import dune_lines
+from kg_opening import dune_lines, bullets
+from kg_helpers import run_helpers
 from kg_draw import Node, draw, alt_text
 
 P1 = "Part 1 · Facts as triples"
@@ -66,6 +67,13 @@ print()
 triples(g, subject=EX.person_nm3154303)
 '''
 N_CATALOGUE = len(CATALOGUE)
+# A second count, with a comma list: Nolan's entry in catalogue.ttl, as the file writes it
+NOLAN_AT = find_line("catalogue.ttl", "ex:person_nm0634240  a ex:Director")
+NOLAN_TTL = lines_of("catalogue.ttl", NOLAN_AT, NOLAN_AT + 2)
+assert NOLAN_TTL[-1].count(",") == 2 and NOLAN_TTL[-1].endswith("."), NOLAN_TTL
+NOLAN_CHECK = 'triples("catalogue.ttl", subject=EX.person_nm0634240)'
+assert len(list(CATALOGUE.triples((EX.person_nm0634240, None, None)))) == 5
+assert run_helpers(TEXT, NOLAN_CHECK).endswith("5 triples")
 N_DUNE = len(graph("dune.ttl"))
 
 CELLS.extend([
@@ -102,7 +110,9 @@ The URIs are built from the IMDb ids in `films.xml`: `ex:film_` and a film's id,
     answer("**9: three about each subject.** After a subject, each `;` starts another triple about the same subject, "
            "and the `.` ends its facts. `a` is a predicate too: `a ex:Film` is a triple. The past papers ask for a "
            "count like this in almost every sitting, usually with `,` as well: `ex:directed ex:film_A , ex:film_B` is "
-           "two triples."),
+           "two triples.\n\n"
+           "**Try it, with commas.** Nolan's entry in `catalogue.ttl` is\n\n```turtle\n" + "\n".join(NOLAN_TTL)
+           + "\n```\n\nCount its triples, then check your count: run `" + NOLAN_CHECK + "` in a new cell."),
 
     block("1.3", "1.4", "Write Interstellar's facts"),
     step("1.3", "Interstellar, written as triples",
@@ -174,20 +184,19 @@ Part 1 writes one film as facts, by hand, then converts the whole catalogue with
 
 @slide_fn
 def p1_facts(C, O):
-    facts = ["Film tt1160419 is a film.", "Its title is “Dune”.", "It came out in 2021.",
+    facts = ["Film tt1160419 is a film.", "Its title is “Dune”.", "It was released in 2021.",
              "Person nm0898288, Denis Villeneuve, directed it.", "Person nm3154303, Timothée Chalamet, acted in it."]
-    items = "".join(f"<li>{esc(f)}</li>" for f in facts)
     body = f'''
 <div class="cols">
 <div class="stack grow">
 <p class="label">films.xml · Dune, the first film</p>
 {panel_code_at([l[2:] for l in DUNE_XML], "xml", 20)}
 </div>
-<div class="card" style="width:560px"><p class="label">The same entry, as facts</p><ul class="list">{items}</ul></div>
+<div class="card" style="width:560px"><p class="label">The same entry, as facts</p>{bullets(esc(f) for f in facts)}</div>
 </div>
 <p class="note">Each fact has three parts: what it is about, a property, and a value or another thing. RDF writes every fact this way, as a triple.</p>'''
     return slide("p1-facts", eyebrow=P1, title="Dune as facts", body=body, notes="""
-The XML says it all at once, as a tree: the film holds its director and its cast. The same entry can be said as separate facts, each about one thing. The people’s names and kinds are facts too; the slide leaves them out to keep it short. The role in the cast list, Paul Atreides, is left out for now: it is a fact about Chalamet in this film, not about Chalamet or about the film, and the close comes back to it.""")
+The XML says it all at once, as a tree: the film holds its director and its cast. The same entry can be said as separate facts, each about one thing. The people’s names and kinds are facts too; the slide leaves them out to keep it short. The role in the cast list, Paul Atreides, is left out for now: it is a fact about Chalamet in this film, not about Chalamet or about the film alone. Part 2 comes back to it, in 2.6’s Answer: a fact about three things gets a node of its own, a blank node.""")
 
 
 @slide_fn
@@ -207,7 +216,7 @@ Both ids are IMDb’s. Wikidata records IMDb ids too: the 1984 film is its item 
 
 @slide_fn
 def p1_triple(C, O):
-    cards = [("Subject", "a URI: the thing that the fact is about"),
+    cards = [("Subject", "a URI, or a blank node (a node with no URI): the thing that the fact is about. Never a literal"),
              ("Predicate", "a URI: the property"),
              ("Object", "a URI: another thing, which has facts of its own; or a literal: a value, such as text, a number or a date")]
     cards_html = "".join(f'<div class="card"><h3>{a}</h3><p class="body">{esc(b)}</p></div>' for a, b in cards)
@@ -223,11 +232,11 @@ def p1_triple(C, O):
 <div class="cards three">{cards_html}</div>
 {draw(nodes, edges, 1664, 130, "The two triples drawn: " + alt_text(edges, nodes))}
 <div class="cols">
-<p class="note grow">Drawn as a graph, a URI is an oval and a literal a box; each triple is an arrow from subject to object. “Dune” is a literal: the path ends there.</p>
-<p class="note grow">A graph is a set of triples. Each subject and object is a node, and each predicate an edge from subject to object.</p>
+<p class="note grow">A URI is drawn as an oval, a literal as a box. “Dune” is a literal: the path ends there. A web address in quotes, "http://…", is a literal too: text, not a link.</p>
+<p class="note grow">A graph is a set of triples. Each subject and object is a node, and each predicate an edge, drawn as an arrow from subject to object.</p>
 </div>'''
     return slide("p1-triple", eyebrow=P1, title="A triple: subject, predicate, object", body=body, notes="""
-The difference between the two objects matters all day. A URI as an object is a link: from the director, you can follow it to the film, then to the film’s title and year. A literal is a dead end. If the data service wrote a film’s genre as the text “Science Fiction” instead of a URI, nothing could link to it: no other fact could be about that genre. The past papers ask this: why is a quoted URL a bug? Because "http://…" in quotes is text, not a link.""")
+The difference between the two objects matters all day. A URI as an object is a link: from the director, you can follow it to the film, then to the film’s title and year. A literal is a dead end. If the data service wrote a film’s genre as the text “Science Fiction” instead of a URI, nothing could link to it: no other fact could be about that genre. The past papers ask this: why is a quoted URL a bug? Because "http://…" in quotes is text, not a link (March 2025, question 4(d)). A subject is a URI or a blank node, never a literal: the past papers’ data uses blank nodes, and 2.6’s Answer shows one.""")
 
 
 @slide_fn
@@ -236,6 +245,7 @@ def p1_turtle(C, O):
     rows = [("@prefix ex: <…>", "ex:Film is short for http://example.org/movie#Film"),
             ("a", "is a: short for rdf:type"),
             (";", "another fact about the same subject"),
+            (",", "another object for the same subject and predicate"),
             (".", "the end of this subject’s facts"),
             ('"2021"^^xsd:integer', "a literal, with its datatype")]
     notes_html = "".join(f'<div class="ans"><p class="mono filled" style="width:340px">{esc(a)}</p><p class="why">{esc(b)}</p></div>'
@@ -261,14 +271,14 @@ def p1_count(C, O):
 {panel_code(TTL_HEAD + [""] + dune_lines(), lang="turtle", cls="grow")}
 <div class="stack" style="width:860px">
 {panel_out(out, cls="fragment", label="Output · triples(\"dune.ttl\")")}
-<p class="note fragment">Three about each subject. After the subject, each ; starts another triple, and . ends them. a ex:Film is a triple too.</p>
+<p class="note fragment">Three about each subject. After the subject, each <code>;</code> starts another triple, and <code>.</code> ends them. The line <code>a ex:Film</code> is a triple too. A <code>,</code> adds another object: <code>ex:directed ex:film_A , ex:film_B</code> is two triples.</p>
 </div>
 </div>'''
     return slide("p1-count", eyebrow=P1, tags=[run("1.2"), ASK], title="How many triples does dune.ttl hold?",
                  body=body, notes="""
 Ask for a number before you show the output. Common answers are 3 (one per subject) and 6 (forgetting the a lines). The output lists the nine triples, one per line, with the subject written out each time: that is what Turtle’s ; saves you from writing.
 
-The past papers ask this in almost every sitting, often with , as well: ex:directed ex:film_A , ex:film_B is two triples with the same subject and predicate.""")
+The past papers ask this in almost every sitting, often with , as well: ex:directed ex:film_A , ex:film_B is two triples with the same subject and predicate. The 1.2 Answer in the notebook has a second count to try, with commas: Nolan’s entry in catalogue.ttl, five triples.""")
 
 
 def graph_triples(name):
@@ -355,7 +365,7 @@ def p1_formats(C, O):
 <div class="stack grow"><p class="label">Turtle · dune.ttl</p>{panel_code(dune_lines()[:3], lang="turtle")}</div>
 <div class="stack grow"><p class="label">JSON-LD · 1.5</p>{panel_code(node, lang="json")}</div>
 </div>
-<div class="out"><p class="label">N-Triples · 1.5 · the film’s three lines of nine</p><p class="mono" style="font-size:18px">{nt_html}</p></div>
+<div class="out"><p class="label">N-Triples · 1.5 · the film’s three lines of nine</p><p class="mono" style="font-size:20px">{nt_html}</p></div>
 <p class="note">The film’s three triples, written three ways. A program reads any of them into the same graph.</p>'''
     return slide("p1-formats", eyebrow=P1, tags=[turn("1.5", "1.6"), run("1.5")],
                  title="The same triples, written three ways", body=body, notes="""
