@@ -21,6 +21,7 @@ three agree. The words after ``` say what a block is:
   tree, words, checks, contents
                                Part 1's invoice tree, the notebook's word list, the three checks,
                                and the list of chapters
+  nbtable cell="…"             the first table of the notebook's markdown cell that holds the text
 Any label="…" becomes the block's caption.
 """
 import html
@@ -207,7 +208,8 @@ def table(rows):
     head, body = cells[0], [r for r in cells[2:]]
     ths = "".join(f"<th>{inline(c)}</th>" for c in head)
     trs = "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body)
-    return f'<table><thead><tr>{ths}</tr></thead><tbody>{trs}</tbody></table>'
+    cls = ' class="long"' if len(body) > 12 else ""     # a long table may break across pages
+    return f'<table{cls}><thead><tr>{ths}</tr></thead><tbody>{trs}</tbody></table>'
 
 
 def options(info):
@@ -220,7 +222,8 @@ def options(info):
 class Notes:
     def __init__(self, C, O, cells):
         self.C, self.O = C, O
-        self.all_cells = "\n".join(c["source"] for c in cells)
+        self.cell_sources = [c["source"] for c in cells]
+        self.all_cells = "\n".join(self.cell_sources)
         self.words = next(c["source"] for c in cells if "**Words used today**" in c["source"])
         for prefix, uri in NS.items():
             assert f'{prefix.upper()} = "{uri}"' in self.all_cells, f"the Setup cell does not store {prefix}"
@@ -283,6 +286,10 @@ class Notes:
             return ""
         if kind == "tree":
             return figure(TREE.split("\n"), None, "invoice.xml · as a tree")
+        if kind == "nbtable":
+            source = next(c for c in self.cell_sources if opts["cell"] in c)
+            self.checked += 1
+            return table([l for l in source.split("\n") if l.startswith("|")])
         if kind == "words":
             rows = [l for l in self.words.split("\n") if l.startswith("|")]
             return table(rows)
@@ -415,6 +422,10 @@ table { width: 100%; border-collapse: collapse; font-size: 8.7pt; line-height: 1
 th { text-align: left; font-weight: 600; background: var(--sunken); border-bottom: 1px solid #c3cfda; }
 th, td { padding: 1.5mm 2mm; vertical-align: top; border-bottom: 1px solid var(--line); }
 td code, th code { font-size: 0.9em; }
+table.long { break-inside: auto; }
+table.long tr { break-inside: avoid; }
+table.long th, table.long td { padding: 1.15mm 2mm; }
+thead { display: table-header-group; }
 aside.box { margin: 4mm 0; padding: 2.6mm 4mm 0.6mm; border-left: 3px solid; border-radius: 0 3px 3px 0; break-inside: avoid; }
 aside.box p { margin-bottom: 2mm; }
 .box-title { font-size: 7.6pt; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1mm !important; }

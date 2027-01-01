@@ -12,7 +12,7 @@ The supplier and customer are the ones in the older files one folder up (`../inv
 |---|---|---|
 | `invoice.json` | The November invoice as Kopi Tech's billing service keeps it (JSON) | Part 1: the same invoice in two formats; Part 2: where each error came from |
 | `first-try.xml` | The XML that Kopi Tech's export code first wrote from `invoice.json`: well-formed, not valid, and with one wrong line amount | Part 2: the five errors; Part 3: the wrong total |
-| `second-try.xml` | The second try: the first try with its five schema errors fixed. Valid, but the technical support line still says 650.00, so it fails BR-CO-10. The Setup cell writes it, and step 2.6 writes the student's own copy over it | Part 2: what 2.6 should produce; Part 3: the business rules |
+| `second-try.xml` | The second try: the first try with its five schema errors fixed. Valid, but the technical support line still says 650.00, so it fails BR-CO-10. The Setup cell writes it, for Part 3. Step 2.6 writes the student's own second try to `my-second-try.xml`, so a student's edits cannot change Part 3's results | Part 2: what 2.6 should produce; Part 3: the business rules |
 | `invoice.xml` | The third try, which the network accepted | Parts 1–3 |
 | `invoice.xsd` | The schema that the network publishes (simplified) | Part 2 |
 | `invoice.dtd` | The same structure as a DTD, to show what a DTD cannot check | Part 2 |
@@ -50,7 +50,21 @@ The validator (`xmllint --schema`) reports each error once, at lines 4, 12, 41, 
 
 **The wrong amount.** The technical support line has a `UnitPrice` of 120.00 but a `LineAmount` of 650.00 (5 hours at last month's rate of 130.00), while the totals say 2000.00. The XSD cannot see this: every value has the right type. Peppol's business rule BR-CO-10, checked with Schematron after the XSD, can: `sum(//InvoiceLine/LineAmount) = //MonetaryTotal/LineExtensionAmount` is `true` for `invoice.xml` and `false` for `first-try.xml` and `second-try.xml` (2050 against 2000). A second rule finds the line: `//InvoiceLine[LineAmount != Quantity * UnitPrice]` keeps only technical support in both tries, and nothing in `invoice.xml`. Part 3 runs both rules on `second-try.xml`.
 
-**The second try.** In step 2.6 students write `second-try.xml`: the first try with its five errors fixed, which is `invoice.xml` except for the technical support line, still 650.00. It is valid against the XSD, and BR-CO-10 rejects it.
+**The second try.** In step 2.6 students write their own second try, `my-second-try.xml`: the first try with its five errors fixed, which is `invoice.xml` except for the technical support line, still 650.00. It is valid against the XSD, and BR-CO-10 rejects it. Part 3 reads `second-try.xml`, the same file as the Setup cell writes it, so a student who also changes the 650.00 in 2.6 still sees Part 3's results.
+
+## Files that the notebook's own cells write
+
+These are not in this folder: a cell writes each one when it runs, so that a student can see and change it.
+
+| File | Written by | What it shows |
+|---|---|---|
+| `slips.xml` | step 1.4 | three mistakes that give seven parser messages |
+| `fixed.xml` | step 1.5 | the three mistakes fixed: well-formed |
+| `my-second-try.xml` | step 2.6 | the student's own second try; 2.7 checks it against `invoice.xsd` |
+| `polonius.xml` | step 4.5, after the lecture | a `castItem` that `castlist.rng` rejects |
+| `one.xml`, `two.xml`, `three.xml` | practice P.11 | not well-formed: tags that do not nest ("Opening and ending tag mismatch: title line 1 and film"), an attribute given twice ("Attribute title redefined"), and two roots ("Extra content at the end of the document") |
+| `cast.dtd`, `cast.xml` | practice P.12 | a cast list with no namespace, not valid: "Element castItem content does not follow the DTD, expecting (role , roleDesc?), got (roleDesc role )" |
+| `film.xsd`, `film.xml` | practice P.13 | one film, not valid in two places: "Element 'film', attribute 'year': 'MMXXI' is not a valid value of the atomic type 'xs:positiveInteger'." and "Element 'director': The attribute 'name' is required but missing." |
 
 ## Checked XPath results (Part 3, and the practice)
 
@@ -72,6 +86,12 @@ Part 3 runs the business rules on `second-try.xml`, the valid file that the netw
 | `invoice.xml` | `sum(//InvoiceLine/LineAmount) = LineExtensionAmount` | false |
 | `second-try.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | Technical support (hours) |
 | `invoice.xml` | `//InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()` | (no results) |
+| `invoice.xml` | `/Invoice/InvoiceLine` | (no results) |
+| `invoice.xml` | `/Invoice/InvoiceLines/InvoiceLine/ItemName/text()` | Cloud hosting, November; Technical support (hours); SSL certificates; Domain renewals |
+| `invoice.xml` | `//LineAmount[currencyID='SGD']` | (no results) |
+| `invoice.xml` | `count(//LineAmount[@currencyID='SGD'])` | 4 |
+| `invoice-ubl.xml` | `//cac:InvoiceLine/cbc:LineExtensionAmount/@currencyID` (cac and cbc bound) | currencyID="SGD"; currencyID="SGD"; currencyID="SGD"; currencyID="SGD" |
+| `castlist.xml` | `//tei:roleDesc/text()` (tei bound) | Prince of Denmark, son to the late king; daughter to; son to |
 | `films.xml` | `//film/actor` | (no results) |
 | `films.xml` | `//film[year=2023]/@title` | (no results) |
 | `films.xml` | `//film[@year=2023]/@title` | title="Oppenheimer"; title="Barbie" |
