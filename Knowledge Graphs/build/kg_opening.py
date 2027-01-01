@@ -9,13 +9,13 @@ COLAB_URL = ("https://colab.research.google.com/github/sreent/data-management-in
 XML_LECTURE_QUOTE = "the films become a graph, in RDF, where each person is one node, whatever the number of films."
 TIME = [("", "Opening: Lantern’s three sources, and where RDF is used today", 10),
         ("1", "Facts as triples: one film from the catalogue, written in RDF", 25),
-        ("2", "One graph from two sources, and the vocabulary they share", 25),
+        ("2", "One graph from two sources, and the vocabulary they share", 30),
         ("", "Break", 30),
         ("3", "Questions as graph patterns: SPARQL on the merged graph", 30),
         ("4", "Missing facts and longer paths", 30),
         ("", "Break", 30),
         ("5", "Facts from Wikidata: Linked Data, and publishing the programme", 45),
-        ("", "Close: back to the question; a graph, tables or a tree", 15)]
+        ("", "Close: back to the question; a graph, tables or a tree", 10)]
 assert sum(m for _, _, m in TIME) == 240, TIME
 
 CELLS.extend([
@@ -44,7 +44,7 @@ This notebook goes with the Knowledge Graphs lecture. Each step on a slide has a
 
 **If you fall behind, or Colab restarts:** run the two Setup cells again. They write every file the lecture uses, except the files that your own steps write, such as `interstellar.ttl` in 1.3 and `converted.ttl` in 1.6. So you can go on from where the class is.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~25 min | Part 2 ~25 min | Break 30 min | Part 3 ~30 min | Part 4 ~30 min | Break 30 min | Part 5 ~45 min | Close ~15 min | **Total 4 h, including two breaks**
+**Time budget:** Opening and setup ~10 min | Part 1 ~25 min | Part 2 ~30 min | Break 30 min | Part 3 ~30 min | Part 4 ~30 min | Break 30 min | Part 5 ~45 min | Close ~10 min | **Total 4 h, including two breaks**
 
 **Tools required:** Google Colab, with Python's `rdflib`, and the `%%sparql` magic of `cellspell` for the queries
 

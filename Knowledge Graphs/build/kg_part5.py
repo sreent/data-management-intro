@@ -230,7 +230,7 @@ Tim Berners-Lee's four rules for Linked Data (2006): **1** use URIs as names for
     md(r'''
 #### Our own vocabulary, or a shared one?
 
-Lantern's `ex:` words say exactly what its programs need, such as `ex:hasGenre` and `ex:wonAward`, but only Lantern's programs know what they mean. schema.org is a vocabulary that search engines agreed on, for films, people, events and places: fewer words, some less exact, but read by search engines and other sites. The usual answer is both: keep your own words inside, and publish in the shared ones. Wikidata uses almost only its own properties; Carnegie Hall's data lab reuses others', mainly schema.org's (the March 2024 paper, question 2(d)). A web page carries the programme as JSON-LD, in a `<script type="application/ld+json">` element.
+Lantern's `ex:` words say exactly what its programs need, such as `ex:hasGenre` and `ex:wonAward`, but only Lantern's programs know what they mean. schema.org is a vocabulary that search engines agreed on, for films, people, events and places: fewer words, some less exact, but read by search engines and other sites. Two older shared vocabularies appear in the past papers: FOAF for people (`foaf:Person`, `foaf:Agent`, `foaf:name`) and Dublin Core for documents (`dct:title`, `dct:creator`, `dct:date`). Other shared vocabularies are older: FOAF (Friend of a Friend) for people, with foaf:Person, foaf:Agent and foaf:name, and Dublin Core for documents, with dct:title, dct:creator and dct:date. The April 2021 mock’s question 1(h) reads the Music Ontology, which reuses both. The usual answer is both: keep your own words inside, and publish in the shared ones. Wikidata uses almost only its own properties; Carnegie Hall's data lab reuses others', mainly schema.org's (the March 2024 paper, question 2(d)). A web page carries the programme as JSON-LD, in a `<script type="application/ld+json">` element.
 '''),
     block("5.8", "5.8", "Publishing the programme"),
     step("5.8", "Write the programme in schema.org's words, as JSON-LD",
@@ -494,7 +494,7 @@ SERVICE sends the part of the pattern in braces to Wikidata’s endpoint, with t
 @slide_fn
 def p5_reuse(C, O):
     cards = [("Lantern’s own words, ex:", "exactly what Lantern needs, such as ex:hasGenre and ex:wonAward; but only Lantern’s programs know what they mean"),
-             ("A shared vocabulary", "schema.org: search engines, and other sites, read schema:Movie and schema:director; fewer words, some less exact"),
+             ("A shared vocabulary", "schema.org, for search engines; FOAF, for people (foaf:Agent); Dublin Core, for documents (dct:date). Other programs know them; fewer words, some less exact"),
              ("Both, with a mapping", "keep ex: inside, and publish in schema.org’s words: a CONSTRUCT query maps one to the other (5.8)")]
     cards_html = "".join(f'<div class="card"><h3>{esc(a)}</h3><p class="body">{esc(b)}</p></div>' for a, b in cards)
     body = f'''<div class="cards three">{cards_html}</div>

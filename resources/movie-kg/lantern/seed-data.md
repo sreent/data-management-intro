@@ -91,6 +91,7 @@ The notebook's `infer()` applies these rules until they add nothing more. It doe
 | 2.4 | `✓ ex:film_tt0468569  a  ex:Film`, added by `ex:hasGenre rdfs:domain ex:Film` |
 | 2.5 | `8 new triples`: The Dark Knight and Lady Bird are films (the domain of `ex:hasGenre`), and the six people of the catalogue are persons (the subclass triples) |
 | 2.6 | `2 new triples` about Cillian Murphy, once a triple says that he won Best Actor: `a ex:Film`, from the domain of `ex:wonAward`, and `a ex:Person`, from the subclass rule |
+| 2.7 | the rules of `movie_ontology.ttl` plus one triple that the cell adds, `ex:directed owl:inverseOf ex:directedBy` (not in the file), on one fact, Villeneuve `ex:directed` Dune: of five statements, iii (`ex:film_tt1160419 a ex:Film`, from the range) and iv (`ex:film_tt1160419 ex:directedBy ex:person_nm0898288`, from `owl:inverseOf`) MUST be true; i and ii swap the domain and the range; v names `ex:film_tt1160149`, another URI |
 
 ## Checked results (Part 3)
 

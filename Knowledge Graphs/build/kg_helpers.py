@@ -7,7 +7,7 @@ import os
 import tempfile
 
 HELPERS_SRC = r'''
-from rdflib import Graph, Literal, Namespace, RDF, RDFS, XSD
+from rdflib import Graph, Literal, Namespace, RDF, RDFS, OWL, XSD
 from lxml import etree
 
 EX = Namespace("http://example.org/movie#")
@@ -95,12 +95,14 @@ def schema_json(graph, *ids):
 
 
 def _rules(g, vocabulary):
-    """What the vocabulary's three RDFS rules add to a graph, applied until they add nothing more:
-    {new triple: the vocabulary's triple that adds it}. The graph itself is not changed."""
+    """What the vocabulary's rules add to a graph, applied until they add nothing more: RDFS's three
+    (subclass, domain, range) and OWL's owl:inverseOf. {new triple: the vocabulary's triple that adds it}.
+    The graph itself is not changed."""
     voc = _graph(vocabulary)
     domains = sorted(voc.subject_objects(RDFS.domain))
     ranges = sorted(voc.subject_objects(RDFS.range))
     parents = sorted(voc.subject_objects(RDFS.subClassOf))
+    inverses = sorted(voc.subject_objects(OWL.inverseOf))
     known, new, changed = set(g), {}, True
     while changed:
         changed = False
@@ -110,6 +112,9 @@ def _rules(g, vocabulary):
                      if q == p and not isinstance(o, Literal)]   # a value's range is its datatype
             if p == RDF.type:
                 adds += [((s, RDF.type, d), (c, RDFS.subClassOf, d)) for c, d in parents if c == o]
+            if not isinstance(o, Literal):                           # the same link, the other way round
+                adds += [((o, q, s), (p1, OWL.inverseOf, q)) for p1, q in inverses if p1 == p]
+                adds += [((o, p1, s), (p1, OWL.inverseOf, q)) for p1, q in inverses if q == p]
             for t, why in adds:
                 if t not in known:
                     known.add(t)
@@ -135,6 +140,30 @@ def infer(source, vocabulary="movie_ontology.ttl", subject=None):
     for r in rows:
         print("  ".join(c.ljust(widths[i]) for i, c in enumerate(r)).rstrip())
     print(f"{len(rows)} new triple{'' if len(rows) == 1 else 's'}")
+
+
+def must_be_true(data, vocabulary, statements):
+    """For each statement, one triple per line in Turtle (with the ex: prefix), say whether it MUST be
+    true: the data says it, or the vocabulary's rules add it. Anything else does not follow, which does
+    not make it false: the graph may just not say it (Part 4)."""
+    g = _graph(data)
+    g.bind("ex", EX)
+    nm = g.namespace_manager
+    new = _rules(g, vocabulary)
+    rows = []
+    lines = [l.strip() for l in statements.strip().splitlines() if l.strip()]
+    for n, line in enumerate(lines):
+        t = next(iter(Graph().parse(data="@prefix ex: <http://example.org/movie#> .\n" + line, format="turtle")))
+        if t in g:
+            why = "✓ the data says it"
+        elif t in new:
+            why = "✓ from " + " ".join(x.n3(nm) for x in new[t])
+        else:
+            why = "✗ does not follow"
+        rows.append((["i.", "ii.", "iii.", "iv.", "v.", "vi.", "vii.", "viii."][n], "  ".join(_cells(t, nm)), why))
+    w0, w1 = (max(len(r[i]) for r in rows) for i in (0, 1))
+    for mark, shown, why in rows:
+        print(f"{mark.ljust(w0)}  {shown.ljust(w1)}  {why}")
 
 
 def check_by_hand(triple, source, vocabulary="movie_ontology.ttl"):

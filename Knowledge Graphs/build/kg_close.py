@@ -23,7 +23,7 @@ ANSWER = [
      "URIs built from IMDb ids, so a film has one URI in both sources and the merge joins them (Part 2). "
      "owl:sameAs joins names that differ (Part 5)."),
     ("3 · Shared vocabulary",
-     "ex:Film and ex:directed mean the same in both files. The vocabulary’s rules add what follows, "
+     "An ontology: ex:Film and ex:directed mean the same in both files, and its rules add what follows, "
      "such as every director being a person (Part 2)."),
     ("4 · Ask one query",
      "SPARQL matches one pattern across the merged graph: OPTIONAL for facts that may be missing, "
@@ -92,7 +92,7 @@ CELLS.extend([
     md(r'''
 ---
 
-## Close — Back to the question: a graph, tables or a tree (~15 min)
+## Close — Back to the question: a graph, tables or a tree (~10 min)
 
 ### Today's question
 
@@ -100,7 +100,7 @@ CELLS.extend([
 
 1. **Write triples.** `films.xml` became 37 triples (Part 1); the data service and Wikidata publish RDF already.
 2. **Shared names.** Lantern builds its URIs from IMDb ids, so a film has one URI in both sources, and merging the files joins them (Part 2). `owl:sameAs` joins names that differ, such as Lantern's and Wikidata's for the same director (Part 5).
-3. **Shared vocabulary.** `ex:Film` and `ex:directed` mean the same in both files. The vocabulary's rules add what follows, such as every director being a person (Part 2).
+3. **Shared vocabulary.** An ontology: `ex:Film` and `ex:directed` mean the same in both files, and its rules add what follows, such as every director being a person (Part 2).
 4. **Ask one query.** SPARQL matches one pattern across the merged graph: `OPTIONAL` for facts that may be missing (Part 4), a property path for links of any length (Parts 4 and 5).
 
 5.6 asked across all three sources at once: four files, 122 triples, seven rows. Two limits stay. The vocabulary adds facts but rejects none (Part 2), and a fact that no source holds is unknown, not false (Part 4).
@@ -139,14 +139,14 @@ SECTIONS["close"] = {"description": "Close: today's question answered, a graph, 
 @slide_fn
 def close_title(C, O):
     body = '''
-<p class="eyebrow">Close · 15 min</p>
+<p class="eyebrow">Close · 10 min</p>
 <h1>Back to the question: a graph, tables or a tree</h1>
 <p class="lede">Today’s question, answered. Then when a graph suits the data, and what comes next.</p>
 ''' + recap("In Part 5", "Wikidata gave the directors’ places of birth. One link for each director joined it to "
                          "Lantern’s graph, and one query asked across all three sources. CONSTRUCT wrote the "
                          "programme in schema.org’s words.")
     return slide("close-title", body=body, cls="opener", notes="""
-Fifteen minutes: about five for today’s question, five for choosing a model, and three for the next lecture.""")
+Ten minutes: about four for today’s question, four for choosing a model, and two for the next lecture.""")
 
 
 @slide_fn
