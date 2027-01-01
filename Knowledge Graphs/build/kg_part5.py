@@ -349,8 +349,8 @@ This is the March 2022 paper’s question 3(b) and (c): people born in New York 
 CHAIN = [("v", "wd:Q548823", "Denis Villeneuve"), ("g", "wd:Q5533651", "Gentilly"), ("b1", "wd:Q141542", "Bécancour"),
          ("b2", "wd:Q1019386", "Bécancour"), ("c", "wd:Q764294", "Centre-du-Québec"), ("q", "wd:Q176", "Quebec"),
          ("ca", "wd:Q16", "Canada")]
-CHAIN_AT = {"v": (150, 45), "g": (560, 45), "b1": (970, 45), "b2": (1400, 45), "c": (1400, 225), "q": (970, 225),
-            "ca": (560, 225)}
+CHAIN_AT = {"v": (150, 45), "g": (560, 45), "b1": (970, 45), "b2": (1400, 45), "c": (1400, 200), "q": (970, 200),
+            "ca": (560, 200)}
 
 
 @slide_fn
@@ -371,7 +371,7 @@ def p5_chain(C, O):
 {panel_out(chr(10).join(l for l in _out_lines(out) if l.strip()), label="Output · 5.4")}
 </div>
 </div>
-{draw(nodes, edges, 1664, 270, "Villeneuve’s place of birth and the places it is in: " + alt_text(edges, nodes), cls="fragment")}
+<div style="margin-top:24px">{draw(nodes, edges, 1664, 245, "Villeneuve’s place of birth and the places it is in: " + alt_text(edges, nodes), cls="fragment")}</div>
 <p class="note fragment">wdt:P19, then wdt:P131 five times. Two different places are called Bécancour: the city, and the regional county municipality it is in.</p>'''
     return slide("p5-chain", eyebrow=P5, tags=[run("5.4")], title="Follow the places that Gentilly is in", body=body,
                  notes="""
@@ -383,9 +383,9 @@ The * includes zero steps, so the path also finds a person whose place of birth 
 @slide_fn
 def p5_linked(C, O):
     rules = [("1 · Use URIs as names for things", "wd:Q25191 names Christopher Nolan; ex:film_tt1160419 names Dune"),
-             ("2 · Use HTTP URIs, so that people can look them up", "http://www.wikidata.org/entity/Q25191 is a web address"),
-             ("3 · When a URI is looked up, send useful information, in RDF", "a program that asks for text/turtle gets Nolan’s triples; a browser gets a page"),
-             ("4 · Include links to other URIs", "Wikidata links Nolan to his IMDb id; Lantern will link its people to Wikidata")]
+             ("2 · Use HTTP URIs, which can be looked up", "http://www.wikidata.org/entity/Q25191 is a web address, so people and programs can look the name up"),
+             ("3 · Send useful information, in RDF", "when someone looks a URI up: a program that asks for text/turtle gets Nolan’s triples; a browser gets a page"),
+             ("4 · Include links to other URIs", "so that more can be found: Wikidata links Nolan to his IMDb id; Lantern will link its people to Wikidata")]
     cards = "".join(f'<div class="card"><h3>{esc(a)}</h3><p class="body">{esc(b)}</p></div>' for a, b in rules)
     body = f'''<div class="cards two">{cards}</div>
 <p class="note">A data dump is one big file, fetched whole. Linked Data lets a program follow one URI at a time, as a browser follows links.</p>'''
@@ -494,7 +494,7 @@ SERVICE sends the part of the pattern in braces to Wikidata’s endpoint, with t
 @slide_fn
 def p5_reuse(C, O):
     cards = [("Lantern’s own words, ex:", "exactly what Lantern needs, such as ex:hasGenre and ex:wonAward; but only Lantern’s programs know what they mean"),
-             ("A shared vocabulary, schema.org", "search engines, and other sites, read schema:Movie and schema:director; fewer words, some less exact"),
+             ("A shared vocabulary", "schema.org: search engines, and other sites, read schema:Movie and schema:director; fewer words, some less exact"),
              ("Both, with a mapping", "keep ex: inside, and publish in schema.org’s words: a CONSTRUCT query maps one to the other (5.8)")]
     cards_html = "".join(f'<div class="card"><h3>{esc(a)}</h3><p class="body">{esc(b)}</p></div>' for a, b in cards)
     body = f'''<div class="cards three">{cards_html}</div>

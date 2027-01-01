@@ -17,16 +17,16 @@ assert QUESTION in (Path(__file__).parent / "kg_opening.py").read_text(), "the c
 
 # The answer, in four steps, each where the lecture showed it
 ANSWER = [
-    ("1 · Write each source as triples",
-     "films.xml became 37 triples (Part 1). The data service and Wikidata publish RDF already."),
-    ("2 · Give each thing one name",
+    ("1 · Write triples",
+     "films.xml became 37 triples (Part 1); the data service and Wikidata publish RDF already."),
+    ("2 · Shared names",
      "URIs built from IMDb ids, so a film has one URI in both sources and the merge joins them (Part 2). "
      "owl:sameAs joins names that differ (Part 5)."),
-    ("3 · Share a vocabulary",
+    ("3 · Shared vocabulary",
      "ex:Film and ex:directed mean the same in both files. The vocabulary’s rules add what follows, "
      "such as every director being a person (Part 2)."),
-    ("4 · Ask with one pattern",
-     "SPARQL matches a pattern across the merged graph: OPTIONAL for facts that may be missing, "
+    ("4 · Ask one query",
+     "SPARQL matches one pattern across the merged graph: OPTIONAL for facts that may be missing, "
      "a property path for links of any length (Parts 3–5)."),
 ]
 assert len(CATALOGUE) == 37 and (EX.Director, RDFS.subClassOf, EX.Person) in VOCAB
@@ -98,10 +98,10 @@ CELLS.extend([
 
 *''' + QUESTION.replace("’", "'") + r'''*
 
-1. **Write each source as triples.** `films.xml` became 37 triples (Part 1). The data service and Wikidata publish RDF already.
-2. **Give each thing one name.** Lantern builds its URIs from IMDb ids, so a film has one URI in both sources, and merging the files joins them (Part 2). `owl:sameAs` joins names that differ, such as Lantern's and Wikidata's for the same director (Part 5).
-3. **Share a vocabulary.** `ex:Film` and `ex:directed` mean the same in both files. The vocabulary's rules add what follows, such as every director being a person (Part 2).
-4. **Ask with one pattern.** SPARQL matches a pattern across the merged graph: `OPTIONAL` for facts that may be missing (Part 4), a property path for links of any length (Parts 4 and 5).
+1. **Write triples.** `films.xml` became 37 triples (Part 1); the data service and Wikidata publish RDF already.
+2. **Shared names.** Lantern builds its URIs from IMDb ids, so a film has one URI in both sources, and merging the files joins them (Part 2). `owl:sameAs` joins names that differ, such as Lantern's and Wikidata's for the same director (Part 5).
+3. **Shared vocabulary.** `ex:Film` and `ex:directed` mean the same in both files. The vocabulary's rules add what follows, such as every director being a person (Part 2).
+4. **Ask one query.** SPARQL matches one pattern across the merged graph: `OPTIONAL` for facts that may be missing (Part 4), a property path for links of any length (Parts 4 and 5).
 
 5.6 asked across all three sources at once: four files, 122 triples, seven rows. Two limits stay. The vocabulary adds facts but rejects none (Part 2), and a fact that no source holds is unknown, not false (Part 4).
 
@@ -189,7 +189,7 @@ def close_next(C, O):
 <div class="stack grow">
 <p class="label">One transfer in RDF, with the Property Graphs lab’s words</p>
 {_rdf_transfer()}
-<p class="label">The same transfer in a property graph</p>
+<p class="label" style="margin-top:44px">The same transfer in a property graph</p>
 {_pg_transfer()}
 </div>
 <p class="note" style="width:440px">A compliance team follows money from acct_2049 through transfers of more than $5,000. A property path cannot test each link it follows, and in RDF the amount needs a node for the transfer. A property graph puts it on the edge.</p>

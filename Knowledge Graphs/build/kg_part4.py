@@ -289,7 +289,7 @@ def p4_paths(C, O):
     body = f'''
 <p class="note">A property path follows several predicates in one step of a pattern, so the nodes in between need no variables.</p>
 <div class="out"><p class="label">Property paths</p>{rows_html}</div>
-{draw(nodes, edges, 1664, 200, "Chalamet’s two films and their directors: " + alt_text(edges, nodes))}
+<div style="margin-top:16px">{draw(nodes, edges, 1664, 200, "Chalamet’s two films and their directors: " + alt_text(edges, nodes))}</div>
 <p class="note">ex:actedIn/^ex:directed, from Chalamet: along an arrow to a film, then back along an arrow to its director.</p>'''
     return slide("p4-paths", eyebrow=P4, title="Property paths", body=body, notes="""
 A property path is a short way of writing a chain of patterns. / is a sequence; ^ turns a predicate round; * and + repeat it, * with zero steps included and + without; | is either. The nodes in between have no variables, so they cannot be selected.

@@ -355,7 +355,7 @@ def p1_formats(C, O):
 <div class="stack grow"><p class="label">Turtle · dune.ttl</p>{panel_code(dune_lines()[:3], lang="turtle")}</div>
 <div class="stack grow"><p class="label">JSON-LD · 1.5</p>{panel_code(node, lang="json")}</div>
 </div>
-<div class="out"><p class="label">N-Triples · 1.5 · the film’s three lines of nine</p><p class="mono" style="font-size:18px">{nt_html}</p></div>
+<div class="out"><p class="label">N-Triples · 1.5 · the film’s three lines of nine</p><p class="mono" style="font-size:20px">{nt_html}</p></div>
 <p class="note">The film’s three triples, written three ways. A program reads any of them into the same graph.</p>'''
     return slide("p1-formats", eyebrow=P1, tags=[turn("1.5", "1.6"), run("1.5")],
                  title="The same triples, written three ways", body=body, notes="""
