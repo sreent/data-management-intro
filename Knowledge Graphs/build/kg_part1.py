@@ -5,6 +5,7 @@ from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answe
                  filled, panel_code, panel_answer, panel_out, recap, turn, run, ASK, FILL, slide, esc, _highlight)
 from kg_data import TEXT, lines_of, find_line, graph, CATALOGUE, EX
 from kg_opening import dune_lines
+from kg_draw import Node, draw, alt_text
 
 P1 = "Part 1 · Facts as triples"
 
@@ -201,7 +202,7 @@ def p1_dunes(C, O):
     return slide("p1-dunes", eyebrow=P1, title="Which Dune?", body=body, notes="""
 Two films are called Dune: David Lynch’s of 1984 and Denis Villeneuve’s of 2021. A program that joined two sources on the title would join facts about different films. The textbook calls this “strings versus things”: a string is a name; a thing needs an identifier.
 
-Both ids are IMDb’s, and Wikidata links them to its own items for the two films (Q114819, the 1984 film; Q60834962, the 2021 film), which Part 5 uses. example.org is a domain kept for examples, so the URIs here name nothing on the real web; Part 5 looks up URIs that do.""")
+Both ids are IMDb’s. Wikidata records IMDb ids too: the 1984 film is its item Q114819, the 2021 film Q60834962. Part 5 finds Lantern’s directors on Wikidata by their IMDb ids in just this way. example.org is a domain kept for examples, so the URIs here name nothing on the real web; Part 5 looks up URIs that do.""")
 
 
 @slide_fn
@@ -214,11 +215,15 @@ def p1_triple(C, O):
     for e in examples:   # both are facts of dune.ttl
         s, p, o = e.rstrip(" .").split(None, 2)
         assert any(l.strip().startswith(p) and o in l for l in dune_lines()), e
+    nodes = {"p": Node("ex:person_nm0898288", 180, 96), "f": Node("ex:film_tt1160419", 820, 96),
+             "d": Node('"Dune"', 1420, 96, kind="literal")}
+    edges = [("p", "f", "ex:directed"), ("f", "d", "ex:hasTitle")]
+    assert drawn_triples(nodes, edges) <= graph_triples("dune.ttl")
     body = f'''
 <div class="cards three">{cards_html}</div>
-{panel_code(examples, lang="turtle")}
+{draw(nodes, edges, 1664, 130, "The two triples drawn: " + alt_text(edges, nodes))}
 <div class="cols">
-<p class="note grow">“Dune” is a literal: a value, and the path ends there. ex:film_tt1160419 is a URI: follow it to the film’s own facts.</p>
+<p class="note grow">Drawn as a graph, a URI is an oval and a literal a box; each triple is an arrow from subject to object. “Dune” is a literal: the path ends there.</p>
 <p class="note grow">A graph is a set of triples. Each subject and object is a node, and each predicate an edge from subject to object.</p>
 </div>'''
     return slide("p1-triple", eyebrow=P1, title="A triple: subject, predicate, object", body=body, notes="""
@@ -264,6 +269,44 @@ def p1_count(C, O):
 Ask for a number before you show the output. Common answers are 3 (one per subject) and 6 (forgetting the a lines). The output lists the nine triples, one per line, with the subject written out each time: that is what Turtle’s ; saves you from writing.
 
 The past papers ask this in almost every sitting, often with , as well: ex:directed ex:film_A , ex:film_B is two triples with the same subject and predicate.""")
+
+
+def graph_triples(name):
+    """A Turtle file's triples as the drawings write them: prefixed names, a for rdf:type, literals in Turtle."""
+    from rdflib import RDF
+    g = graph(name)
+    g.bind("ex", EX)
+    return {tuple("a" if x == RDF.type else x.n3(g.namespace_manager) for x in t) for t in g}
+
+
+def drawn_triples(nodes, edges):
+    return {(nodes[a].text, pred, nodes[b].text) for a, b, pred, *_ in edges}
+
+
+DUNE_NODES = {
+    "director": Node("ex:Director", 250, 40), "film_class": Node("ex:Film", 832, 40), "actor": Node("ex:Actor", 1414, 40),
+    "v": Node("ex:person_nm0898288", 250, 265), "f": Node("ex:film_tt1160419", 832, 265),
+    "c": Node("ex:person_nm3154303", 1414, 265),
+    "vn": Node('"Denis Villeneuve"', 250, 490, kind="literal"), "t": Node('"Dune"', 640, 490, kind="literal"),
+    "y": Node('"2021"^^xsd:integer', 1024, 490, kind="literal"),
+    "cn": Node('"Timothée Chalamet"', 1414, 490, kind="literal"),
+}
+DUNE_EDGES = [("v", "director", "a"), ("v", "f", "ex:directed"), ("v", "vn", "ex:hasName"),
+              ("f", "film_class", "a"), ("f", "t", "ex:hasTitle", {"side": "left", "t": 0.55}),
+              ("f", "y", "ex:releaseYear", {"side": "right", "t": 0.55}),
+              ("c", "actor", "a"), ("c", "f", "ex:actedIn"), ("c", "cn", "ex:hasName")]
+
+
+@slide_fn
+def p1_graph(C, O):
+    assert drawn_triples(DUNE_NODES, DUNE_EDGES) == graph_triples("dune.ttl"), "the drawing is not dune.ttl"
+    body = f'''
+{draw(DUNE_NODES, DUNE_EDGES, 1664, 530, "Dune’s nine triples drawn as a graph: " + alt_text(DUNE_EDGES, DUNE_NODES))}
+<p class="note">Three subjects, nine edges. The film is one node, and both people point to it. a is an edge too: it points to a class, which is a node.</p>'''
+    return slide("p1-graph", eyebrow=P1, title="Dune’s nine triples, drawn as a graph", body=body, notes="""
+The same nine triples as dune.ttl, drawn: each subject and object is a node, each triple an arrow from its subject to its object, labelled with the predicate. Ovals are URIs, grey boxes are literals. The film is one node in the middle; the director and the actor each have an arrow to it. The three classes at the top are nodes too: a, short for rdf:type, is an edge like any other.
+
+Point out what the tree of films.xml could not show: the arrows go from the people to the film, not from the film down to its cast. A second film by Villeneuve would be one more node with one more arrow from the same person.""")
 
 
 @slide_fn
@@ -321,27 +364,34 @@ Your turn: 1.5 and 1.6, about six minutes. Before 1.6, ask the question on the n
 N-Triples is the plainest: one triple per line, every URI in full between < and >, a . at the end; it is easy for programs to write and to split. JSON-LD is JSON: each subject is an object, with its URI under @id and its class under @type, and the @context says what ex: stands for. Web pages carry RDF this way; Part 5 writes Lantern’s programme as JSON-LD. A third format, RDF/XML, writes triples as XML; the past papers ask for another serialisation than the one shown, and any of these is an answer.""")
 
 
+CHALAMET_NODES = {"n": Node('"Timothée Chalamet"', 170, 75, kind="literal"), "c": Node(CHALAMET, 700, 75),
+                  "d": Node("ex:film_tt1160419", 1400, 30), "i": Node("ex:film_tt0816692", 1400, 120)}
+CHALAMET_EDGES = [("c", "n", "ex:hasName"), ("c", "d", "ex:actedIn", {"side": "above"}),
+                  ("c", "i", "ex:actedIn", {"side": "below"})]
+
+
 @slide_fn
 def p1_catalogue(C, O):
     loop = [l[4:] for l in C["1.6"].split("\n") if "for actor in" in l or l.startswith("        ")]
     assert len(loop) == 5 and loop[0].startswith("for actor in"), loop
     out = O["1.6"]
     assert out.startswith(f"converted.ttl: {N_CATALOGUE} triples, the same as catalogue.ttl"), out
+    assert drawn_triples(CHALAMET_NODES, CHALAMET_EDGES) <= graph_triples("catalogue.ttl"), "the drawing is not in catalogue.ttl"
     assert out.count("ex:hasName") == 1 and out.count("ex:actedIn") == 2, out
     body = f'''
 <div class="cols">
 <div class="stack grow">
 <p class="label">1.6 · the loop over each film’s actors</p>
 {panel_code(loop, lang="py")}
-<p class="note">For each of his two films, the cell adds Chalamet’s name again.</p>
 </div>
 <div class="stack" style="width:760px">
 {panel_out(out, cls="fragment", label="Output · 1.6")}
-<p class="note fragment">Once. A graph is a set of triples: adding a triple that is already there changes nothing. Chalamet is one node, with two edges.</p>
+<p class="note fragment">Once: adding a triple that is already there changes nothing. Chalamet is one node, with two edges.</p>
 </div>
-</div>'''
+</div>
+{draw(CHALAMET_NODES, CHALAMET_EDGES, 1664, 150, "Chalamet’s node: " + alt_text(CHALAMET_EDGES, CHALAMET_NODES), cls="fragment")}'''
     return slide("p1-catalogue", eyebrow=P1, tags=[run("1.6"), ASK],
                  title="Chalamet is in two films. How many times is his name stored?", body=body, notes=f"""
-Ask first. Most say twice, as in films.xml, where he appears inside each of his two films. The graph stores his name once: a graph is a set, so the second copy of the same triple changes nothing. Chalamet is one node, with one name and two ex:actedIn edges. This is what XML for Contracts promised: in a graph, each person is one node, whatever the number of films.
+Ask first: for each of his two films, the loop adds Chalamet’s name again. Most say twice, as in films.xml, where he appears inside each of his two films. The graph stores his name once: a graph is a set, so the second copy of the same triple changes nothing. Chalamet is one node, with one name and two ex:actedIn edges. This is what XML for Contracts promised: in a graph, each person is one node, whatever the number of films.
 
 The cell also checks its work: converted.ttl has the same {N_CATALOGUE} triples as catalogue.ttl, the file that Part 2 reads. 1.3’s rules, run on all five films, give the catalogue.""")

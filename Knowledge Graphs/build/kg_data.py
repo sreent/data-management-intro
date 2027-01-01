@@ -18,6 +18,8 @@ FILES = {
     # The film data service's file and the vocabulary: the files the SPARQL labs download, unchanged
     "source_b.ttl": RES / "movie-kg" / "source_b.ttl",
     "movie_ontology.ttl": RES / "movie-kg" / "movie_ontology.ttl",
+    # Wikidata's facts about the three directors, as Wikidata gave them on 2027-01-01 (seed-data.md has the query)
+    "wikidata.ttl": RES / "movie-kg" / "lantern" / "wikidata.ttl",
 }
 
 TEXT = {name: path.read_text(encoding="utf-8") for name, path in FILES.items()}
@@ -91,6 +93,17 @@ assert (len(SOURCE_B), N_GENRES, len(FILMS_B), N_AWARDS) == (36, 6, 7, 3)
 assert (len(VOCAB), N_CLASSES, N_PROPERTIES) == (34, 6, 9)
 assert (EX.wonAward, RDFS.domain, EX.Film) in VOCAB and (EX.hasGenre, RDFS.domain, EX.Film) in VOCAB
 assert (EX.person_nm0614165, RDF.type, EX.Actor) in CATALOGUE, "Cillian Murphy is an actor in the catalogue"
+
+
+# Part 5: the Wikidata extract holds the three directors, found by the IMDb ids that the catalogue uses
+WD = Namespace("http://www.wikidata.org/entity/")
+WDT = Namespace("http://www.wikidata.org/prop/direct/")
+WIKIDATA = graph("wikidata.ttl")
+DIRECTOR_IDS = {"nm0634240": WD.Q25191, "nm0898288": WD.Q548823, "nm1950086": WD.Q271967}
+assert {str(o): s for s, o in WIKIDATA.subject_objects(WDT.P345)} == DIRECTOR_IDS, "wikidata.ttl's directors"
+assert {EX["person_" + i] for i in DIRECTOR_IDS} == set(CATALOGUE.subjects(RDF.type, EX.Director))
+assert len(WIKIDATA) == 46 and not {l.language for l in WIKIDATA.objects(WD.Q25191, RDFS.label)} - {"mul"}, \
+    "Nolan's name is labelled mul only, as on 2027-01-01"
 
 
 def helpers_files():

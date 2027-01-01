@@ -78,6 +78,7 @@ This notebook goes with the Knowledge Graphs lecture. Each step on a slide has a
 | Wikidata | the public knowledge graph; `wd:Q…` names an item, and `wdt:P…` a property |
 | endpoint | a web address that answers SPARQL queries |
 | Linked Data | data published with URIs that a program can look up, and links to other data |
+| link | a triple whose subject and object belong to two different datasets, such as `owl:sameAs` |
 | schema.org | the vocabulary that web pages use to describe films, events and products for search engines |
 
 ---

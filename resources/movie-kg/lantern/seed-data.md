@@ -13,6 +13,7 @@ The vocabulary is the textbook's (Chapters 8 and 9): `ex:` is `http://example.or
 | `catalogue.ttl` | `../films.xml` converted by the rules below | Part 1: step 1.6 converts the file again and checks that it gives the same triples; Part 2 merges it with `../source_b.ttl` |
 | `../source_b.ttl` | the film data service's file: 6 genres, the genres of 7 films, 3 awards and the film that won them (the file the SPARQL labs download, unchanged) | Part 2: merged with `catalogue.ttl` (2.1–2.2) |
 | `../movie_ontology.ttl` | the vocabulary both files use: 6 classes and 9 properties, with `rdfs:subClassOf`, `rdfs:domain` and `rdfs:range` (the file the SPARQL labs download, unchanged) | Part 2: two of its entries (2.3) and its three rules (2.4–2.6) |
+| `wikidata.ttl` | 46 triples that Wikidata gave about the three directors on 2027-01-01 (see below) | Part 5: the directors' names and places of birth (5.1–5.4), and the query across all three sources (5.6) |
 
 The build checks that `catalogue.ttl` is exactly `../films.xml` converted, that `dune.ttl` is exactly Dune's triples in it, and that no triple is in both `catalogue.ttl` and `../source_b.ttl`.
 
@@ -128,3 +129,50 @@ Wikidata, checked on 2027-01-01 (property P166, award received, with the ceremon
 | Dune | Q60834962 | 2, at the 94th Academy Awards: Cinematography, Original Score |
 | Interstellar | Q13417189 | 1, at the 87th Academy Awards: Visual Effects |
 | Barbie | (by IMDb id tt1517268) | none on the film itself |
+
+## The Wikidata extract (Part 5)
+
+`wikidata.ttl` holds what Wikidata gave on 2027-01-01 for the three directors, found by the IMDb ids of the catalogue (`wdt:P345`): each director's name (`rdfs:label`, in English or `mul`), date of birth (`wdt:P569`) and place of birth (`wdt:P19`), and each place that a birthplace is in (`wdt:P131`, with its name). Wikidata's data is free to reuse (CC0). It was fetched from https://query.wikidata.org/sparql with this query:
+
+```sparql
+PREFIX wdt:  <http://www.wikidata.org/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+CONSTRUCT {
+  ?person wdt:P345 ?imdb ; rdfs:label ?name ; wdt:P569 ?born ; wdt:P19 ?place .
+  ?p rdfs:label ?pName ; wdt:P131 ?up .
+} WHERE {
+  VALUES ?imdb { "nm0634240" "nm0898288" "nm1950086" }
+  ?person wdt:P345 ?imdb ; wdt:P19 ?place .
+  { ?person rdfs:label ?name . FILTER (LANG(?name) IN ("en", "mul")) }
+  UNION { ?person wdt:P569 ?born }
+  UNION { ?place wdt:P131* ?p . ?p rdfs:label ?pName . FILTER (LANG(?pName) IN ("en", "mul")) }
+  UNION { ?place wdt:P131* ?p . ?p wdt:P131 ?up . ?place wdt:P131* ?up }
+}
+```
+
+| Director | IMDb id | Wikidata item | Name labels | Place of birth, then the places it is in |
+|----------|---------|---------------|-------------|------------------------------------------|
+| Christopher Nolan | nm0634240 | Q25191 | `mul` only | City of Westminster (Q179351), Greater London (Q23306, the ceremonial county), Greater London (Q23939248, the region), England (Q21), United Kingdom (Q145) |
+| Denis Villeneuve | nm0898288 | Q548823 | `en` and `mul` | Gentilly (Q5533651, a sector of the city of Bécancour), Bécancour (Q141542, the city), Bécancour (Q1019386, the regional county municipality), Centre-du-Québec (Q764294), Quebec (Q176), Canada (Q16) |
+| Greta Gerwig | nm1950086 | Q271967 | `en` and `mul` | Sacramento (Q18013), Sacramento County (Q108131), California (Q99), United States (Q30) |
+
+Nolan's name has no `en` label on Wikidata: a query that filters names with `LANG(?name) = "en"` finds two of the three directors (5.1). Wikidata began using `mul` in 2024 for names that are the same in every language. The live Wikidata may have changed since the extract: each step says how to run its query there.
+
+## Files that the notebook's own cells write (Part 5)
+
+| File | Written by | What it shows |
+|------|------------|---------------|
+| `links.ttl` | step 5.5 | three `owl:sameAs` links from Lantern's directors to their Wikidata items |
+
+## Checked results (Part 5)
+
+| Step | What it prints |
+|------|----------------|
+| 5.1 | `✓ Loaded: wikidata.ttl (46 triples)`, then 2 rows: Villeneuve and Gerwig; Nolan is missing (his name is labelled `mul`) |
+| 5.2 | 3 rows: nm0634240 City of Westminster, nm0898288 Gentilly, nm1950086 Sacramento |
+| 5.3 | `(no results)`: no director has `wdt:P19 wd:Q16` |
+| 5.4 | 1 row: nm0898288, with `wdt:P19/wdt:P131*` |
+| 5.5 | `Writing links.ttl` |
+| 5.6 | on the four files, `122 triples in the merged graph`, then 7 rows: each film, its director, the director's place of birth, and its awards (Oppenheimer three times) |
+| 5.7 | live, with `SERVICE`: 3 rows, each director's name and place of birth |
+| 5.8 | `24 triples in schema.org's words`, then Dune's and Villeneuve's nodes as JSON-LD |

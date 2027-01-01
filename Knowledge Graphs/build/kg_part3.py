@@ -6,6 +6,8 @@ from rdflib import URIRef
 from kit import (CELLS, SECTIONS, slide_fn, md, code, check, block, step, expect, answer, blank_code, fill_answer,
                  fill, filled, panel_code, panel_answer, panel_out, pill, recap, turn, run, ASK, FILL, slide, esc)
 from kg_data import CATALOGUE, SOURCE_B, MERGED
+from kg_draw import Node, draw, alt_text, legend
+from kg_part1 import graph_triples
 
 P3 = "Part 3 · Questions as graph patterns"
 FIX = pill("ask", "Fix the query", "Wrench")
@@ -309,6 +311,35 @@ def p3_join(C, O):
 Ask first. Some say once, because Part 1 showed that the graph stores his name once. The result has it three times: a row is one match of all three patterns, and Nolan’s node is in three matches, one with each of his films.
 
 The join is the shared variable: ?film is in the first two patterns, so the title and the director must belong to the same film; ?person is in the last two, so the name is the director’s. The next slide writes the same query in SQL.""")
+
+
+# 3.2's pattern (top row) and one of its five matches (bottom row), each variable above its value
+COLS = [160, 665, 1163, 1568]
+SHAPE_NODES = {"vd": Node("?director", COLS[0], 50, kind="var"), "vp": Node("?person", COLS[1], 50, kind="var"),
+               "vf": Node("?film", COLS[2], 50, kind="var"), "vt": Node("?title", COLS[3], 50, kind="var"),
+               "d": Node('"Denis Villeneuve"', COLS[0], 330, kind="literal"),
+               "p": Node("ex:person_nm0898288", COLS[1], 330), "f": Node("ex:film_tt1160419", COLS[2], 330),
+               "t": Node('"Dune"', COLS[3], 330, kind="literal")}
+SHAPE_EDGES = [("vp", "vd", "ex:hasName", {"style": "var"}), ("vp", "vf", "ex:directed", {"style": "var"}),
+               ("vf", "vt", "ex:hasTitle", {"style": "var"}),
+               ("p", "d", "ex:hasName"), ("p", "f", "ex:directed"), ("f", "t", "ex:hasTitle"),
+               ("vd", "d", "", {"style": "bind", "head": False}), ("vp", "p", "", {"style": "bind", "head": False}),
+               ("vf", "f", "", {"style": "bind", "head": False}), ("vt", "t", "", {"style": "bind", "head": False})]
+
+
+@slide_fn
+def p3_shape(C, O):
+    match = {(SHAPE_NODES[a].text, pred, SHAPE_NODES[b].text) for a, b, pred, *_ in SHAPE_EDGES[3:6]}
+    assert match <= graph_triples("catalogue.ttl"), match
+    assert "Denis Villeneuve" in O["3.2"] and "Dune" in O["3.2"]
+    body = f'''
+{draw(SHAPE_NODES, SHAPE_EDGES, 1664, 370, "The pattern of 3.2, and one of its matches: " + alt_text(SHAPE_EDGES[:6], SHAPE_NODES))}
+{legend([("var", "the pattern: triples with variables"), ("", "the graph"), ("bind", "the value each variable takes")])}
+<p class="note">A match puts a node of the graph under each variable, so that every arrow of the pattern is an arrow of the graph. 3.2 found five matches, one for each film; three of them have Nolan under ?person.</p>'''
+    return slide("p3-shape", eyebrow=P3, title="A pattern, and one of its matches", body=body, notes="""
+The pattern of 3.2 is a small graph too: four nodes, three of them variables, and three arrows. To match it, the query engine puts a node or a value of the data under each variable so that every arrow of the pattern is an arrow of the data. Here is one match, the one for Dune: Villeneuve under ?person, the film under ?film, and their name and title under the other two.
+
+A shared variable is a node that two arrows of the pattern meet at: ?film has two arrows, so the title and the director must belong to the same film. That is the join. Each match is one row of the result: 3.2 found five, one for each film, and three of them have Nolan under ?person.""")
 
 
 @slide_fn

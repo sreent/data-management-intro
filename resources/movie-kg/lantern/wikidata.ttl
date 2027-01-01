@@ -1,0 +1,74 @@
+# Wikidata's facts about Lantern's three directors, as Wikidata gave them on 2027-01-01: each director's
+# IMDb id (P345), name (rdfs:label in English or "mul", the same in all languages), date of birth (P569)
+# and place of birth (P19); and for each birthplace, the places it is in (P131), with their names.
+# Fetched from https://query.wikidata.org/sparql with the CONSTRUCT query in seed-data.md.
+# Wikidata's data is free to reuse (CC0). Christopher Nolan's name is labelled "mul" only, with no "en".
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+@prefix wdt: <http://www.wikidata.org/prop/direct/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+wd:Q25191 rdfs:label "Christopher Nolan"@mul ;
+    wdt:P19 wd:Q179351 ;
+    wdt:P345 "nm0634240" ;
+    wdt:P569 "1970-07-30T00:00:00+00:00"^^xsd:dateTime .
+
+wd:Q271967 rdfs:label "Greta Gerwig"@en,
+        "Greta Gerwig"@mul ;
+    wdt:P19 wd:Q18013 ;
+    wdt:P345 "nm1950086" ;
+    wdt:P569 "1983-08-04T00:00:00+00:00"^^xsd:dateTime .
+
+wd:Q548823 rdfs:label "Denis Villeneuve"@en,
+        "Denis Villeneuve"@mul ;
+    wdt:P19 wd:Q5533651 ;
+    wdt:P345 "nm0898288" ;
+    wdt:P569 "1967-10-03T00:00:00+00:00"^^xsd:dateTime .
+
+wd:Q1019386 rdfs:label "Bécancour"@en ;
+    wdt:P131 wd:Q764294 .
+
+wd:Q108131 rdfs:label "Sacramento County"@en ;
+    wdt:P131 wd:Q99 .
+
+wd:Q141542 rdfs:label "Bécancour"@en,
+        "Bécancour"@mul ;
+    wdt:P131 wd:Q1019386 .
+
+wd:Q145 rdfs:label "United Kingdom"@en .
+
+wd:Q16 rdfs:label "Canada"@en .
+
+wd:Q176 rdfs:label "Quebec"@en ;
+    wdt:P131 wd:Q16 .
+
+wd:Q179351 rdfs:label "City of Westminster"@en ;
+    wdt:P131 wd:Q23306 .
+
+wd:Q18013 rdfs:label "Sacramento"@en,
+        "Sacramento"@mul ;
+    wdt:P131 wd:Q108131 .
+
+wd:Q21 rdfs:label "England"@en ;
+    wdt:P131 wd:Q145 .
+
+wd:Q23306 rdfs:label "Greater London"@en ;
+    wdt:P131 wd:Q23939248 .
+
+wd:Q23939248 rdfs:label "Greater London"@en ;
+    wdt:P131 wd:Q21 .
+
+wd:Q30 rdfs:label "United States"@en .
+
+wd:Q5533651 rdfs:label "Gentilly"@en,
+        "Gentilly"@mul ;
+    wdt:P131 wd:Q141542 .
+
+wd:Q764294 rdfs:label "Centre-du-Québec"@en,
+        "Centre-du-Québec"@mul ;
+    wdt:P131 wd:Q176 .
+
+wd:Q99 rdfs:label "California"@en,
+        "California"@mul ;
+    wdt:P131 wd:Q30 .
+

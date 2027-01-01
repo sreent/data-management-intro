@@ -1,6 +1,6 @@
 {
  "setup-1": "✓ sparql spell loaded — %sparql, %%sparql",
- "setup-2": "Helpers ready: 5 files written.",
+ "setup-2": "Helpers ready: 6 files written.",
  "1.1": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<films>\r\n  <film id=\"tt1160419\" title=\"Dune\" year=\"2021\">\r\n    <director id=\"nm0898288\" name=\"Denis Villeneuve\"/>\r\n    <cast>\r\n      <actor id=\"nm3154303\" name=\"Timothée Chalamet\" role=\"Paul Atreides\"/>\r\n    </cast>\r\n  </film>\r\n# Dune, the first film in films.xml, written as facts. The cast list's role is left out for now.\r\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\r\n@prefix ex:  <http://example.org/movie#> .\r\n\r\nex:film_tt1160419  a ex:Film ;\r\n    ex:hasTitle     \"Dune\" ;\r\n    ex:releaseYear  \"2021\"^^xsd:integer .\r\n\r\nex:person_nm0898288  a ex:Director ;\r\n    ex:hasName   \"Denis Villeneuve\" ;\r\n    ex:directed  ex:film_tt1160419 .\r\n\r\nex:person_nm3154303  a ex:Actor ;\r\n    ex:hasName   \"Timothée Chalamet\" ;\r\n    ex:actedIn   ex:film_tt1160419 .\r",
  "1.2": "ex:film_tt1160419    a               ex:Film\nex:film_tt1160419    ex:hasTitle     \"Dune\"\nex:film_tt1160419    ex:releaseYear  \"2021\"^^xsd:integer\nex:person_nm0898288  a               ex:Director\nex:person_nm0898288  ex:directed     ex:film_tt1160419\nex:person_nm0898288  ex:hasName      \"Denis Villeneuve\"\nex:person_nm3154303  a               ex:Actor\nex:person_nm3154303  ex:actedIn      ex:film_tt1160419\nex:person_nm3154303  ex:hasName      \"Timothée Chalamet\"\n9 triples",
  "1.3": "Writing interstellar.ttl",
@@ -26,5 +26,13 @@
  "4.3": "actor            \n-----------------\nTimothée Chalamet\n\n(1 row)",
  "4.4": "actor            \n-----------------\nTimothée Chalamet\n\n(1 row)",
  "4.5": "✓ Loaded: catalogue.ttl (37 triples), source_b.ttl (36 triples) and movie_ontology.ttl (34 triples): 107 triples in the merged graph\n(no results)",
- "4.6": "name             \n-----------------\nChristopher Nolan\nCillian Murphy   \nDenis Villeneuve \nGreta Gerwig     \nMargot Robbie    \nTimothée Chalamet\n\n(6 rows)"
+ "4.6": "name             \n-----------------\nChristopher Nolan\nCillian Murphy   \nDenis Villeneuve \nGreta Gerwig     \nMargot Robbie    \nTimothée Chalamet\n\n(6 rows)",
+ "5.1": "✓ Loaded: wikidata.ttl (46 triples)\nimdb      | person     | name            \n----------+------------+-----------------\nnm0898288 | wd:Q548823 | Denis Villeneuve\nnm1950086 | wd:Q271967 | Greta Gerwig    \n\n(2 rows)",
+ "5.2": "imdb      | born               \n----------+--------------------\nnm0634240 | City of Westminster\nnm0898288 | Gentilly           \nnm1950086 | Sacramento         \n\n(3 rows)",
+ "5.3": "(no results)",
+ "5.4": "imdb     \n---------\nnm0898288\n\n(1 row)",
+ "5.5": "Writing links.ttl",
+ "5.6": "✓ Loaded: catalogue.ttl (37 triples), source_b.ttl (36 triples), links.ttl (3 triples) and wikidata.ttl (46 triples): 122 triples in the merged graph\ntitle        | director          | born                | award                          \n-------------+-------------------+---------------------+--------------------------------\nBarbie       | Greta Gerwig      | Sacramento          |                                \nDune         | Denis Villeneuve  | Gentilly            |                                \nInception    | Christopher Nolan | City of Westminster |                                \nInterstellar | Christopher Nolan | City of Westminster |                                \nOppenheimer  | Christopher Nolan | City of Westminster | Academy Award for Best Actor   \nOppenheimer  | Christopher Nolan | City of Westminster | Academy Award for Best Director\nOppenheimer  | Christopher Nolan | City of Westminster | Academy Award for Best Picture \n\n(7 rows)",
+ "5.7": "✓ Loaded: catalogue.ttl (37 triples) and links.ttl (3 triples): 40 triples in the merged graph\ndirector          | born               \n------------------+--------------------\nChristopher Nolan | City of Westminster\nDenis Villeneuve  | Gentilly           \nGreta Gerwig      | Sacramento         \n\n(3 rows)",
+ "5.8": "24 triples in schema.org's words\n{\n  \"@id\": \"ex:film_tt1160419\",\n  \"@type\": \"Movie\",\n  \"director\": {\n    \"@id\": \"ex:person_nm0898288\"\n  },\n  \"name\": \"Dune\"\n}\n{\n  \"@id\": \"ex:person_nm0898288\",\n  \"@type\": \"Person\",\n  \"name\": \"Denis Villeneuve\",\n  \"sameAs\": {\n    \"@id\": \"wd:Q548823\"\n  }\n}"
 }

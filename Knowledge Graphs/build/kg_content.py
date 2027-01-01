@@ -12,3 +12,4 @@ import kg_part1    # noqa: F401,E402  facts as triples: one film, then the catal
 import kg_part2    # noqa: F401,E402  one graph from two sources, and the vocabulary they share
 import kg_part3    # noqa: F401,E402  questions as graph patterns: SPARQL on the merged graph
 import kg_part4    # noqa: F401,E402  missing facts and longer paths
+import kg_part5    # noqa: F401,E402  facts from Wikidata: Linked Data, and publishing the programme

@@ -6,6 +6,7 @@ from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answe
 from kg_data import (TEXT, lines_of, EX, CATALOGUE, SOURCE_B, VOCAB, MERGED, FILMS_B, NOT_SCREENED,
                      N_GENRES, N_AWARDS, N_CLASSES, N_PROPERTIES)
 from kg_helpers import run_helpers
+from kg_draw import Node, draw, alt_text, legend
 
 P2 = "Part 2 · One graph from two sources"
 N_CAT, N_B, N_MERGED, N_VOCAB = len(CATALOGUE), len(SOURCE_B), len(MERGED), len(VOCAB)
@@ -202,6 +203,38 @@ Your turn: 2.1 and 2.2, about five minutes. Before they run 2.2, ask the questio
 With tables or XML, joining two sources means writing a join on a key, or mapping one schema to the other. Here the cell parses both files into one Graph and stops. The graph holds the sum of the two, as no triple is in both files, and Dune’s node now has six triples, three from each file. The same URI is the same node, so the facts meet without a join. That is why Part 1 built its URIs from IMDb ids, as the data service does. Had the service used names of its own, the two Dunes would be two nodes, and some triple would have to say that they are the same thing: owl:sameAs is OWL’s word for it.""")
 
 
+def _triples_of(g):
+    """A graph's triples as the drawings write them: prefixed names, a for rdf:type, literals in Turtle."""
+    from rdflib import RDF
+    g.bind("ex", EX)
+    return {tuple("a" if x == RDF.type else x.n3(g.namespace_manager) for x in t) for t in g}
+
+
+MERGE_NODES = {"f": Node("ex:film_tt1160419", 832, 220),
+               "cls": Node("ex:Film", 250, 40), "t": Node('"Dune"', 250, 220, kind="literal"),
+               "y": Node('"2021"^^xsd:integer', 250, 400, kind="literal"),
+               "g1": Node("ex:genre_action", 1414, 40), "g2": Node("ex:genre_drama", 1414, 220),
+               "g3": Node("ex:genre_scifi", 1414, 400)}
+MERGE_EDGES = [("f", "cls", "a"), ("f", "t", "ex:hasTitle"), ("f", "y", "ex:releaseYear", {"side": "below"}),
+               ("f", "g1", "ex:hasGenre", {"style": "b"}), ("f", "g2", "ex:hasGenre", {"style": "b"}),
+               ("f", "g3", "ex:hasGenre", {"style": "b", "side": "below"})]
+
+
+@slide_fn
+def p2_graph(C, O):
+    drawn = {(MERGE_NODES[a].text, p, MERGE_NODES[b].text) for a, b, p, *_ in MERGE_EDGES}
+    assert drawn == {t for t in _triples_of(MERGED) if t[0] == "ex:film_tt1160419"}, drawn
+    assert {t for t in drawn if t[1] == "ex:hasGenre"} <= _triples_of(SOURCE_B)
+    body = f'''
+{draw(MERGE_NODES, MERGE_EDGES, 1664, 440, "Dune’s node in the merged graph: " + alt_text(MERGE_EDGES, MERGE_NODES))}
+{legend([("", "from catalogue.ttl"), ("b", "from source_b.ttl")])}
+<p class="note">One node: the catalogue’s three edges on the left, the data service’s three on the right. The same URI in both files made them one node.</p>'''
+    return slide("p2-graph", eyebrow=P2, title="Dune’s node, with edges from both files", body=body, notes="""
+The six triples that 2.1 printed about Dune, drawn: on the left the three from Lantern’s catalogue, on the right the three from the data service. Nobody wrote a join: parsing both files into one graph put the six edges on one node, because both files name the film ex:film_tt1160419.
+
+Had the data service named the film with a URI of its own, this would be two nodes, one with each set of edges, and nothing in the graph would say they are the same film.""")
+
+
 @slide_fn
 def p2_darkknight(C, O):
     out = O["2.2"]
@@ -331,7 +364,14 @@ def p2_rule(C, O):
                                 "reasoner then reports the clash. SHACL, a W3C standard, checks a graph against "
                                 "shapes, as an XSD checks a document.")]
     cards_html = "".join(f'<div class="card"><h3>{a}</h3><p class="body">{esc(b)}</p></div>' for a, b in cards)
-    body = f'<div class="cards three">{cards_html}</div>'
+    nodes = {"m": Node("ex:person_nm0614165", 560, 115), "actor": Node("ex:Actor", 110, 115),
+             "award": Node("ex:award_bestactor", 1370, 30), "film": Node("ex:Film", 1370, 115),
+             "person": Node("ex:Person", 1370, 200)}
+    edges = [("m", "actor", "a"), ("m", "award", "ex:wonAward", {"side": "above"}),
+             ("m", "film", "a", {"style": "new"}), ("m", "person", "a", {"style": "new", "side": "below"})]
+    body = (f'<div class="cards three">{cards_html}</div>'
+            + draw(nodes, edges, 1664, 230, "Murphy’s node after the rules: " + alt_text(edges, nodes))
+            + legend([("", "in the data"), ("new", "added by the rules: the domain of ex:wonAward, and the subclass rule")]))
     return slide("p2-rule", eyebrow=P2, title="Why no rule rejected Murphy’s award", body=body, notes="""
 Three points. First, the open world: RDF takes a missing fact as unknown, not as false, so nothing in the graph says that a person is not a film, and the two classes do not clash. Second, the domain and range rules add; they never reject a triple. In XML for Contracts, an XSD rejected the invoice; an RDFS vocabulary is not that kind of schema. Third, to reject data: OWL can say that no person is a film, with owl:disjointWith, and an OWL reasoner then reports that the graph contradicts itself; SHACL, a W3C standard since 2017, checks a graph against shapes, as an XSD checks a document.
 

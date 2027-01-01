@@ -83,6 +83,17 @@ def check_film(file, film_id):
         print("✗ not in films.xml:", show(t))
 
 
+def schema_json(graph, *ids):
+    """Print nodes of a graph written in schema.org's words as JSON-LD, the way a web page carries them:
+    one JSON object for each node, with its URI under @id and its class under @type."""
+    import json
+    context = {"@vocab": "http://schema.org/", "ex": "http://example.org/movie#", "wd": "http://www.wikidata.org/entity/"}
+    doc = json.loads(graph.serialize(format="json-ld", context=context))
+    for node in sorted(doc.get("@graph", [doc]), key=lambda n: n["@id"]):
+        if not ids or node["@id"] in ids:
+            print(json.dumps({k: v for k, v in node.items() if k != "@context"}, indent=2, ensure_ascii=False))
+
+
 def _rules(g, vocabulary):
     """What the vocabulary's three RDFS rules add to a graph, applied until they add nothing more:
     {new triple: the vocabulary's triple that adds it}. The graph itself is not changed."""

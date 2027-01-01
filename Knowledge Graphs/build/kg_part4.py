@@ -3,6 +3,8 @@ from kit import (CELLS, SECTIONS, slide_fn, md, code, block, step, expect, answe
                  fill, filled, panel_code, panel_answer, panel_out, recap, turn, run, ASK, FILL, slide, esc)
 from kg_data import CATALOGUE, SOURCE_B, VOCAB, MERGED
 from kg_part3 import _out_lines, _rows
+from kg_draw import Node, draw, alt_text, legend
+from kg_part1 import graph_triples
 
 P4 = "Part 4 · Missing facts and longer paths"
 N_CAT, N_B, N_VOCAB, N_MERGED = len(CATALOGUE), len(SOURCE_B), len(VOCAB), len(MERGED)
@@ -274,14 +276,21 @@ def p4_paths(C, O):
     rows = [("ex:actedIn/ex:hasTitle", "one predicate, then the next: from an actor to the titles of the actor’s films"),
             ("^ex:actedIn", "a predicate backwards, from object to subject: from a film to its actors"),
             ("rdfs:subClassOf*", "the predicate zero or more times: a class, and every class above it"),
-            ("rdfs:subClassOf+", "one or more times: every class above it, but not the class itself"),
-            ("ex:directed|ex:actedIn", "one predicate or the other")]
+            ("rdfs:subClassOf+", "one or more times: every class above it, but not the class itself")]
     width = max(len(a) for a, _ in rows) * 14.4 + 8
     rows_html = "".join(f'<div class="ans"><p class="mono filled" style="width:{width:.0f}px">{esc(a)}</p>'
                         f'<p class="why">{esc(b)}</p></div>' for a, b in rows)
+    nodes = {"c": Node("ex:person_nm3154303", 180, 100), "dune": Node("ex:film_tt1160419", 832, 30),
+             "inter": Node("ex:film_tt0816692", 832, 170), "v": Node("ex:person_nm0898288", 1484, 30),
+             "n": Node("ex:person_nm0634240", 1484, 170)}
+    edges = [("c", "dune", "ex:actedIn", {"side": "above"}), ("c", "inter", "ex:actedIn", {"side": "below"}),
+             ("v", "dune", "ex:directed"), ("n", "inter", "ex:directed", {"side": "below"})]
+    assert {(nodes[a].text, p, nodes[b].text) for a, b, p, *_ in edges} <= graph_triples("catalogue.ttl")
     body = f'''
 <p class="note">A property path follows several predicates in one step of a pattern, so the nodes in between need no variables.</p>
-<div class="out"><p class="label">Property paths</p>{rows_html}</div>'''
+<div class="out"><p class="label">Property paths</p>{rows_html}</div>
+{draw(nodes, edges, 1664, 200, "Chalamet’s two films and their directors: " + alt_text(edges, nodes))}
+<p class="note">ex:actedIn/^ex:directed, from Chalamet: along an arrow to a film, then back along an arrow to its director.</p>'''
     return slide("p4-paths", eyebrow=P4, title="Property paths", body=body, notes="""
 A property path is a short way of writing a chain of patterns. / is a sequence; ^ turns a predicate round; * and + repeat it, * with zero steps included and + without; | is either. The nodes in between have no variables, so they cannot be selected.
 
@@ -333,6 +342,11 @@ Many say all six: Part 2 showed that the vocabulary makes every director and act
 Two ways out: add the inferred triples to the data, as a reasoner or a triple store with inference does; or follow the vocabulary in the query, as 4.6 does.""")
 
 
+SUB_NODES = {"n": Node("ex:person_nm0634240", 180, 60), "d": Node("ex:Director", 832, 60),
+             "p": Node("ex:Person", 1484, 60)}
+SUB_EDGES = [("n", "d", "a"), ("d", "p", "rdfs:subClassOf")]
+
+
 @slide_fn
 def p4_subclass(C, O):
     out = O["4.6"]
@@ -344,7 +358,8 @@ def p4_subclass(C, O):
 {panel_out(chr(10).join(_out_lines(out)), label="Output · 4.6")}
 </div>
 </div>
-<p class="note">a/rdfs:subClassOf*: a person’s class, then up the subclass triples, zero or more steps. Wikidata queries do the same with wdt:P31/wdt:P279* (instance of, then subclass of).</p>'''
+{draw(SUB_NODES, SUB_EDGES, 1664, 100, "The path for Nolan: " + alt_text(SUB_EDGES, SUB_NODES))}
+<p class="note">From Nolan along a (catalogue.ttl), then up rdfs:subClassOf (movie_ontology.ttl).</p>'''
     return slide("p4-subclass", eyebrow=P4, tags=[run("4.6")], title="Following the vocabulary in the query",
                  body=body, notes="""
 The path goes from each person to their class with a, then up rdfs:subClassOf any number of times: from ex:Director to ex:Person. All six people are found, and no triple was added. This is Part 2’s subclass rule, done at query time.
