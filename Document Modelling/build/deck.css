@@ -76,6 +76,8 @@ p { font-size: 28px; line-height: 1.4; }
 /* The code cell, drawn as an Ocean field, and its output under a rule */
 .code { background: var(--sunken); border: 2px solid var(--line-control); border-radius: 6px; padding: 28px 36px; }
 .mono { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.4; white-space: nowrap; }
+/* Code inside a sentence (the Knowledge Graphs deck): the code cell's font, so that code reads as code */
+section code { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 0.86em; }
 .code .mono { color: var(--text); }
 .kw { color: var(--code-kw); }
 .str { color: var(--code-str); }

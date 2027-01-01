@@ -5,6 +5,7 @@ from kg_data import CATALOGUE, SOURCE_B, VOCAB, MERGED
 from kg_part3 import _out_lines, _rows
 from kg_draw import Node, draw, alt_text, legend
 from kg_part1 import graph_triples
+from kg_opening import bullets
 
 P4 = "Part 4 · Missing facts and longer paths"
 N_CAT, N_B, N_VOCAB, N_MERGED = len(CATALOGUE), len(SOURCE_B), len(VOCAB), len(MERGED)
@@ -14,6 +15,9 @@ ALL3 = "%%sparql --files catalogue.ttl,source_b.ttl,movie_ontology.ttl"
 # What Wikidata records (property P166, award received), checked on 2027-01-01, for the four films that the
 # merged graph has no award for
 WIKIDATA_AWARDS = [("Inception", 4, "83rd"), ("Dune", 2, "94th"), ("Interstellar", 1, "87th")]
+# Dune won six at the 94th Academy Awards (Cinematography, Film Editing, Original Score, Production Design, Sound
+# and Visual Effects); Wikidata's item for the film, Q60834962, lists two of them, Cinematography and Original Score
+DUNE_WON = 6
 
 OPTIONAL_Q = f'''
 {BOTH}
@@ -119,7 +123,7 @@ Part 3's patterns match only what is there: a film with no award is not in the r
            "slide's question."),
 
     block("4.3", "4.4", "Longer paths"),
-    step("4.3", "Which actors are in films by two of our directors?",
+    step("4.3", "Which actors have worked with two of our directors?",
          body="The programme team's second question. An actor's two films, `?f1` and `?f2`, with a director each, "
               "`?d1` and `?d2`; the `FILTER` keeps the matches where the two directors are different people. The "
               "comma gives `ex:actedIn` two objects, as in Turtle, and `DISTINCT` removes the repeats (Part 3).",
@@ -151,10 +155,10 @@ Part 3's patterns match only what is there: a film with no award is not in the r
     code(PERSONS, label="4.5"),
     answer("**None**: `(no results)`. No file says that anyone is an `ex:Person`: the catalogue says each person is an "
            "`ex:Director` or an `ex:Actor`. Part 2's rules worked out that they are persons, but `infer()` only "
-           "printed those triples; it added them to no file. A query matches the triples that are there."),
+           "printed those triples; it did not add them to any file. A query matches the triples that are there."),
     step("4.6", "Follow the vocabulary's subclass triples in the query",
          body="`a/rdfs:subClassOf*` follows `a` (`rdf:type`) to a person's class, then `rdfs:subClassOf` any number "
-              "of times, none included: from `ex:Director` to `ex:Person`."),
+              "of times, including zero times: from `ex:Director` to `ex:Person`."),
     code(SUBCLASS, label="4.6"),
     expect("Six names: the three directors and the three actors. The query does at query time what Part 2's subclass "
            "rule did: it follows the vocabulary's subclass triples."),
@@ -162,7 +166,7 @@ Part 3's patterns match only what is there: a film with no award is not in the r
 ### What Part 4 showed
 
 - **`OPTIONAL` keeps a match when some facts are missing**, with no value for their variables, as a `LEFT JOIN` does in SQL.
-- **`FILTER NOT EXISTS` finds what the graph does not record.** Four films have no award in the merged graph; Wikidata lists Academy Awards for three of them. In an open world, a fact that is not in the graph is unknown, not false.
+- **`FILTER NOT EXISTS` finds what the graph does not record.** Four films have no award in the merged graph; Wikidata lists Academy Awards for three of them, though only two of Dune's six. In an open world, a fact that is not in the graph is unknown, not false.
 - **A property path follows several predicates in one step**: `/` for one, then the next; `^` for a predicate backwards; `*` for zero or more times, `+` for one or more.
 - **A query matches only the triples that are there.** No file says anyone is an `ex:Person`; `a/rdfs:subClassOf*` finds them by following the vocabulary in the query.
 '''),
@@ -207,7 +211,7 @@ def p4_optional(C, O):
                  title="3.3 found three rows. How many does OPTIONAL find?", body=body, notes="""
 Your turn: 4.1 and 4.2, about six minutes. Ask the question first.
 
-Some say three, as in 3.3; some say five, one per film. It is seven: the four films with no award are kept, once each, with an empty award, and Oppenheimer still has one row per award. OPTIONAL is SPARQL’s LEFT JOIN: the empty cell is SQL’s NULL. The old SPARQL lecture showed a trap here: a FILTER on an OPTIONAL variable drops the rows where it has no value, as a WHERE clause on a LEFT JOIN’s column does in SQL.""")
+Some say three, as in 3.3; some say five, one per film. It is seven: the four films with no award are kept, once each, with an empty award, and Oppenheimer still has one row per award. OPTIONAL is SPARQL’s LEFT JOIN: the empty cell is SQL’s NULL. A trap worth showing: a FILTER on an OPTIONAL variable drops the rows where it has no value, as a WHERE clause on a LEFT JOIN’s column does in SQL.""")
 
 
 @slide_fn
@@ -232,20 +236,20 @@ The March 2025 paper asks for this form to keep groups that are not persons: FIL
 
 @slide_fn
 def p4_open(C, O):
-    items = "".join(f"<li>{esc(t)}: {n} Academy Award{'s' if n > 1 else ''}, at the {c} Academy Awards</li>"
-                    for t, n, c in WIKIDATA_AWARDS)
+    items = bullets(f"{esc(t)}: {n} Academy Award{'s' if n > 1 else ''}, at the {c}"
+                    + (f", where it won {DUNE_WON}" if t == "Dune" else "") for t, n, c in WIKIDATA_AWARDS)
     body = f'''
 <div class="cols">
 <div class="stack grow">
 <p class="note">The merged graph has no award for Barbie, Dune, Inception or Interstellar. That is what the data service recorded, not what happened.</p>
-<div class="card"><p class="label">Wikidata lists, for three of them</p><ul class="list">{items}</ul></div>
+<div class="card"><p class="label">Wikidata lists, for three of them</p>{items}</div>
 </div>
 <div class="card" style="width:700px"><p class="label">An open world</p>
 <p class="body">A fact that is not in the graph is unknown, not false. A query with NOT EXISTS finds what the graph does not record; it cannot find what is not true.</p>
 <p class="body">A SQL database is read the other way: a row that is not in a table is taken as false, the closed world.</p></div>
 </div>'''
-    return slide("p4-open", eyebrow=P4, title="Did the four films win no award?", body=body, notes="""
-No. The data service’s file lists three awards, all Oppenheimer’s, and says nothing either way about the other films. Wikidata, checked on 2027-01-01 (property P166, award received), lists Academy Awards for three of the four: Inception four, at the 83rd Academy Awards; Dune two, at the 94th; Interstellar one, at the 87th. It lists none on Barbie itself. Wikidata is an open world too: a fact missing there is not false either.
+    return slide("p4-open", eyebrow=P4, title="Did any of the four films win an award?", body=body, notes="""
+The graph cannot say. The data service’s file lists three awards, all Oppenheimer’s, and says nothing either way about the other films. Wikidata, checked on 2027-01-01 (property P166, award received), lists Academy Awards for three of the four: Inception four, at the 83rd Academy Awards; Dune two, at the 94th; Interstellar one, at the 87th. It lists none on Barbie itself. And Wikidata is an open world too: Dune won six that night (Cinematography, Film Editing, Original Score, Production Design, Sound and Visual Effects), and its item lists two. A fact missing there is not false either.
 
 The past papers ask this in several ways. March 2022: what does this query assume, and what data must be present for it to work? Only facts that are stated can match. March 2025: how many members does a band have, when the data lists two? At least two; applying closed-world reasoning to RDF is the mistake the mark scheme names.""")
 
@@ -290,7 +294,7 @@ def p4_paths(C, O):
 <p class="note">A property path follows several predicates in one step of a pattern, so the nodes in between need no variables.</p>
 <div class="out"><p class="label">Property paths</p>{rows_html}</div>
 <div style="margin-top:16px">{draw(nodes, edges, 1664, 200, "Chalamet’s two films and their directors: " + alt_text(edges, nodes))}</div>
-<p class="note">ex:actedIn/^ex:directed, from Chalamet: along an arrow to a film, then back along an arrow to its director.</p>'''
+<p class="note">From Chalamet, along an arrow to each of his films, then back along an arrow to each film’s director: in 4.4 you write that as one path.</p>'''
     return slide("p4-paths", eyebrow=P4, title="Property paths", body=body, notes="""
 A property path is a short way of writing a chain of patterns. / is a sequence; ^ turns a predicate round; * and + repeat it, * with zero steps included and + without; | is either. The nodes in between have no variables, so they cannot be selected.
 
@@ -330,20 +334,20 @@ def p4_person(C, O):
 {panel_code(C["4.5"].split(chr(10)), lang="sparql", cls="grow")}
 <div class="stack" style="width:700px">
 {panel_out(_wrap_load(out), cls="fragment", label="Output · 4.5")}
-<p class="note fragment">None. No file says that anyone is an ex:Person: the catalogue says Director or Actor. Part 2’s rules printed the Person triples; they added them to no file.</p>
+<p class="note fragment">None. No file says that anyone is an ex:Person: the catalogue says Director or Actor. Part 2’s rules printed the Person triples; they did not add them to any file.</p>
 </div>
 </div>'''
     return slide("p4-person", eyebrow=P4, tags=[turn("4.5", "4.6"), run("4.5"), ASK],
-                 title="Which of the six people are persons, for this query?", body=body, notes="""
+                 title="Which of the catalogue’s six people does the query find?", body=body, notes="""
 Your turn: 4.5 and 4.6, about six minutes. Ask the question first.
 
-Many say all six: Part 2 showed that the vocabulary makes every director and actor a person. But Part 2’s infer() printed those triples and added them to no file, and a query matches only the triples that are there: no file says that anyone is an ex:Person. The query runs on the three files; the load line counts 107 triples.
+Many say all six: Part 2 showed that the vocabulary makes every director and actor a person. But Part 2’s infer() printed those triples and did not add them to any file, and a query matches only the triples that are there: no file says that anyone is an ex:Person. The query runs on the three files; the load line counts 107 triples.
 
 Two ways out: add the inferred triples to the data, as a reasoner or a triple store with inference does; or follow the vocabulary in the query, as 4.6 does.""")
 
 
-SUB_NODES = {"n": Node("ex:person_nm0634240", 180, 60), "d": Node("ex:Director", 832, 60),
-             "p": Node("ex:Person", 1484, 60)}
+SUB_NODES = {"n": Node("ex:person_nm0634240", 180, 52), "d": Node("ex:Director", 832, 52),
+             "p": Node("ex:Person", 1484, 52)}
 SUB_EDGES = [("n", "d", "a"), ("d", "p", "rdfs:subClassOf")]
 
 
@@ -358,8 +362,8 @@ def p4_subclass(C, O):
 {panel_out(chr(10).join(_out_lines(out)), label="Output · 4.6")}
 </div>
 </div>
-{draw(SUB_NODES, SUB_EDGES, 1664, 100, "The path for Nolan: " + alt_text(SUB_EDGES, SUB_NODES))}
-<p class="note">From Nolan along a (catalogue.ttl), then up rdfs:subClassOf (movie_ontology.ttl).</p>'''
+{draw(SUB_NODES, SUB_EDGES, 1664, 80, "The path for Nolan: " + alt_text(SUB_EDGES, SUB_NODES))}
+<p class="note">From Nolan along <code>a</code> (catalogue.ttl), then up <code>rdfs:subClassOf</code> (movie_ontology.ttl). In SQL, a path of any length needs a recursive query, <code>WITH RECURSIVE</code>.</p>'''
     return slide("p4-subclass", eyebrow=P4, tags=[run("4.6")], title="Following the vocabulary in the query",
                  body=body, notes="""
 The path goes from each person to their class with a, then up rdfs:subClassOf any number of times: from ex:Director to ex:Person. All six people are found, and no triple was added. This is Part 2’s subclass rule, done at query time.

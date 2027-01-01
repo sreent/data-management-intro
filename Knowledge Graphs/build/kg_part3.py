@@ -149,7 +149,7 @@ A SPARQL query is a **pattern**: triples written as in Turtle, with **variables*
            "The past papers ask for this translation (March 2022, September 2022)."),
 
     block("3.3", "3.4", "Questions across the two sources"),
-    step("3.3", "Which films in our season won an award, and which?",
+    step("3.3", "Which films in our season won an award, and which awards?",
          body="The programme team's first question. A film's title is in the catalogue, and its awards are in the data "
               "service's file, so this query runs on both (`--files`). `?a` is the award: the object of "
               "`ex:wonAward`, and the subject of `ex:hasName`."),
@@ -181,8 +181,9 @@ A SPARQL query is a **pattern**: triples written as in Turtle, with **variables*
          body="This query should list the titles of the films that Christopher Nolan directed, but it has three "
               "mistakes, of the kinds that the past papers ask you to find. The rules to check it against: `SELECT` "
               "names variables; in a pattern, `;` starts another predicate for the same subject, and `,` another "
-              "object for the same predicate; every variable starts with `?`. Run it first: the error's line number "
-              "counts from the `PREFIX` line. Fix the mistakes one at a time, and run it after each."),
+              "object for the same predicate; every variable starts with `?`. Run it first. The error names a line, "
+              "counted from the `PREFIX` line, and the column where the parser stopped: the mistake is there or just "
+              "before it. Fix the mistakes one at a time, and run it after each."),
     code(BROKEN, label="3.6", test=FIXED),
     check(BROKEN, label="3.6-as-is"),          # the test copy also runs it unfixed, for the error on the slide
     answer("```sparql\n" + FIXED.strip("\n") + "\n```\n\n"
@@ -249,7 +250,7 @@ def p3_title(C, O):
 ''' + recap("In Part 2", f"The catalogue and the data service’s file became one graph of {N_MERGED} triples, joined "
                          "on shared URIs. The vocabulary’s rules add facts; they do not check them.")
     return slide("p3-title", body=body, cls="opener", notes="""
-Part 3 asks the merged graph questions with SPARQL: one pattern, a join, the programme team’s first question, a fill-in, a test, a query to fix, and repeats. Three blocks: about five minutes, seven, and eight. The rest is talk.""")
+Part 3 asks the merged graph questions with SPARQL: one pattern, a join, the programme team’s first question, a fill-in, a test, a query to fix, and repeats. Three blocks: about five minutes, seven, and ten. The rest is talk.""")
 
 
 @slide_fn
@@ -356,9 +357,11 @@ def p3_sql(C, O):
 {panel_code(SQL.strip(chr(10)).split(chr(10)), lang="sql")}
 <div class="out"><p class="label">From SPARQL to SQL</p>{rows_html}</div>'''
     return slide("p3-sql", eyebrow=P3, title="The same query in SQL, on a table of triples", body=body, notes="""
-Students who know SQL can read a SPARQL pattern as a set of self-joins. Keep every triple as a row of one table with three columns; each triple pattern becomes one copy of the table, a variable used in two patterns becomes a join condition, and a URI or a value in a pattern becomes a condition on a column. The build runs this SQL on the catalogue’s triples and checks that it gives 3.2’s five rows.
+If you are behind, skip this slide: 3.2’s Answer in the notebook has the same SQL.
 
-The past papers ask for this translation: March 2022 (a self-join for two conditions on one subject) and September 2022 (the SQL for a query of five patterns). SPARQL writes each join as a shared variable; SQL has to name every copy of the table and every condition, which is why the papers say SPARQL is the more natural language for RDF.""")
+Students who know SQL can read a SPARQL pattern as a set of self-joins. Keep every triple as a row of one table with three columns; each triple pattern becomes one copy of the table, a variable used in two patterns becomes a join condition, and a URI or a value in a pattern becomes a condition on a column. On the catalogue’s triples, this SQL gives the same five rows as 3.2.
+
+The past papers ask for this translation: March 2022 (a self-join for two conditions on one subject) and September 2022 (the SQL for a query of seven patterns). SPARQL writes each join as a shared variable; SQL has to name every copy of the table and every condition, which is why the papers say SPARQL is the more natural language for RDF.""")
 
 
 @slide_fn
@@ -376,7 +379,7 @@ def p3_awards(C, O):
 </div>
 </div>'''
     return slide("p3-awards", eyebrow=P3, tags=[turn("3.3", "3.4"), run("3.3")],
-                 title="Which films in our season won an award, and which?", body=body, notes=f"""
+                 title="Which films in our season won an award, and which awards?", body=body, notes=f"""
 Your turn: 3.3 and 3.4, about seven minutes; 3.4 has blanks.
 
 The programme team’s first question, answered. --files runs the query on the two files merged, the graph of Part 2: the first time, the load line says {N_CAT} and {N_B} triples, {N_MERGED} in the merged graph. ?a is the award: the object of ex:wonAward and the subject of ex:hasName, so the two patterns meet at the award. Oppenheimer appears three times, once for each award, as Nolan did in 3.2.
@@ -422,7 +425,7 @@ def p3_filter(C, O):
 <p class="note">FILTER keeps the matches for which its test is true. The years are numbers (xsd:integer, Part 1), so the test compares numbers; DESC sorts from the largest.</p>'''
     return slide("p3-filter", eyebrow=P3, tags=[turn("3.5", "3.7"), run("3.5")], title="Films since 2015, newest first",
                  body=body, notes="""
-Your turn: 3.5 to 3.7, about eight minutes. 3.6 has three mistakes to fix; before they run 3.7, ask the question on its slide.
+Your turn: 3.5 to 3.7, about ten minutes. 3.6 has three mistakes to fix; before they run 3.7, ask the question on its slide.
 
 FILTER tests each match and keeps those for which the test is true. The comparison works on numbers because Part 1 wrote each year with its datatype; a year written as plain text would not compare as a number with 2015. ORDER BY DESC(?year) ?title sorts by year, newest first, then by title for the two films of 2023.""")
 
@@ -448,7 +451,7 @@ def p3_fix(C, O):
 </div>'''
     return slide("p3-fix", eyebrow=P3, tags=[run("3.6"), FIX], title="Fix the query: the titles of Nolan’s films",
                  body=body, notes="""
-The past papers ask for this in several sittings: the April 2021 mock, September 2022 and September 2024 each give a query that does not work and ask for a correct version. The three mistakes here are the ones they use most: a name in SELECT where a variable belongs, a comma where a semicolon belongs, and a variable without its ?.
+The past papers ask for this in several sittings: the April 2021 mock, September 2022 and September 2024 each give a query that does not work and ask for a correct version. The three mistakes here are of the kinds they use: a name in SELECT where a variable belongs, a comma where a semicolon belongs, and a variable without its ?. The papers also fix a predicate that is not the data’s (dbp:companion for the data’s dbp:companions, the April 2021 mock), a string without its language tag ("Leela" for "Leela"@en, the same question), missing PREFIX lines (September 2022), and SHOW for SELECT with doubled braces (September 2024).
 
 Have them run it first and read the error: the parser stops at the first mistake it finds and names its line and column, counted from the PREFIX line. Fix one mistake at a time, run again, and the error moves on to the next. The fixed query has the name "Christopher Nolan" in the pattern: a constant keeps only the matches with that value, with no FILTER.""")
 
@@ -475,13 +478,15 @@ SELECT DISTINCT ?genre keeps each different row once: four rows. The past papers
 
 @slide_fn
 def p3_steps(C, O):
-    steps_ = [("Say what you want, as nodes and links", "a film, its title, the person who directed it, that person’s name"),
-              ("Write one triple pattern for each link", "one variable for each node, in every pattern that the node is in"),
-              ("Choose the columns and the order", "SELECT the variables to show; ORDER BY, as rows have no order of their own"),
-              ("Check the query, then the rows", "variables with ?, ; and , as in Turtle; one row per match, so DISTINCT where a value can repeat")]
-    cards_html = "".join(f'<div class="card"><h3>{esc(a)}</h3><p class="body">{esc(b)}</p></div>' for a, b in steps_)
+    steps_ = [("Say what you want, as nodes and arrows", "a film, its title, the person who directed it, that person’s name"),
+              ("Write one triple pattern for each arrow", "one variable for each node, in every pattern that the node is in"),
+              ("Choose the columns and the order", "<code>SELECT</code> the variables to show; <code>ORDER BY</code>, because rows have no order of their own"),
+              ("Check the query, then the rows", "Each variable starts with <code>?</code>. <code>;</code> and <code>,</code> mean what they mean in Turtle. A row is one match, so use <code>DISTINCT</code> where a value can repeat")]
+    cards_html = "".join(f'<div class="card"><h3>{esc(a)}</h3><p class="body">{b}</p></div>' for a, b in steps_)
     body = f'<div class="cards four">{cards_html}</div>'
     return slide("p3-steps", eyebrow=P3, title="Writing a query, step by step", body=body, notes="""
-A way to write a query in the exam, or here: first say what you want as nodes and links; a sketch of the path helps. Then write one triple pattern per link, with one variable per node, used again wherever the node appears: that is the join. Then choose the columns and the order. Last, check the query against the rules of 3.6, and the rows against the data: each row is one match, so a value can repeat, and DISTINCT removes the repeats.
+If you are behind, skip this slide: it gathers what Part 3 showed into four steps, for the exam.
+
+A way to write a query in the exam, or here: first say what you want as nodes and arrows; a sketch of the path helps. Then write one triple pattern per arrow, with one variable per node, used again wherever the node appears: that is the join. Then choose the columns and the order. Last, check the query against the rules of 3.6, and the rows against the data: each row is one match, so a value can repeat, and DISTINCT removes the repeats.
 
 Part 4 deals with what this part left out: facts that are missing, and questions that follow several links.""")
