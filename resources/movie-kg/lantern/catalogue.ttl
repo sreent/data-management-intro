@@ -1,0 +1,51 @@
+# Lantern's catalogue, films.xml, written as facts: five films, their directors and their cast.
+# Step 1.6 converts films.xml again, and checks that it gives these same triples.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:  <http://example.org/movie#> .
+
+# Films
+ex:film_tt1160419  a ex:Film ;
+    ex:hasTitle     "Dune" ;
+    ex:releaseYear  "2021"^^xsd:integer .
+
+ex:film_tt0816692  a ex:Film ;
+    ex:hasTitle     "Interstellar" ;
+    ex:releaseYear  "2014"^^xsd:integer .
+
+ex:film_tt1375666  a ex:Film ;
+    ex:hasTitle     "Inception" ;
+    ex:releaseYear  "2010"^^xsd:integer .
+
+ex:film_tt15398776  a ex:Film ;
+    ex:hasTitle     "Oppenheimer" ;
+    ex:releaseYear  "2023"^^xsd:integer .
+
+ex:film_tt1517268  a ex:Film ;
+    ex:hasTitle     "Barbie" ;
+    ex:releaseYear  "2023"^^xsd:integer .
+
+# Directors
+ex:person_nm0898288  a ex:Director ;
+    ex:hasName   "Denis Villeneuve" ;
+    ex:directed  ex:film_tt1160419 .
+
+ex:person_nm0634240  a ex:Director ;
+    ex:hasName   "Christopher Nolan" ;
+    ex:directed  ex:film_tt0816692 , ex:film_tt1375666 , ex:film_tt15398776 .
+
+ex:person_nm1950086  a ex:Director ;
+    ex:hasName   "Greta Gerwig" ;
+    ex:directed  ex:film_tt1517268 .
+
+# Actors
+ex:person_nm3154303  a ex:Actor ;
+    ex:hasName   "Timothée Chalamet" ;
+    ex:actedIn   ex:film_tt1160419 , ex:film_tt0816692 .
+
+ex:person_nm0614165  a ex:Actor ;
+    ex:hasName   "Cillian Murphy" ;
+    ex:actedIn   ex:film_tt1375666 , ex:film_tt15398776 .
+
+ex:person_nm3053338  a ex:Actor ;
+    ex:hasName   "Margot Robbie" ;
+    ex:actedIn   ex:film_tt1517268 .

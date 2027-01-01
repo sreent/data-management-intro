@@ -40,6 +40,8 @@ resources/
 │   ├── source_a.ttl             Filmography source (3 directors, 9 films, 3 actors)
 │   ├── source_b.ttl             Genres and awards source (6 genres, 3 awards)
 │   ├── films.xml                Five films as XML (Topic 7 XPath practice; Topic 8 starts from it)
+│   ├── lantern/                 Lantern's catalogue in RDF: Dune by hand (dune.ttl), films.xml converted
+│   │                            (catalogue.ttl), and seed-data.md (Knowledge Graphs code-along)
 │   └── seed-data.md             Documentation with teaching scenarios + integration points
 │
 ├── financial-transfers/ Chapter 10 (Property Graph / Cypher)

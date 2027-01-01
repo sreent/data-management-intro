@@ -95,7 +95,8 @@ def filled(C, label):
 
 def fill_answer(label, src, lang, why):
     """The collapsed Answer under a cell with blanks: the completed cell, then why."""
-    fence = {"sql": "sql", "mongo": "javascript", "py": "python", "xml": "xml", "xpath": "xpath"}[lang]
+    fence = {"sql": "sql", "mongo": "javascript", "py": "python", "xml": "xml", "xpath": "xpath",
+             "turtle": "turtle", "sparql": "sparql"}[lang]
     return answer(f"```{fence}\n{fill(src.strip(chr(10)), FILLS[label])}\n```\n\n{why.strip()}")
 
 
@@ -120,6 +121,16 @@ PATTERNS = {
     "xml": re.compile(r'(?P<com><!--.*?-->)|(?P<kw>^%%?\w+|</?[\w:.-]+|/?>|<\?[\w:.-]+|\?>|<!\w+)|(?P<str>"[^"]*")'),
     # an %%xpath cell: the magic as a keyword, quoted values as strings
     "xpath": re.compile(r"""(?P<kw>^%%?\w+)|(?P<str>"[^"]*"|'[^']*')"""),
+    # RDF in Turtle: literals (with a datatype or a language tag) and <IRIs> as strings, so that the # in
+    # an IRI is not a comment; comments; the magic, @prefix and the keyword a as keywords
+    "turtle": re.compile(r"""(?P<str>"[^"]*"(?:\^\^[\w:]+|@[\w-]+)?|<[^>\s]*>)|(?P<com>#.*$)"""
+                         r"""|(?P<kw>^%%?\w+|@prefix|@base|(?<=\s)a(?=\s))"""),
+    # a %%sparql cell: literals and <IRIs> as strings; comments; the magic, the query's keywords and a
+    "sparql": re.compile(r"""(?P<str>"[^"]*"(?:\^\^[\w:]+|@[\w-]+)?|'[^']*'|<[^>\s]*>)|(?P<com>#.*$)"""
+                         r"""|(?P<kw>^%%?\w+|\b(?:PREFIX|SELECT|DISTINCT|WHERE|OPTIONAL|FILTER|NOT|EXISTS|"""
+                         r"""UNION|MINUS|ORDER|BY|ASC|DESC|LIMIT|OFFSET|GROUP|HAVING|COUNT|SUM|AVG|MIN|MAX|AS|"""
+                         r"""ASK|CONSTRUCT|DESCRIBE|SERVICE|BIND|VALUES|LANG|LANGMATCHES|STR|REGEX|BOUND|"""
+                         r"""CONTAINS|COALESCE)\b|(?<=\s)a(?=\s))"""),
 }
 
 

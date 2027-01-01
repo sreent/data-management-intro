@@ -1,0 +1,11 @@
+"""Knowledge Graphs code-along: every notebook cell and slide, in order.
+
+Each part lives in its own module and appends its cells, slides and deck section to the registry in
+kit.py (Document Modelling/build), as the other code-along decks' content modules do. A numbered step
+(e.g. "1.2") is one notebook code cell; its slide takes that cell's code from C["1.2"] and the output
+recorded by the last run from O["1.2"].
+"""
+from kit import CELLS, SLIDES, SECTIONS  # noqa: F401  (the registry build_kg.py reads)
+
+import kg_opening  # noqa: F401,E402  title, setup cells, opening slides
+import kg_part1    # noqa: F401,E402  facts as triples: one film, then the catalogue
