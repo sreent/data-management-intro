@@ -7,8 +7,10 @@
                               xml-outputs.json
   python build_xml.py deck    write the slide files to out/deck/project, using xml-outputs.json
   python build_xml.py office  write those slides as a PowerPoint file and a PDF beside the notebook
-  python build_xml.py notes   write the lecture notes, a PDF for reading, beside the notebook, from
-                              xml_notes.md, checked against the data and xml-outputs.json
+  python build_xml.py notes   write the lecture notes beside the notebook: a PDF for reading (A4) and a
+                              Word file for editing, from xml_notes.md, checked against the data and
+                              xml-outputs.json. A Word file saved since the last build is kept, not
+                              written over, unless you add --overwrite-docx
 
 It uses the kit of the Topic 6 decks (kit.py, deck.css and office/export.js in
 Document Modelling/build), in a process of its own, so the three decks share one look. A numbered
@@ -38,6 +40,8 @@ NAME = "07-code-along-xml-for-contracts"
 NB_PATH = HERE.parent / f"{NAME}.ipynb"
 OUTPUTS = HERE / "xml-outputs.json"
 NOTES = "07-lecture-notes-xml-for-contracts.pdf"
+NOTES_DOCX = "07-lecture-notes-xml-for-contracts.docx"
+DOCX_MARK = "build_xml.py notes"     # the Word file's "last modified by" until someone saves it in Word
 TEST_DIR = HERE / "out" / "test"
 DECK = HERE / "out" / "deck" / "project"
 
@@ -186,9 +190,89 @@ def cmd_deck():
     print(f"deck: {len(order)} slides -> {DECK}")
 
 
+A4 = (595.276, 841.89)      # ISO A4, 210 x 297 mm, in points
+
+
+def heading_titles(page):
+    """The notes' headings in order, as their bookmarks should read: a chapter with a part label reads
+    "Part 1 · Parse: ...", as in the contents."""
+    from copy import deepcopy
+    from lxml import html as lhtml
+    titles = []
+    for h in lhtml.parse(str(page)).getroot().xpath("//h1|//h2"):
+        h = deepcopy(h)
+        part = h.find('span[@class="part"]')
+        label = " ".join(part.text_content().split()) if part is not None else None
+        if part is not None:
+            part.drop_tree()
+        text = " ".join(h.text_content().split())
+        titles.append(f"{label} · {text}" if label else text)
+    return titles
+
+
+def finish_pdf(pdf, titles):
+    """Two fixes to the notes as Chromium prints them. It rounds a page to 1/300 inch, so its A4 is
+    210.2 x 297.4 mm, which a viewer or a printer may take for another size: set every page to exactly
+    210 x 297 mm. Chromium draws each page from its top left corner, so the exact box trims 0.35 mm of
+    margin at the top and 0.23 mm at the right, and nothing on the page moves. And its bookmarks repeat
+    some of their text ("Three mistakesThree mistakes"): give each the text of its heading, in order."""
+    import io
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject, RectangleObject, TextStringObject
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(Path(pdf).read_bytes())))
+    for n, page in enumerate(writer.pages, 1):
+        box = page.mediabox
+        top = page.get_contents().get_data().split(b"\n", 1)[0].split()      # "a 0 0 -a 0 <top> cm"
+        assert (box.left, box.bottom) == (0, 0) and 0 <= box.width - A4[0] < 1 and 0 <= box.height - A4[1] < 1.5, \
+            f"page {n}: {box} is not Chromium's A4"
+        assert top[-1] == b"cm" and float(top[-2]) == float(box.top), f"page {n} is not drawn from the top: {top}"
+        for name in ("/MediaBox", "/CropBox", "/BleedBox", "/TrimBox", "/ArtBox"):
+            if name == "/MediaBox" or name in page:
+                page[NameObject(name)] = RectangleObject([0, 0, *A4])
+    squash = lambda t: "".join(t.split()).lower()
+    left = iter(titles)
+
+    def retitle(node):                  # the bookmarks in order: a chapter, then its sections
+        item = node.get("/First")
+        while item is not None:
+            item = item.get_object()
+            title = next(left, None)
+            assert title and squash(title.split(" · ")[-1]) in squash(str(item["/Title"])), \
+                f"bookmark {str(item['/Title'])!r} is not the heading {title!r}"
+            item[NameObject("/Title")] = TextStringObject(title)
+            retitle(item)
+            item = item.get("/Next")
+    retitle(writer.root_object["/Outlines"].get_object())
+    assert next(left, None) is None, "a heading has no bookmark"
+    writer.write(pdf)
+
+
+def place_docx(new, dest, overwrite):
+    """Put the Word notes in place, without the ZIP's folder entries (Word has refused a file that has
+    them, opened through a co-editing service). Keep the file there instead if it was saved since the
+    last build: Word writes its user's name as "last modified by", where the build writes DOCX_MARK.
+    Return why it was kept, or None."""
+    import zipfile
+    if dest.exists() and not overwrite:
+        with zipfile.ZipFile(dest) as z:
+            by = re.search(r"<cp:lastModifiedBy>([^<]*)</cp:lastModifiedBy>", z.read("docProps/core.xml").decode())
+        if not by or by.group(1) != DOCX_MARK:
+            return (f"{dest.name} was saved in Word (or another editor) after the last build, so it is kept as it is. "
+                    "Make the same edits in xml_notes.md, or add --overwrite-docx to replace it.")
+    tmp = dest.with_name(dest.name + ".tmp")
+    with zipfile.ZipFile(new) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in src.infolist():
+            if not info.filename.endswith("/"):
+                out.writestr(info, src.read(info.filename))
+    tmp.replace(dest)
+    return None
+
+
 def cmd_notes():
     """The lecture notes, a PDF for reading: xml_notes.md, its blocks checked against the data and
-    the notebook's run, then printed by Chromium (NODE_PATH must find playwright, as for office)."""
+    the notebook's run, then printed by Chromium (NODE_PATH must find playwright, as for office) and
+    set to exactly A4, with bookmarks that read as the headings (needs pypdf); and the same page as a Word
+    file, with docx from office/."""
     import xml_notes
     C = {c["label"]: c["source"] for c in content.CELLS if c.get("label")}
     O = json.loads(OUTPUTS.read_text())
@@ -196,8 +280,15 @@ def cmd_notes():
     stats = xml_notes.build(C, O, content.CELLS, page)
     pdf = HERE.parent / NOTES
     subprocess.run(["node", str(HERE / "notes_pdf.js"), str(page), str(pdf)], check=True)
+    finish_pdf(pdf, heading_titles(page))
     print(f"notes: {stats['chapters']} chapters, about {stats['words']} words, "
-          f"{stats['checked']} blocks checked against the data -> {pdf.name}")
+          f"{stats['checked']} blocks checked against the data -> {pdf.name} (A4)")
+    word = HERE / "out" / "notes" / "notes.docx"
+    paths = [str(TOOLKIT / "office" / "node_modules"), os.environ.get("NODE_PATH", "")]
+    env = dict(os.environ, NODE_PATH=os.pathsep.join(p for p in paths if p))
+    subprocess.run(["node", str(HERE / "notes_docx.js"), str(page), str(word), DOCX_MARK], check=True, env=env)
+    kept = place_docx(word, HERE.parent / NOTES_DOCX, "--overwrite-docx" in sys.argv[2:])
+    print(f"notes: {kept}" if kept else f"notes: -> {NOTES_DOCX}")
 
 
 def cmd_office():

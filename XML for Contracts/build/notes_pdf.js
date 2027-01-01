@@ -1,5 +1,6 @@
 // Print the lecture notes to PDF with Chromium: A4, page numbers in the footer, and an outline
 // (bookmarks) from the headings. Stops if a code block or a table is wider than the page.
+// Chromium's A4 is 210.2 x 297.4 mm: build_xml.py then sets each page to exactly 210 x 297 mm.
 //   node notes_pdf.js notes.html notes.pdf       (NODE_PATH must find playwright, as for office/export.js)
 const path = require('path');
 const { chromium } = require('playwright');
