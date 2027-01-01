@@ -1,0 +1,15 @@
+# Dune, the first film in films.xml, written as facts. The cast list's role is left out for now.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:  <http://example.org/movie#> .
+
+ex:film_tt1160419  a ex:Film ;
+    ex:hasTitle     "Dune" ;
+    ex:releaseYear  "2021"^^xsd:integer .
+
+ex:person_nm0898288  a ex:Director ;
+    ex:hasName   "Denis Villeneuve" ;
+    ex:directed  ex:film_tt1160419 .
+
+ex:person_nm3154303  a ex:Actor ;
+    ex:hasName   "Timothée Chalamet" ;
+    ex:actedIn   ex:film_tt1160419 .

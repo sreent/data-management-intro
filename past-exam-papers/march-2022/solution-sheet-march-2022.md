@@ -787,6 +787,13 @@ This tries English first, then French, then German.
 - With Method 2: forgetting the period `.` after the SERVICE block
 - Expecting labels to appear automatically without either method
 
+**A change since the paper (checked on Wikidata on 2027-01-01):** Wikidata can now give an item one default name for all languages, with the language code `mul`, in place of a separate `en` label. Christopher Nolan (`wd:Q25191`) has a `mul` label and no `en` one, so both methods miss his name: Method 1's `FILTER (lang(?personLabel) = "en")` drops him from the results, and Method 2's label service with `"en"` shows `Q25191` where his name should be. Ask for `mul` as well:
+
+- Method 1: `FILTER (lang(?personLabel) IN ("en", "mul"))`. Someone with both an `en` and a `mul` label is then listed twice; `SELECT DISTINCT ?person (STR(?personLabel) AS ?name)` lists them once when the two labels have the same text.
+- Method 2: `bd:serviceParam wikibase:language "en,mul"`: the `en` name where there is one, otherwise the `mul` name.
+
+The example query in 3(g) asks for `"en"` in the same way.
+
 ---
 
 ## Question 3(f) [6 marks]
