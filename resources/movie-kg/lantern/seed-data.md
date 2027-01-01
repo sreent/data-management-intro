@@ -106,3 +106,25 @@ The queries run with cellspell's `%%sparql`: `--file catalogue.ttl` on the catal
 | 3.7 | 6 rows: Action, Biography, Drama, Drama, Science Fiction, Science Fiction; with `SELECT DISTINCT`, 4 |
 
 The build also runs 3.2 as SQL, on one table `triples(s, p, o)` of the catalogue's triples, and checks that it gives the same five rows.
+
+## Checked results (Part 4)
+
+| Step | What it prints |
+|------|----------------|
+| 4.1 | 7 rows: Barbie, Dune, Inception and Interstellar once each with no award, then Oppenheimer's three awards |
+| 4.2 | the four films with no award in the merged graph: Barbie, Dune, Inception, Interstellar |
+| 4.3 | one actor in films by two directors: Timothée Chalamet (Dune, by Denis Villeneuve; Interstellar, by Christopher Nolan); without `DISTINCT`, twice |
+| 4.4 | the same row, with the path `ex:actedIn/^ex:directed`; without the `^`, `(no results)` |
+| 4.5 | on the three files, `107 triples in the merged graph`, then `(no results)`: no file says that anyone is an `ex:Person` |
+| 4.6 | the six people of the catalogue, found with `a/rdfs:subClassOf*` |
+
+### The awards that the merged graph does not have (slide "Did the four films win no award?")
+
+Wikidata, checked on 2027-01-01 (property P166, award received, with the ceremony from its qualifier P805), lists Academy Awards for three of the four films that have none in the merged graph:
+
+| Film | Wikidata item | Academy Awards that Wikidata lists |
+|------|---------------|------------------------------------|
+| Inception | Q25188 | 4, at the 83rd Academy Awards: Cinematography, Sound, Sound Editing, Visual Effects |
+| Dune | Q60834962 | 2, at the 94th Academy Awards: Cinematography, Original Score |
+| Interstellar | Q13417189 | 1, at the 87th Academy Awards: Visual Effects |
+| Barbie | (by IMDb id tt1517268) | none on the film itself |
