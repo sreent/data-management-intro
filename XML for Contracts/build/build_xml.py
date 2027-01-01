@@ -193,14 +193,32 @@ def cmd_deck():
 A4 = (595.276, 841.89)      # ISO A4, 210 x 297 mm, in points
 
 
-def exact_a4(pdf):
-    """Set every page of a PDF that Chromium printed on A4 to exactly 210 x 297 mm. Chromium rounds a page
-    to 1/300 inch, and its A4 comes out 210.2 x 297.4 mm, which a viewer or a printer may take for another
-    size. Chromium draws each page from its top left corner, so the exact box trims 0.35 mm of margin at
-    the top and 0.23 mm at the right, and nothing on the page moves."""
+def heading_titles(page):
+    """The notes' headings in order, as their bookmarks should read: a chapter with a part label reads
+    "Part 1 · Parse: ...", as in the contents."""
+    from copy import deepcopy
+    from lxml import html as lhtml
+    titles = []
+    for h in lhtml.parse(str(page)).getroot().xpath("//h1|//h2"):
+        h = deepcopy(h)
+        part = h.find('span[@class="part"]')
+        label = " ".join(part.text_content().split()) if part is not None else None
+        if part is not None:
+            part.drop_tree()
+        text = " ".join(h.text_content().split())
+        titles.append(f"{label} · {text}" if label else text)
+    return titles
+
+
+def finish_pdf(pdf, titles):
+    """Two fixes to the notes as Chromium prints them. It rounds a page to 1/300 inch, so its A4 is
+    210.2 x 297.4 mm, which a viewer or a printer may take for another size: set every page to exactly
+    210 x 297 mm. Chromium draws each page from its top left corner, so the exact box trims 0.35 mm of
+    margin at the top and 0.23 mm at the right, and nothing on the page moves. And its bookmarks repeat
+    some of their text ("Three mistakesThree mistakes"): give each the text of its heading, in order."""
     import io
     from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import NameObject, RectangleObject
+    from pypdf.generic import NameObject, RectangleObject, TextStringObject
     writer = PdfWriter(clone_from=PdfReader(io.BytesIO(Path(pdf).read_bytes())))
     for n, page in enumerate(writer.pages, 1):
         box = page.mediabox
@@ -211,6 +229,21 @@ def exact_a4(pdf):
         for name in ("/MediaBox", "/CropBox", "/BleedBox", "/TrimBox", "/ArtBox"):
             if name == "/MediaBox" or name in page:
                 page[NameObject(name)] = RectangleObject([0, 0, *A4])
+    squash = lambda t: "".join(t.split()).lower()
+    left = iter(titles)
+
+    def retitle(node):                  # the bookmarks in order: a chapter, then its sections
+        item = node.get("/First")
+        while item is not None:
+            item = item.get_object()
+            title = next(left, None)
+            assert title and squash(title.split(" · ")[-1]) in squash(str(item["/Title"])), \
+                f"bookmark {str(item['/Title'])!r} is not the heading {title!r}"
+            item[NameObject("/Title")] = TextStringObject(title)
+            retitle(item)
+            item = item.get("/Next")
+    retitle(writer.root_object["/Outlines"].get_object())
+    assert next(left, None) is None, "a heading has no bookmark"
     writer.write(pdf)
 
 
@@ -238,7 +271,8 @@ def place_docx(new, dest, overwrite):
 def cmd_notes():
     """The lecture notes, a PDF for reading: xml_notes.md, its blocks checked against the data and
     the notebook's run, then printed by Chromium (NODE_PATH must find playwright, as for office) and
-    set to exactly A4 (needs pypdf); and the same page as a Word file, with docx from office/."""
+    set to exactly A4, with bookmarks that read as the headings (needs pypdf); and the same page as a Word
+    file, with docx from office/."""
     import xml_notes
     C = {c["label"]: c["source"] for c in content.CELLS if c.get("label")}
     O = json.loads(OUTPUTS.read_text())
@@ -246,7 +280,7 @@ def cmd_notes():
     stats = xml_notes.build(C, O, content.CELLS, page)
     pdf = HERE.parent / NOTES
     subprocess.run(["node", str(HERE / "notes_pdf.js"), str(page), str(pdf)], check=True)
-    exact_a4(pdf)
+    finish_pdf(pdf, heading_titles(page))
     print(f"notes: {stats['chapters']} chapters, about {stats['words']} words, "
           f"{stats['checked']} blocks checked against the data -> {pdf.name} (A4)")
     word = HERE / "out" / "notes" / "notes.docx"

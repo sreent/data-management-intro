@@ -238,11 +238,12 @@ function build(data) {
                              children: [new D.TextRun(b.author)] }),
            new D.Paragraph({ style: 'Course', children: [new D.TextRun(b.course)] }));
     },
+    // A chapter starts a page: its part label, or else its heading, has the page break. So the heading holds
+    // its title alone, and Word's PDF export makes a clean bookmark of it
     h1: b => {
-      const title = inline(b.runs);
-      const runs = b.part ? [new D.TextRun({ text: b.part, size: 18, color: C.accent, allCaps: true, characterSpacing: 16 }),
-                             new D.TextRun({ break: 1, size: 18 }), ...title] : title;
-      push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: mark(b.id, runs) }));
+      const heading = { heading: D.HeadingLevel.HEADING_1, children: mark(b.id, inline(b.runs)) };
+      if (b.part) push(new D.Paragraph({ style: 'PartLabel', children: [new D.TextRun(b.part)] }), new D.Paragraph(heading));
+      else push(new D.Paragraph({ ...heading, pageBreakBefore: true }));
     },
     h2: b => push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, spacing: { before: above(400) },
                                     children: mark(b.id, inline(b.runs, { codeSize: 24 })) })),
@@ -295,7 +296,7 @@ function build(data) {
       title: { run: { font: BODY, size: 84, bold: true, color: C.text }, paragraph: { spacing: { before: 0, after: tw(5), line: 240, lineRule: AUTO } } },
       heading1: { run: { font: BODY, size: 44, bold: true, color: C.text },
                   paragraph: { spacing: { before: 0, after: tw(6), line: 240, lineRule: AUTO }, keepNext: true, keepLines: true,
-                               pageBreakBefore: true, outlineLevel: 0 } },
+                               outlineLevel: 0 } },
       heading2: { run: { font: BODY, size: 29, bold: true, color: C.text },
                   paragraph: { spacing: { before: 400, after: 125, line: 240, lineRule: AUTO }, keepNext: true, keepLines: true,
                                outlineLevel: 1 } },
@@ -306,6 +307,8 @@ function build(data) {
         paragraph: { spacing: { before: 0, after: 160, line: 276, lineRule: AUTO } } },
       ps('Eyebrow', { size: 20, bold: true, color: C.accent, allCaps: true, characterSpacing: 18 },
          { spacing: { before: tw(28), after: tw(5), line: 240, lineRule: AUTO } }),
+      ps('PartLabel', { size: 18, bold: true, color: C.accent, allCaps: true, characterSpacing: 16 },
+         { spacing: { before: 0, after: 85, line: 240, lineRule: AUTO }, keepNext: true, keepLines: true, pageBreakBefore: true }),
       ps('Subtitle', { size: 31, color: C.muted }, { spacing: { after: tw(14), line: 264, lineRule: AUTO }, indent: { right: tw(30) } }),
       ps('Author', { size: 24, bold: true }, { spacing: { after: 57, line: 240, lineRule: AUTO } }),
       ps('Course', { size: 21, color: C.muted }, { spacing: { after: 0, line: 240, lineRule: AUTO } }),
