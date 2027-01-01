@@ -115,11 +115,9 @@ The same season in three models:
 
 Lantern's season suits a graph: its facts come from three sources, and its questions follow links. Where every record must pass the same rules before it is stored or sent, as with the invoice in XML for Contracts, tables or a tree with a schema suit better.
 
-### After the lecture, and the next lecture
+### The next lecture: Property Graphs
 
-After the lecture: about an hour and a half of practice, in the style of the past papers.
-
-**Next: Property Graphs.** A compliance team follows money from a flagged account, `acct_2049`, through transfers of more than \$5,000. A property path follows links, but it cannot test each link that it follows, and in RDF a transfer's amount needs a node for the transfer. This is one transfer written that way, with the words that the Property Graphs lab uses:
+A compliance team follows money from a flagged account, `acct_2049`, through transfers of more than \$5,000. A property path follows links, but it cannot test each link that it follows, and in RDF a transfer's amount needs a node for the transfer. This is one transfer written that way, with the words that the Property Graphs lab uses:
 
 ```turtle
 ''' + TRANSFER_TTL + r'''
@@ -134,7 +132,7 @@ A property graph puts the amount and the date on the edge itself, and Cypher tes
 ])
 
 SECTIONS["close"] = {"description": "Close: today's question answered, a graph, tables or a tree, "
-                                    "and what comes after the lecture: practice, then Property Graphs",
+                                    "and the next lecture, Property Graphs",
                      "start": "close-title"}
 
 
@@ -143,12 +141,12 @@ def close_title(C, O):
     body = '''
 <p class="eyebrow">Close · 15 min</p>
 <h1>Back to the question: a graph, tables or a tree</h1>
-<p class="lede">Today’s question, answered. Then when a graph suits the data, and what comes after the lecture.</p>
+<p class="lede">Today’s question, answered. Then when a graph suits the data, and what comes next.</p>
 ''' + recap("In Part 5", "Wikidata gave the directors’ places of birth. One link for each director joined it to "
                          "Lantern’s graph, and one query asked across all three sources. CONSTRUCT wrote the "
                          "programme in schema.org’s words.")
     return slide("close-title", body=body, cls="opener", notes="""
-Fifteen minutes: about five for today’s question, five for choosing a model, and three for what comes after the lecture.""")
+Fifteen minutes: about five for today’s question, five for choosing a model, and three for the next lecture.""")
 
 
 @slide_fn
@@ -187,7 +185,6 @@ Past papers ask for this judgement for many marks: the March 2023 paper’s ques
 @slide_fn
 def close_next(C, O):
     body = f'''
-<p class="lede">After the lecture: about an hour and a half of practice in the notebook, in the style of the past papers.</p>
 <div class="cols">
 <div class="stack grow">
 <p class="label">One transfer in RDF, with the Property Graphs lab’s words</p>
@@ -195,9 +192,7 @@ def close_next(C, O):
 <p class="label">The same transfer in a property graph</p>
 {_pg_transfer()}
 </div>
-<p class="note" style="width:440px">Next, Property Graphs: a compliance team follows money from acct_2049 through transfers of more than $5,000. A property path cannot test each link it follows, and in RDF the amount needs a node for the transfer. A property graph puts it on the edge.</p>
+<p class="note" style="width:440px">A compliance team follows money from acct_2049 through transfers of more than $5,000. A property path cannot test each link it follows, and in RDF the amount needs a node for the transfer. A property graph puts it on the edge.</p>
 </div>'''
-    return slide("close-next", eyebrow=CLOSE, title="After the lecture, and the next lecture", body=body, notes="""
-The practice after the lecture is about an hour and a half, in the notebook, in the style of the past papers.
-
+    return slide("close-next", eyebrow=CLOSE, title="The next lecture: Property Graphs", body=body, notes="""
 Property Graphs starts from a question that regulators ask: from a flagged account, follow the transfers of more than $5,000, up to three steps. Today’s property paths follow links of any length, such as wdt:P19/wdt:P131*, but a path cannot test anything about the links it follows. And in RDF an edge is only a predicate: to give a transfer an amount and a date, the transfer must become a node of its own, as the top drawing shows with the Property Graphs lab’s words (its ex: is http://example.org/fraud#, not today’s). Every arrow in that drawing leaves the transfer, because the transfer is the subject of each triple. The ovals in the bottom drawing are property-graph nodes, not URIs: a property graph puts the amount on the edge, and its query language, Cypher, can test it at every step. The values are the next lecture’s own: acct_2049 sent acct_3017 $8,000 on 1 March 2024.""")
