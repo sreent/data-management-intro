@@ -6,7 +6,7 @@ notebook needs no download, and the slides show the files' own lines (TEXT, line
 from pathlib import Path
 
 from lxml import etree
-from rdflib import Graph, Literal, Namespace, RDF
+from rdflib import Graph, Literal, Namespace, OWL, RDF, RDFS
 
 RES = Path(__file__).resolve().parents[2] / "resources"
 
@@ -15,6 +15,9 @@ FILES = {
     "films.xml": RES / "movie-kg" / "films.xml",
     "dune.ttl": RES / "movie-kg" / "lantern" / "dune.ttl",
     "catalogue.ttl": RES / "movie-kg" / "lantern" / "catalogue.ttl",
+    # The film data service's file and the vocabulary: the files the SPARQL labs download, unchanged
+    "source_b.ttl": RES / "movie-kg" / "source_b.ttl",
+    "movie_ontology.ttl": RES / "movie-kg" / "movie_ontology.ttl",
 }
 
 TEXT = {name: path.read_text(encoding="utf-8") for name, path in FILES.items()}
@@ -69,6 +72,25 @@ DUNE_PEOPLE = {s for s, p, o in CATALOGUE if o == DUNE}
 assert set(graph("dune.ttl")) == {t for t in CATALOGUE if DUNE in (t[0], t[2]) or
                                   (t[0] in DUNE_PEOPLE and t[1] in (RDF.type, EX.hasName))}, \
     "dune.ttl is not Dune's triples in catalogue.ttl: the film, and its director's and actor's"
+
+
+# Part 2: the data service's file joins the catalogue on the same URIs, and shares no triple with it
+SOURCE_B = graph("source_b.ttl")
+VOCAB = graph("movie_ontology.ttl")
+MERGED = graph("catalogue.ttl") + SOURCE_B
+assert not set(graph("catalogue.ttl")) & set(SOURCE_B), "a triple is in both the catalogue and source_b.ttl"
+CATALOGUE_FILMS = set(CATALOGUE.subjects(RDF.type, EX.Film))
+FILMS_B = set(SOURCE_B.subjects(EX.hasGenre, None))
+NOT_SCREENED = FILMS_B - CATALOGUE_FILMS            # in the data service's file, not in Lantern's season
+assert CATALOGUE_FILMS <= FILMS_B and NOT_SCREENED == {EX.film_tt0468569, EX.film_tt4925292}, NOT_SCREENED
+N_GENRES = len(set(SOURCE_B.subjects(RDF.type, EX.Genre)))
+N_AWARDS = len(set(SOURCE_B.subjects(RDF.type, EX.Award)))
+N_CLASSES = len(set(VOCAB.subjects(RDF.type, OWL.Class)))
+N_PROPERTIES = len(set(VOCAB.subjects(RDF.type, OWL.ObjectProperty)) | set(VOCAB.subjects(RDF.type, OWL.DatatypeProperty)))
+assert (len(SOURCE_B), N_GENRES, len(FILMS_B), N_AWARDS) == (36, 6, 7, 3)
+assert (len(VOCAB), N_CLASSES, N_PROPERTIES) == (34, 6, 9)
+assert (EX.wonAward, RDFS.domain, EX.Film) in VOCAB and (EX.hasGenre, RDFS.domain, EX.Film) in VOCAB
+assert (EX.person_nm0614165, RDF.type, EX.Actor) in CATALOGUE, "Cillian Murphy is an actor in the catalogue"
 
 
 def helpers_files():

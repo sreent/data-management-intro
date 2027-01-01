@@ -7,7 +7,7 @@ import os
 import tempfile
 
 HELPERS_SRC = r'''
-from rdflib import Graph, Literal, Namespace, RDF, XSD
+from rdflib import Graph, Literal, Namespace, RDF, RDFS, XSD
 from lxml import etree
 
 EX = Namespace("http://example.org/movie#")
@@ -81,6 +81,66 @@ def check_film(file, film_id):
         print("✗ missing:", show(t))
     for t in sorted(got - want, key=_order):
         print("✗ not in films.xml:", show(t))
+
+
+def _rules(g, vocabulary):
+    """What the vocabulary's three RDFS rules add to a graph, applied until they add nothing more:
+    {new triple: the vocabulary's triple that adds it}. The graph itself is not changed."""
+    voc = _graph(vocabulary)
+    domains = sorted(voc.subject_objects(RDFS.domain))
+    ranges = sorted(voc.subject_objects(RDFS.range))
+    parents = sorted(voc.subject_objects(RDFS.subClassOf))
+    known, new, changed = set(g), {}, True
+    while changed:
+        changed = False
+        for s, p, o in sorted(known, key=_order):
+            adds = [((s, RDF.type, c), (p, RDFS.domain, c)) for q, c in domains if q == p]
+            adds += [((o, RDF.type, c), (p, RDFS.range, c)) for q, c in ranges
+                     if q == p and not isinstance(o, Literal)]   # a value's range is its datatype
+            if p == RDF.type:
+                adds += [((s, RDF.type, d), (c, RDFS.subClassOf, d)) for c, d in parents if c == o]
+            for t, why in adds:
+                if t not in known:
+                    known.add(t)
+                    new[t] = why
+                    changed = True
+    return new
+
+
+def _cells(t, nm):
+    return [t[0].n3(nm), "a" if t[1] == RDF.type else t[1].n3(nm), t[2].n3(nm)]
+
+
+def infer(source, vocabulary="movie_ontology.ttl", subject=None):
+    """Print the triples that the vocabulary's rules add to a graph: the subclass rule (rdfs:subClassOf),
+    the domain rule (rdfs:domain) and the range rule (rdfs:range). Each new triple comes with the
+    vocabulary's triple that adds it. With subject=..., only the new triples about that subject."""
+    g = _graph(source)
+    nm = g.namespace_manager
+    new = _rules(g, vocabulary)
+    rows = [_cells(t, nm) + ["from", " ".join(x.n3(nm) for x in new[t])]
+            for t in sorted(new, key=_order) if subject is None or t[0] == subject]
+    widths = [max([len(r[i]) for r in rows] or [0]) for i in range(5)]
+    for r in rows:
+        print("  ".join(c.ljust(widths[i]) for i, c in enumerate(r)).rstrip())
+    print(f"{len(rows)} new triple{'' if len(rows) == 1 else 's'}")
+
+
+def check_by_hand(triple, source, vocabulary="movie_ontology.ttl"):
+    """Say whether the vocabulary's rules add a triple that you worked out by hand (2.4)."""
+    g = _graph(source)
+    nm = g.namespace_manager
+    shown = "  ".join(_cells(triple, nm))
+    new = _rules(g, vocabulary)
+    if triple in new:
+        print(f"✓ {shown}")
+        print("  added by", " ".join(x.n3(nm) for x in new[triple]))
+    elif triple in g:
+        print(f"✗ {shown} is in the graph already: a file says it.")
+        print("  Which film has genres, but no triple that says it is a film? (2.2)")
+    else:
+        print(f"✗ the rules do not add {shown}")
+        print("  rdfs:domain gives a class to a triple's subject; rdfs:range, to its object.")
 '''
 
 

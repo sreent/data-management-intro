@@ -10,9 +10,11 @@ The vocabulary is the textbook's (Chapters 8 and 9): `ex:` is `http://example.or
 |------|------------|---------|
 | `../films.xml` | Lantern's catalogue: five films, each with its director and cast, with IMDb ids (the XML for Contracts file, unchanged) | Part 1: Dune's entry, then the whole file, converted to triples |
 | `dune.ttl` | Dune, the catalogue's first film, written by hand as triples in Turtle: the film, its director and its actor (the role is left out) | Part 1: steps 1.1, 1.2 and 1.5 |
-| `catalogue.ttl` | `../films.xml` converted by the rules below | Part 1: step 1.6 converts the file again and checks that it gives the same triples |
+| `catalogue.ttl` | `../films.xml` converted by the rules below | Part 1: step 1.6 converts the file again and checks that it gives the same triples; Part 2 merges it with `../source_b.ttl` |
+| `../source_b.ttl` | the film data service's file: 6 genres, the genres of 7 films, 3 awards and the film that won them (the file the SPARQL labs download, unchanged) | Part 2: merged with `catalogue.ttl` (2.1–2.2) |
+| `../movie_ontology.ttl` | the vocabulary both files use: 6 classes and 9 properties, with `rdfs:subClassOf`, `rdfs:domain` and `rdfs:range` (the file the SPARQL labs download, unchanged) | Part 2: two of its entries (2.3) and its three rules (2.4–2.6) |
 
-The build checks that `catalogue.ttl` is exactly `../films.xml` converted, and that `dune.ttl` is exactly Dune's triples in it.
+The build checks that `catalogue.ttl` is exactly `../films.xml` converted, that `dune.ttl` is exactly Dune's triples in it, and that no triple is in both `catalogue.ttl` and `../source_b.ttl`.
 
 ## The conversion rules (films.xml to triples)
 
@@ -29,6 +31,9 @@ The build checks that `catalogue.ttl` is exactly `../films.xml` converted, and t
 |------|---------|
 | `dune.ttl` | 9: three about each of the film, Denis Villeneuve and Timothée Chalamet |
 | `catalogue.ttl` | 37: 15 about the five films, 11 about the three directors, 11 about the three actors |
+| `../source_b.ttl` | 36: 12 about the six genres, 15 that give seven films their genres, 6 about the three awards, 3 award wins |
+| `../movie_ontology.ttl` | 34: 8 about the six classes, 15 about the five object properties, 11 about the four datatype properties |
+| the merged graph (2.1) | 73 = 37 + 36, as no triple is in both files |
 
 Timothée Chalamet is in two films and Cillian Murphy in two, so each appears twice in `../films.xml`; in the graph each is one node, with one name and two `ex:actedIn` edges.
 
@@ -58,3 +63,30 @@ These are not in this folder: a cell writes each one when it runs.
 | 1.4 | `✓ interstellar.ttl: all 6 triples match films.xml` |
 | 1.5 | the 9 triples as N-Triples, then as JSON-LD, one object for each of the three subjects |
 | 1.6 | `converted.ttl: 37 triples, the same as catalogue.ttl`, then Chalamet's 4 triples: one name, two `ex:actedIn` |
+
+## The merged graph (Part 2)
+
+`../source_b.ttl` gives genres for seven films: Lantern's five, and two that Lantern does not screen, `tt0468569` and `tt4925292`. `../source_a.ttl`, which the code-along does not use, names them: The Dark Knight (2008, directed by Christopher Nolan) and Lady Bird (2017, directed by Greta Gerwig; Wikidata item Q27480769, found by its IMDb id on 2027-01-01). In the merged graph each of the two has only its genres: no title, and no triple that says it is a film.
+
+The three awards are the Academy Awards for Best Picture, Best Director and Best Actor, all linked to Oppenheimer (`tt15398776`) by `ex:wonAward`. Wikidata, checked on 2027-01-01 (property P166, award received), lists all three for the film (Q108839994), at the 96th Academy Awards, in 2024. It also lists Best Actor for Cillian Murphy (Q202589), and Best Director and Best Picture for Christopher Nolan (Q25191).
+
+## The vocabulary's three rules (Part 2)
+
+The notebook's `infer()` applies these rules until they add nothing more. It does not change the graph it reads.
+
+| Rule | When the vocabulary says | and the graph has | it adds |
+|------|--------------------------|-------------------|---------|
+| subclass | `C rdfs:subClassOf D` | `x a C` | `x a D` |
+| domain | `p rdfs:domain C` | `s p o` | `s a C` |
+| range | `p rdfs:range C` | `s p o`, where `o` is not a literal | `o a C` |
+
+## Checked results (Part 2)
+
+| Step | What it prints |
+|------|----------------|
+| 2.1 | `73 triples`, then Dune's 6 triples: `a`, `ex:hasTitle` and `ex:releaseYear` from the catalogue, three `ex:hasGenre` from the data service |
+| 2.2 | The Dark Knight's 3 triples: its genres, and nothing else |
+| 2.3 | the 3 triples about `ex:hasGenre` (`owl:ObjectProperty`, domain `ex:Film`, range `ex:Genre`), then the 2 about `ex:Director` (`owl:Class`, a subclass of `ex:Person`) |
+| 2.4 | `✓ ex:film_tt0468569  a  ex:Film`, added by `ex:hasGenre rdfs:domain ex:Film` |
+| 2.5 | `8 new triples`: The Dark Knight and Lady Bird are films (the domain of `ex:hasGenre`), and the six people of the catalogue are persons (the subclass triples) |
+| 2.6 | `2 new triples` about Cillian Murphy, once a triple says that he won Best Actor: `a ex:Film`, from the domain of `ex:wonAward`, and `a ex:Person`, from the subclass rule |

@@ -65,8 +65,10 @@ This notebook goes with the Knowledge Graphs lecture. Each step on a slide has a
 | N-Triples, JSON-LD | two other ways of writing the same triples: one triple per line with every URI in full; JSON, with `@id` for the subject |
 | blank node | a node with no URI, written `[ ... ]` in Turtle |
 | class, property | a kind of thing, such as `ex:Film`; a kind of link or value, such as `ex:directed` |
+| subclass | a class inside another: every member of `ex:Director` is in `ex:Person` |
 | ontology | the file that says which classes and properties a graph uses, and what they mean |
 | domain, range | the class of a property's subjects; the class, or datatype, of its objects |
+| inference | adding the facts that a vocabulary's rules imply, such as "every director is a person" |
 | open world | a fact that is not in the graph is not known to be false: it may just be missing |
 | SPARQL | the query language for RDF |
 | pattern, variable | a triple with `?variables` in it; a query finds every way to match its patterns |
