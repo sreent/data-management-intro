@@ -29,11 +29,10 @@ This notebook goes with the Knowledge Graphs lecture. Each step on a slide has a
 
 - **Part 1** writes one film from the catalogue as facts, triples, in Turtle; then the whole catalogue.
 - **Part 2** joins the catalogue and the data service's file into one graph, and reads the vocabulary they share.
-- **Part 3** asks the merged graph questions with SPARQL: patterns, joins and counts.
+- **Part 3** asks the merged graph questions with SPARQL: patterns, joins, filters and DISTINCT.
 - **Part 4** deals with facts that are missing, and with questions that follow several links.
 - **Part 5** brings in facts from Wikidata, and publishes Lantern's programme for search engines.
 - **The close** answers today's question, and asks when a graph suits the data better than tables or a tree.
-- **After the lecture:** the **practice** at the end, with questions in the style of the past papers.
 
 **How the code-along works**
 
@@ -45,7 +44,7 @@ This notebook goes with the Knowledge Graphs lecture. Each step on a slide has a
 
 **If you fall behind, or Colab restarts:** run the two Setup cells again. They write every file the lecture uses, except the files that your own steps write, such as `interstellar.ttl` in 1.3 and `converted.ttl` in 1.6. So you can go on from where the class is.
 
-**Time budget:** Opening and setup ~10 min | Part 1 ~25 min | Part 2 ~25 min | Break 30 min | Part 3 ~30 min | Part 4 ~30 min | Break 30 min | Part 5 ~45 min | Close ~15 min | **Total 4 h, including two breaks** | After the lecture: about an hour and a half of practice
+**Time budget:** Opening and setup ~10 min | Part 1 ~25 min | Part 2 ~25 min | Break 30 min | Part 3 ~30 min | Part 4 ~30 min | Break 30 min | Part 5 ~45 min | Close ~15 min | **Total 4 h, including two breaks**
 
 **Tools required:** Google Colab, with Python's `rdflib`, and the `%%sparql` magic of `cellspell` for the queries
 
