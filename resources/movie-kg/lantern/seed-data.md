@@ -90,3 +90,19 @@ The notebook's `infer()` applies these rules until they add nothing more. It doe
 | 2.4 | `✓ ex:film_tt0468569  a  ex:Film`, added by `ex:hasGenre rdfs:domain ex:Film` |
 | 2.5 | `8 new triples`: The Dark Knight and Lady Bird are films (the domain of `ex:hasGenre`), and the six people of the catalogue are persons (the subclass triples) |
 | 2.6 | `2 new triples` about Cillian Murphy, once a triple says that he won Best Actor: `a ex:Film`, from the domain of `ex:wonAward`, and `a ex:Person`, from the subclass rule |
+
+## Checked results (Part 3)
+
+The queries run with cellspell's `%%sparql`: `--file catalogue.ttl` on the catalogue alone, `--files catalogue.ttl,source_b.ttl` on the merged graph. Each query has an `ORDER BY`, so its rows come in the same order every time.
+
+| Step | What it prints |
+|------|----------------|
+| 3.1 | `✓ Loaded: catalogue.ttl (37 triples)`, then the five films, URI and title, by title |
+| 3.2 | each film's title and director: 5 rows, with Christopher Nolan in three of them |
+| 3.3 | the load line for both files (`73 triples in the merged graph`), then Oppenheimer's three awards, one row each; on `catalogue.ttl` alone, `(no results)` |
+| 3.4 | 10 rows: each of the five films with each of its genres. The Dark Knight and Lady Bird have no title in the merged graph, so they are not there |
+| 3.5 | Barbie and Oppenheimer (2023), then Dune (2021) |
+| 3.6 | as given, `SPARQL error: Expected SelectQuery, found 'ex'  (at char 47), (line:3, col:8)`; fixed, Inception, Interstellar and Oppenheimer |
+| 3.7 | 6 rows: Action, Biography, Drama, Drama, Science Fiction, Science Fiction; with `SELECT DISTINCT`, 4 |
+
+The build also runs 3.2 as SQL, on one table `triples(s, p, o)` of the catalogue's triples, and checks that it gives the same five rows.

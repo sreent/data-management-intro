@@ -40,6 +40,7 @@ This notebook goes with the Knowledge Graphs lecture. Each step on a slide has a
 - The slides tell the story. A few times in each part, a slide marked **Your turn** starts a short block of cells to run. Each block has a heading here, such as *Your turn: 1.1–1.2*, and each cell's heading matches the step number on the slide.
 - Some cells ask a question under **Before you run**. Write your answer down, then run the cell.
 - Some cells have blanks, `___`, under **Fill in the blanks**: the part of the Turtle or the query that the step is about. Work it out, then run the cell; while a blank is left, the cell only prints a reminder. Stuck? The collapsed **Answer** under the cell has the completed code, and why.
+- One cell, in Part 3, has mistakes to fix, as the past papers ask: **Fix the query**. Run it, read the error, fix one mistake at a time, and run it again.
 - Under each cell, an **Expected** line or a collapsed **Answer** tells you what you should see. The slides show the results we discuss.
 
 **If you fall behind, or Colab restarts:** run the two Setup cells again. They write every file the lecture uses, except the files that your own steps write, such as `interstellar.ttl` in 1.3 and `converted.ttl` in 1.6. So you can go on from where the class is.
@@ -163,7 +164,7 @@ def how(C, O):
 <div class="cards four">
 <div class="card">{turn("1.1", "1.2")}<h3>Run in short blocks</h3><p class="body">A “Your turn” slide starts a block: a few cells to run. ▶ 1.2 is the cell headed ▶ 1.2. Between blocks, just listen.</p></div>
 <div class="card">{ASK}<h3>Answer, then run</h3><p class="body">Some cells ask a question first. Write your answer down, then run the cell and compare.</p></div>
-<div class="card">{FILL}<h3>Work it out, then run</h3><p class="body">Some cells have blanks, ___: the Turtle or the query the step is about. Stuck? Open the Answer under the cell.</p></div>
+<div class="card">{FILL}<h3>Work it out, then run</h3><p class="body">Some cells have blanks, ___, or a mistake to fix: the Turtle or the query the step is about. Stuck? Open the Answer under the cell.</p></div>
 <div class="card"><h3>Fell behind?</h3><p class="body">Run the Setup cells again: they write every file the lecture uses, except the ones your own steps write. The slides show each block’s results too.</p></div>
 </div>'''
     return slide("how", eyebrow="Before we start", title="How the code-along works", body=body, notes=f"""
