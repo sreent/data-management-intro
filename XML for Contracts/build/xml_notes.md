@@ -1,6 +1,6 @@
 # How to read these notes
 
-These notes tell the lecture as a story, so that you can read it at your own pace: before the lecture, after it, or in its place if you missed it. The story follows one small company and one invoice. You meet XML, schemas and XPath in the order that the company needed them.
+These notes tell the lecture as a story, for reading after the class, or in its place if you missed it. They give the answer to each question that the lecture asks, a few lines after it, so they come out after the class. The story follows one small company and one invoice. You meet XML, schemas and XPath in the order that the company needed them.
 
 You have a part in the story. Imagine that you are a developer at Kopi Tech, and that the invoice is yours to fix.
 
@@ -10,7 +10,7 @@ Three kinds of box appear along the way:
 - **In the notebook** names the steps of the code-along notebook, `07-code-along-xml-for-contracts.ipynb`, that do what the section describes. Run them to see it for yourself.
 - **In the exam** says how the past papers ask about the idea.
 
-Every file, path and output in these notes comes from the same files as the notebook and the slides. When you run a step, you see what these notes show.
+Every file, path and output in these notes comes from the same files as the notebook and the slides. When you run a step, you see what these notes show. A list of the words used, with what they mean, is at the end.
 
 ```contents
 ```
@@ -43,7 +43,7 @@ Inside Kopi Tech, an invoice is a JSON document, kept by the billing service. It
 }
 ```
 
-In November 2026, Kopi Tech registered for GST, by choice, and that changed how its invoices must travel. IRAS, Singapore's tax authority, requires every business that registers for GST by choice to send its invoice data through **InvoiceNow**, Singapore's network for e-invoices [1]. The invoice to the customer goes through the same network. InvoiceNow is built on **Peppol**, an international standard for sending e-invoices.
+In November 2026, Kopi Tech registered for GST (Singapore's goods and services tax), by choice, and that changed how its invoices must travel. IRAS, Singapore's tax authority, requires every business that registers for GST by choice to send its invoice data through **InvoiceNow**, Singapore's network for e-invoices [1]. The invoice to the customer goes through the same network. InvoiceNow is built on **Peppol**, an international standard for sending e-invoices.
 
 The network does not take JSON. It takes XML, and only XML that meets a schema that the network publishes. So your team wrote export code that turns each JSON invoice into XML, and you sent November's invoice, number KT-2026-0042, through the network. It came back with these messages:
 
@@ -52,7 +52,7 @@ The network does not take JSON. It takes XML, and only XML that meets a schema t
 
 > [think] Look at the five messages. Is the file broken? Does any of them say that the XML cannot be read?
 
-None of them does. The file is fine as XML: every tag is closed and every value is in quotes, so a program can read it. The network objects to something else. A date is written as 30/11/2026. An element called `Address` stands where the network expected `CompanyID`. A `TaxAmount` comes before a `LineExtensionAmount`. A payment code, `bank_transfer`, is not in the network's list. And there is an element called `Notes` that the network does not know. The file breaks rules, but they are the network's rules, not XML's.
+None of them does. The file is fine as XML: every tag is closed and every attribute value is in quotes, so a program can read it. The network's problem is something else. A date is written as 30/11/2026. An element called `Address` stands where the network expected `CompanyID`. A `TaxAmount` comes before a `LineExtensionAmount`. A payment code, `bank_transfer`, is not in the network's list. And there is an element called `Notes` that the network does not know. The file breaks rules, but they are the network's rules, not XML's.
 
 This is where the topic starts. In Topic 6, RideLink's teams wrote their own contract for the user profile, in JSON Schema, and they could change it when they needed to. Kopi Tech has a contract too, but someone else wrote it, and Kopi Tech cannot change it. So the question for this topic is:
 
@@ -60,7 +60,7 @@ This is where the topic starts. In Topic 6, RideLink's teams wrote their own con
 
 By the end of these notes, you can answer it in two halves: where to read what the format requires, and three checks to run, in order.
 
-One note on names before we start. The network's real format, called UBL, uses long names, such as `cbc:IssueDate`. To keep the ideas first, Parts 1 to 3 use a shortened copy of the format, with short names such as `IssueDate`. Part 4 shows the real thing.
+One note on names before we start. The network's real format, called UBL, uses long names, such as `cbc:IssueDate`. So that you learn the ideas first, Parts 1 to 3 use a shortened copy of the format, with short names such as `IssueDate`. Part 4 shows the real thing.
 
 ## Where XML is used today
 
@@ -68,7 +68,7 @@ You may wonder why anyone still uses XML. Isn't everything JSON now? Mostly, yes
 
 | Where | Format | Now |
 |---|---|---|
-| Bank payments | ISO 20022 | Swift moved payments between countries to it on 22 November 2025 [2] |
+| Bank payments | ISO 20022 | Swift, the network that banks use for payment messages, moved payments between countries to it on 22 November 2025 [2] |
 | E-invoices | Peppol (UBL) | Singapore: InvoiceNow, for GST-registered businesses step by step to 2031 [1]. Belgium: every invoice between businesses from 1 January 2026 [3] |
 | Documents | Office files; TEI | A `.docx` file is a zip of XML files; scholars write plays and letters in TEI |
 
@@ -98,7 +98,7 @@ Before you can follow anyone's schema, you need to read XML itself. So let's put
 
 The two say the same thing in different ways. JSON gives each value a field name: `"qty": 1`. XML puts each value between a **start tag**, `<Quantity>`, and an **end tag**, `</Quantity>`, with the same name. The start tag, the content and the end tag together make an **element**.
 
-The currency is written differently too. In the JSON, `"currency": "SGD"` appears once, for the whole invoice. In the XML, every amount carries its own currency as an **attribute**: a name and a quoted value inside the start tag, `currencyID="SGD"`.
+The currency is written differently too. In the JSON, `"currency": "SGD"` appears once, for the whole invoice. In the XML, every amount carries its own currency as an **attribute**: a name and a quoted value inside the start tag, `currencyID="SGD"`. And the XML has a `Supplier`, Kopi Tech itself, whose details the export code adds: the billing service has no need to store its own company.
 
 > [think] Look back at the JSON invoice at the start of these notes. For each line, is the amount the quantity times the price?
 
@@ -128,8 +128,11 @@ Some rules are part of XML itself. They are the same for every XML file, whateve
 | Exact names | `</Note>` closes `<Note>`, not `<note>`: names are case-sensitive |
 | Quoted values | `currencyID="SGD"`, never `currencyID=SGD` |
 | Escaped text | `&` is written `&amp;`, and `<` is written `&lt;` |
+| Empty elements | a start tag that closes itself, `<Paid/>`, needs no end tag |
 
 A file that follows these rules is **well-formed**: a program called a **parser** can read it into a tree. A file that breaks even one of them is not XML at all. The parser gives you no tree, only error messages.
+
+In the notebook, `%xpath` followed by a file name checks the file: is it well-formed? With `--xsd`, `--dtd` or `--rng` and a schema, it also checks that the file is valid (Parts 2 and 4). From Part 3, `%%xpath`, with two `%`, runs the XPath written below it on a file. Both run xmllint, the program that checks XML.
 
 > [notebook] Step 1.3 checks that `invoice.xml` is well-formed: `%xpath invoice.xml` prints `✓ Well-formed`.
 
@@ -152,11 +155,11 @@ Most people say three. The parser prints seven:
 ```out 1.4 short=parser label="Output of the parser · 7 messages, shortened"
 ```
 
-The wrong case on line 2, `paymentDueDate`, gives one message, and so does the bare `&` on line 3. The missing quotes on line 4 cause the rest. Once the parser has lost its place in the attribute, it cannot find the end of the start tag. Then it finds end tags that do not match, and on line 5, content after what it takes to be the end of the document.
+The wrong case on line 2, `paymentDueDate`, gives one message, and so does the `&` on its own on line 3. The missing quotes on line 4 cause the rest. Once the parser has lost its place in the attribute, it cannot find the end of the start tag. Then it finds end tags that do not match, and on line 5, content after what it thinks is the end of the document.
 
 So here is the habit to build: read the first message, fix that mistake, and run the parser again. After a broken tag, later messages can come from the same mistake.
 
-The three fixes: `</PaymentDueDate>` repeats the start tag's name exactly; `&amp;` writes the `&`; and `"SGD"` puts the value in quotes. In a real system, nobody makes these fixes by hand. The export code builds the tree with a library, and the library writes the file, with every quote, escape and end tag in place.
+The three fixes: `</PaymentDueDate>` repeats the start tag's name exactly; `&amp;`, an entity reference, writes the `&`; and `"SGD"` puts the value in quotes. In a real system, nobody makes these fixes by hand. The export code builds the tree with a library, and the library writes the file, with every quote, escape and end tag in place.
 
 > [notebook] Step 1.4 runs the parser on the three mistakes. In step 1.5 you fix them.
 
@@ -168,14 +171,14 @@ Look at one amount again:
 <LineAmount currencyID="SGD">1200.00</LineAmount>
 ```
 
-The amount is the element's content, and the currency is an attribute. Why that way round?
+The amount is the element's content, and the currency is an attribute. Why not the other way?
 
 | | Holds | So it |
 |---|---|---|
 | An attribute | one value about its element: a currency, an id, a unit, a language | cannot appear twice in one element, and cannot hold elements |
 | An element | content: a value, a list, or a part with its own parts | can repeat, can nest, and keeps its order |
 
-A rule of thumb: if it can repeat, nest or be long, make it an element; if it is one small value about its element, make it an attribute. For Kopi Tech, the choice is already made: the network's schema makes `currencyID` an attribute of every amount.
+A simple rule: if it can repeat, nest or be long, make it an element; if it is one small value about its element, make it an attribute. For Kopi Tech, the choice is already made: the network's schema makes `currencyID` an attribute of every amount.
 
 > [exam] Past papers ask you to list the attributes in a fragment. Watch for `xml:id`: it is an attribute, even though its name has a colon.
 
@@ -185,10 +188,12 @@ Kopi Tech's export code turns JSON into XML. The past papers ask for the other d
 
 | In XML | In JSON | The pattern |
 |---|---|---|
-| `<ItemName>Cloud hosting, November</ItemName>` | `"item": "Cloud hosting, November"` | An element with text becomes a field |
-| `currencyID="SGD"` | `"currency": "SGD"` | An attribute also becomes a field: JSON has no attributes |
-| `<InvoiceLine>` … four times | `"lines": [ … ]` | Repeated elements become an array |
-| `<Quantity>5</Quantity>` | `"qty": 5` | In XML, 5 is text; in JSON, 5 is a number |
+| `<ItemName>Cloud hosting, November</ItemName>` | `"ItemName": "Cloud hosting, November"` | An element with text becomes a field |
+| `currencyID="SGD"` | `"currencyID": "SGD"` | An attribute also becomes a field: JSON has no attributes |
+| `<InvoiceLine>` … four times | `"InvoiceLine": [ … ]` | Repeated elements become an array |
+| `<Quantity>5</Quantity>` | `"Quantity": 5` | In XML, 5 is text; in JSON, 5 is a number |
+
+In an exam answer, keep the XML's names, as the table does; the September 2021 paper's model answer does the same. Kopi Tech's own JSON uses names of its own (`"item"`, `"qty"`) and one currency for the whole invoice: that is its billing service's choice, not the plain mapping. An element with both an attribute and text, such as `LineAmount`, becomes an object with a field for the text: `"LineAmount": {"currencyID": "SGD", "value": 1200.00}`.
 
 The last row matters most for what comes next. In JSON, quotes mark text: `"5"` is text, and `5` is a number. In XML, every value is text, until a schema says that it is a number or a date. That schema is Part 2.
 
@@ -264,7 +269,7 @@ A **list of codes**. Only 30, 42 or 48. The codes come from UNCL4461, a list kep
 </xs:simpleType>
 ```
 
-A **required attribute**. Every amount is a decimal number, and must say its currency, from a list of three: SGD, MYR or USD.
+A **required attribute**. Every amount is a decimal number, and must say its currency, from a list of three: SGD, MYR or USD. `AmountType` is a complex type with simple content: its text is an `xs:decimal`, and `xs:extension` adds the `currencyID` attribute to it.
 
 ```xml file=invoice.xsd
 <xs:complexType name="AmountType">
@@ -315,7 +320,7 @@ Here is the card, as the notebook's `check_card` prints it when every field is r
 
 The parent is `PaymentMeans`, because its type, `PaymentMeansType`, declares `PaymentMethodCode`. There is no `minOccurs` or `maxOccurs`, so the cardinality is (1, 1). The type is a simple type whose restriction is the list of codes. And the card already explains one of the five errors: `bank_transfer` is not in the list.
 
-> [notebook] Step 2.1 prints the whole schema. In step 2.3 you fill in this card, and `check_card` says which fields match.
+> [notebook] Step 2.1 prints the whole schema. In step 2.3 you fill in this card, and `check_card` says which fields match. Put a guess in every blank: while a blank is left, the cell only prints a reminder.
 
 ## The first try against the schema
 
@@ -324,7 +329,7 @@ Now you can run the network's check yourself, on the first try:
 ```cell 2.4 short=first-try.xml
 ```
 
-They are the same five messages that the network sent. Now each one can get a name: the check that it fails. There are four checks: a **name** that the schema does not allow, the wrong **order**, the wrong **how many**, and a **value** of the wrong kind.
+They are the same five messages that the network sent. Now each one can get a name: the check that it fails. There are four checks: a **name** that the schema does not allow, elements in the wrong **order**, the wrong number of an element (**how many**), and a **value** of the wrong kind.
 
 > [think] Name the check that each message reports. One of them is a trap: the message at line 12 names `Address`. Is `Address` the problem?
 
@@ -340,14 +345,14 @@ They are the same five messages that the network sent. Now each one can get a na
 
 The last column of the table is the interesting one. Every error came from Kopi Tech's JSON, through export code that did not follow the schema: a date written for people to read; a company number that the customer record never had; fields in whatever order the code wrote them, because in JSON the order of an object's fields means nothing; and the billing app's own payment code and field name.
 
-Here, each of the five errors gave exactly one message. Do not count on that: a validator can hide errors. If `IssueDate` were missing altogether, xmllint would print a single message:
+Here, each of the five errors gave exactly one message. Do not expect that every time: a validator can hide errors. If `IssueDate` were missing altogether, xmllint would print a single message:
 
-```run no-issuedate label="first-try.xml with its IssueDate taken out · output, shortened"
+```run no-issuedate label="first-try.xml with its IssueDate taken out · output, shortened · not a notebook step"
 ```
 
 That one message is about `Supplier`, and there is nothing about the other four errors, because the validator skipped the rest of `Invoice`'s children. So the habit from Part 1 holds here too: fix, then check again, until the validator says valid.
 
-> [notebook] Step 2.4 runs the check. Step 2.5 asks you to name the check that each error fails.
+> [notebook] Step 2.4 runs the check. In step 2.5, after the lecture, you name the check that each error fails; in class, it is a show of hands.
 
 ## The second try
 
@@ -369,19 +374,22 @@ The date is written the way `xs:date` wants it. The customer's UEN, 200512345M, 
 
 One more thing about fixes like these. In a real system, you do not fix each invoice by hand. You fix the code that writes the XML, once, and every later invoice is right.
 
-> [notebook] In step 2.6 you write the second try yourself, starting from a copy of the first. Step 2.7 checks it.
+> [notebook] In step 2.6 you write your own second try, `my-second-try.xml`, starting from a copy of the first, and step 2.7 checks it. Part 3 uses Kopi Tech's second try, `second-try.xml`, which Setup wrote, so your own fixes do not change Part 3's results.
 
 ## The older kind of schema: a DTD
 
 Before XSD, schemas were written as a **DTD** (Document Type Definition). A DTD is written in its own syntax, not in XML, and the past papers still ask about DTDs. Here is the start of a DTD for the same invoice:
 
-```dtd file=invoice.dtd label="invoice.dtd · the start"
+```dtd file=invoice.dtd label="invoice.dtd · the lines that the question needs"
 <!ELEMENT Invoice (InvoiceNumber, IssueDate, Supplier, Customer, InvoiceLines,
                    MonetaryTotal, PaymentMeans, Note?)>
-<!ELEMENT InvoiceNumber (#PCDATA)>
 <!ELEMENT IssueDate (#PCDATA)>
-<!ELEMENT Supplier (Name, CompanyID, Address)>
 <!ELEMENT Customer (Name, CompanyID, Address)>
+…
+<!ATTLIST LineAmount currencyID (SGD | MYR | USD) #REQUIRED>
+<!ELEMENT MonetaryTotal (LineExtensionAmount, TaxAmount, PayableAmount)>
+…
+<!ELEMENT PaymentMethodCode (#PCDATA)>
 ```
 
 | In a DTD | Means |
@@ -389,7 +397,7 @@ Before XSD, schemas were written as a **DTD** (Document Type Definition). A DTD 
 | `,` and `\|` | in this order; one of |
 | `?` `*` `+` (no mark) | 0 or 1; 0 or more; 1 or more; exactly 1 |
 | `#PCDATA` | text: any text at all |
-| `<!ATTLIST … #REQUIRED>` | an attribute that must be there, here from a list |
+| `<!ATTLIST … #REQUIRED>` | an attribute that must be there, here from the list `(SGD \| MYR \| USD)` |
 
 > [think] Which of the first try's five errors will this DTD find?
 
@@ -410,7 +418,7 @@ The second try is valid. You send it.
 
 It comes back again:
 
-```text label="The second try: rejected again"
+```text label="The second try: rejected again · message shortened"
 [BR-CO-10] Sum of invoice line amounts must equal LineExtensionAmount.
 ```
 
@@ -439,7 +447,14 @@ In the lecture, this is where the break comes.
 
 # Part 3 · Extract: read the invoice with XPath
 
-**XPath** is a language for picking parts out of an XML tree. It matters to Kopi Tech from two sides. Marina Bay Trading's system uses it to read each invoice that arrives: who sent it, how much to pay, and by when. And the network uses it for its business rules: BR-CO-10 is an XPath test. Let's start on the customer's side.
+**XPath** is a language for picking parts out of an XML tree. It matters to Kopi Tech from two sides. Marina Bay Trading's system uses it to read each invoice that arrives: who sent it, how much to pay, and by when. And the network uses it for its business rules: BR-CO-10 is an XPath test.
+
+Here is all of XPath that this topic uses; the sections below take it one piece at a time:
+
+```nbtable cell="## Part 3 — Extract"
+```
+
+Let's start on the customer's side.
 
 ## A path from the root
 
@@ -495,7 +510,7 @@ The same pattern, with another test: the lines with an amount over 100.
 
 ## Counting
 
-> [think] How many elements in the invoice have a `currencyID` attribute? Count them on the tree in Part 1.
+> [think] How many elements in the invoice have a `currencyID` attribute? Count the amounts on the tree in Part 1: every amount has one.
 
 ```xpath file=invoice.xml out=3.6
 count(//*[@currencyID])
@@ -509,7 +524,7 @@ Eleven: a `UnitPrice` and a `LineAmount` on each of the four lines, which makes 
 
 ## The network's rule, BR-CO-10
 
-Now to the network's side. After the schema, Peppol runs its business rules. They are written in a language called **Schematron**, and each rule is an XPath test. Here is BR-CO-10 as Peppol writes it, but with our short names:
+Now to the network's side. After the schema, Peppol runs its business rules. They are written in a language called **Schematron**, and each rule is an XPath test. Here is BR-CO-10, simplified and with our short names. The official rule also turns each value into a decimal and rounds the sum to two places; the idea is the same.
 
 ```xml file=br-co-10.sch label="br-co-10.sch"
 <rule context="/Invoice/MonetaryTotal">
@@ -554,7 +569,7 @@ BR-CO-10 says that the lines and the total disagree, but not which value is wron
 //InvoiceLine[LineAmount != Quantity * UnitPrice]/ItemName/text()
 ```
 
-Only technical support fails: 5 × 120.00 = 600.00, but the line says 650.00. The 650.00 was worked out at last month's rate, 130.00 an hour. Notice that `*` means two things in XPath. Between two numbers, it multiplies. In `count(//*[@currencyID])`, it stood for any element.
+Only technical support fails: 5 × 120.00 = 600.00, but the line says 650.00. The 650.00 was calculated at last month's rate, 130.00 an hour. Kopi Tech's billing service took the total from the quantities and prices, but left this line's own amount at the old rate. Notice that `*` means two things in XPath. Between two numbers, it multiplies. In `count(//*[@currencyID])`, it stood for any element.
 
 So you fix the amount to 600.00 and send a third try. That third try is `invoice.xml`, the file that you opened at the start of Part 1: valid and correct. The network accepted it. Here is the whole story of the three tries:
 
@@ -629,11 +644,11 @@ When a path finds nothing, the file is usually fine and the path is wrong. These
 
 An empty result is not an error. Read the path against the tree, one step at a time. The last row of the table leads to Part 4.
 
-> [notebook] Steps 3.10 to 3.12 run these three traps. In the lecture they are questions on the slides; run them afterwards.
+> [notebook] Steps 3.10 to 3.12, after the lecture, run these three traps.
 
 # Part 4 · The real format: a Peppol invoice, and namespaces
 
-Until now, we have used short names. On the real network, Kopi Tech's invoice is written in **UBL** (Universal Business Language), and every tag name in it is in a **namespace**. A namespace is a long name, a URI, for a set of tag names. It lets two formats use the same tag name without a clash: UBL's `ID` and another format's `ID` are told apart by their URIs.
+Until now, we have used short names. On the real network, Kopi Tech's invoice is written in **UBL** (Universal Business Language), and every tag name in it is in a **namespace**. A namespace is a long name, a URI (Uniform Resource Identifier), for a set of tag names. It lets two formats use the same tag name without mixing them up: UBL's `ID` and another format's `ID` have different URIs, so a program can tell which is which.
 
 Here is the start of the real invoice:
 
@@ -656,7 +671,7 @@ The root declares three namespaces. `xmlns:cbc="…"` binds the **prefix** `cbc`
 /Invoice/cbc:ID/text()
 ```
 
-No. In the file, `Invoice` has no prefix, but `xmlns="…"` puts it in the default namespace. In XPath 1.0, a name without a prefix means *no* namespace, so `/Invoice` does not match the root.
+No. In the file, `Invoice` has no prefix, but `xmlns="…"` puts it in the default namespace. In XPath 1.0, the version that the notebook's tools use, a name without a prefix means *no* namespace, so `/Invoice` does not match the root.
 
 The fix has two halves: bind a prefix of your own to the default namespace's URI, and write that prefix on the step.
 
@@ -682,13 +697,20 @@ Here is the first line of the real invoice:
 </cac:InvoiceLine>
 ```
 
-And here is BR-CO-10's sum, on the real file. Every step has its own prefix: `cac` for `InvoiceLine`, a group; `cbc` for `LineExtensionAmount`, a single value.
+And here is BR-CO-10's sum, on the real file. Every element name has its own prefix: `cac` for `InvoiceLine`, a group; `cbc` for `LineExtensionAmount`, a single value.
 
 ```xpath file=invoice-ubl.xml ns=cac,cbc out=4.3
 sum(//cac:InvoiceLine/cbc:LineExtensionAmount)
 ```
 
-That is 2000: the accepted invoice passes. Forgetting the prefix on one step is the most common mistake with namespaces.
+That is 2000: the accepted invoice passes. Forgetting the prefix on one element name is the most common mistake with namespaces.
+
+An attribute is different. `currencyID` has no prefix in the file, so it is in no namespace, whatever the default namespace is, and its step takes no prefix: `//cac:InvoiceLine/cbc:LineExtensionAmount/@currencyID` finds the four currencies, and `@cbc:currencyID` finds nothing.
+
+```check
+invoice-ubl.xml ns=cac,cbc | //cac:InvoiceLine/cbc:LineExtensionAmount/@currencyID | SGD; SGD; SGD; SGD
+invoice-ubl.xml ns=cac,cbc | //cac:InvoiceLine/cbc:LineExtensionAmount/@cbc:currencyID | (no results)
+```
 
 > [think] In UBL, a line's amount and the total of the lines have the same name, `cbc:LineExtensionAmount`. So what would `sum(//cbc:LineExtensionAmount)` give?
 
@@ -713,7 +735,7 @@ Namespaces are just as common in documents, and the exam uses documents to test 
   …
 ```
 
-TEI's elements are in a default namespace of their own, with TEI's URI, so the file has the same trap: without a prefix on each step, `//castItem/role` finds nothing. Bind a prefix to TEI's namespace, and write it on every step:
+TEI's elements are in a default namespace of their own, with TEI's URI, so the file has the same trap: without a prefix on each step, `//castItem/role` finds nothing. Bind a prefix to TEI's namespace, and write it on every element name:
 
 ```xpath file=castlist.xml ns=tei out=4.4
 //tei:castItem/tei:role/text()
@@ -723,9 +745,9 @@ TEI's elements are in a default namespace of their own, with TEI's URI, so the f
 castlist.xml | //castItem/role/text() | (no results)
 ```
 
-Look at `roleDesc` too: "daughter to" is text, and `Polonius` is an element inside it. Text with elements inside it is called **mixed content**. Documents mix text and markup like this all the time, and there is no natural way to write it in JSON, which is one reason why documents stay in XML.
+Look at `roleDesc` too: "daughter to" is text, and `Polonius` is an element inside it. Text with elements inside it is called **mixed content**. Documents mix text and markup like this all the time, and there is no natural way to write it in JSON (one way is an array of the pieces, `["daughter to ", {"name": "Polonius"}]`, but the markup is easy to lose), which is one reason why documents stay in XML.
 
-> [exam] The model answers do not always follow the namespace rule. The September 2022 paper's model answers give results for paths written without prefixes on a TEI file. So in an exam answer, say what the path is meant to select, and add one line: in XPath 1.0, the names need a prefix bound to TEI's namespace. The April 2021 mock paper also counts `xmlns` as an attribute; in XPath, it is not an attribute node.
+> [exam] Two points for exam answers. First, the model answers do not always follow the namespace rule: the September 2022 paper's answers give results for paths written without prefixes on a TEI file. So say what the path is meant to select, and add one line: in XPath 1.0, the names need a prefix bound to TEI's namespace. Second, `xmlns` is written like an attribute, and the April 2021 mock paper counts it as one. If a question asks for an element's attributes, list the others, and add one line: `xmlns` declares a namespace, and XPath does not count it as an attribute.
 
 > [notebook] Steps 4.3 and 4.4.
 
@@ -760,7 +782,9 @@ Read it the way you read the DTD in Part 2: an element's children are listed in 
 | Exactly one | `role` | the default: no `minOccurs` or `maxOccurs` | `<element>` on its own |
 | One or more | `castItem+` | `maxOccurs="unbounded"` | `<oneOrMore>` |
 | Zero or one | `roleDesc?` | `minOccurs="0"` | `<optional>` |
-| Zero or more | `name*` | `minOccurs="0" maxOccurs="unbounded"` | `<zeroOrMore>` |
+| Zero or more, with text | `(#PCDATA \| name)*` | `minOccurs="0" maxOccurs="unbounded"`, with `mixed="true"` | `<zeroOrMore>` inside `<mixed>` |
+
+`roleDesc` holds text and elements mixed. A DTD can say that only as `(#PCDATA | name)*`, with `#PCDATA` first: `name*` alone would reject the text. An XSD marks such a type `mixed="true"`, and RelaxNG wraps it in `<mixed>`.
 
 > [think] Polonius is missing from the cast list. Write a `castItem` for him that `castlist.rng` rejects.
 
@@ -794,7 +818,7 @@ The second half: it checks each invoice with the same three checks that the netw
 ```checks
 ```
 
-The order matters. A schema can check only a file that has parsed, and a rule such as BR-CO-10 reads paths that only a valid file is sure to have. Kopi Tech runs all three checks before it sends an invoice, with the network's own schema and rules. The network runs them again when the invoice arrives, but by then a mistake means a rejected invoice that has to be sent again. The course textbook, in Chapter 7, calls this "validate before submission".
+The order matters. A schema can check only a file that has parsed, and a rule such as BR-CO-10 reads paths that only a valid file is sure to have: the schema requires a `LineExtensionAmount` in `MonetaryTotal`, so on a valid file the path always finds one. Kopi Tech runs all three checks before it sends an invoice, with the network's own schema and rules. The network runs them again when the invoice arrives, but by then a mistake means a rejected invoice that has to be sent again. The course textbook, in Chapter 7, calls this "validate before submission".
 
 ## XML or JSON?
 
@@ -806,11 +830,11 @@ One last question. Suppose that Kopi Tech also shows each invoice in a customer 
 | Format | JSON, as in Topic 6 | XML in UBL; the network does not take JSON |
 | The contract | A JSON Schema that the team writes | The network's XSD and Peppol's business rules |
 | Who can change it | The team, in steps (Topic 6) | Not Kopi Tech: it can only follow it |
-| Where it is checked | In the API, the database and the readers' tests (Topic 6) | By Kopi Tech before sending, and by the network on arrival |
+| Where it is checked | In the API, the database, and tests that the reading teams write (Topic 6) | By Kopi Tech before sending, and by the network on arrival |
 
 No. The portal is inside Kopi Tech: one team builds both ends and can change the format, so JSON with a JSON Schema that the team owns fits, as in Topic 6. The invoice to Marina Bay Trading goes to another company, through a network that sets the format, so Kopi Tech follows that format, in XML.
 
-The choice depends on who sets the format. Between a company's own services, JSON is the usual choice. Where a regulator or a network publishes the format, the sender follows it, and many such formats are XML. The textbook, in Chapter 7, calls this the trust boundary.
+The choice depends on who sets the format. Between a company's own services, JSON is the usual choice. Where a regulator or a network publishes the format, the sender follows it, and many such formats are XML. The textbook, in Chapter 7, calls this line, between what a company controls and what it does not, the trust boundary.
 
 ## The same checks in JSON Schema
 
@@ -827,23 +851,37 @@ For the portal, Kopi Tech would write a JSON Schema, as the teams did in Topic 6
 
 Two differences stand out. An XSD rejects any element that it does not declare; JSON Schema accepts other names unless `additionalProperties` is false. And the fields of a JSON object have no order, so there is no order to check: the first try's `TaxAmount` error, an order error, could not even happen in JSON. Neither language adds values up. BR-CO-10 needs XPath tests in XML, or code in either.
 
+## A tree, tables or a graph?
+
+A tree suits a document that travels whole, such as one invoice or one play. It suits shared data less well, and the films show why. In `films.xml`, each film holds its director and its cast, so the people are repeated: Christopher Nolan appears three times, and Timothée Chalamet and Cillian Murphy twice each.
+
+```check
+films.xml | count(//director[@name='Christopher Nolan']) | 3
+films.xml | count(//actor[@name='Timothée Chalamet']) | 2
+films.xml | count(//actor[@name='Cillian Murphy']) | 2
+```
+
+A corrected name must then be changed in every copy, and only the `id` attributes, by convention, say that two copies are the same person: nothing checks that they agree. A **relational model** keeps each person once, in a table of people, with tables for who directed and who acted in which film. Foreign keys check the links, and joins answer questions across films (Topics 3 to 5); sending one film, though, means joining its rows back into a document. A **graph** (Topic 8) makes films and people nodes, and directing and acting edges, so people shared across films fit naturally, and questions that follow links are short.
+
+So a tree suits sending one film, or a document such as a play; for a database of films whose people are shared, tables or a graph suit better. The past papers ask for this comparison in 9 of their 10 sittings, often for many marks; practice P.16 in the notebook is one.
+
 ## Next: a graph
 
-In Topic 8, the films from Part 3 become a graph, in RDF. Its contract is an ontology. An invoice that broke today's XSD was rejected; a fact that breaks an ontology is accepted, because the ontology describes the data but does not check it.
+In Topic 8, the films from Part 3 become a graph, in RDF. Its contract is an ontology. An invoice that broke today's XSD was rejected; a fact that breaks an ontology is accepted, because the ontology describes the data but does not check it. For example, if the ontology says that a film's director is a person, a film whose director is described nowhere is still accepted: a program concludes that the director is a person.
 
 # After reading: in the notebook
 
-If you have read this far without the notebook, open it now: `07-code-along-xml-for-contracts.ipynb`, in the folder "XML for Contracts" of the course repository, with the Open in Colab button at its top. Run the two Setup cells, then the steps that these notes name. Most steps ask you a question before you run them, or have blanks to fill; the Answer under each step has one that works. Try the step before you open it.
+If you have read this far without the notebook, open it now: `07-code-along-xml-for-contracts.ipynb`, in the folder "XML for Contracts" of the course repository, with the Open in Colab button at its top. Run the two Setup cells, then the steps that these notes name. Most steps ask you a question before you run them, or have blanks to fill; the Answer under each step has a solution that works. Try the step before you open it.
 
-After the lecture, the notebook has about an hour of work, in the style of the past papers:
+After the lecture, the notebook has about an hour and a half of work, in the style of the past papers:
 
 | In the notebook, after the lecture | What it practises |
 |---|---|
-| 3.10–3.12 · the films traps | Part 3: a missing step, an attribute, going up |
-| 4.5–4.6 · a cast entry that the RelaxNG schema rejects | Part 4: a third schema language |
-| P.1–P.7 · paths on films.xml, written from the question | Part 3, with positions, and `and` and `or` |
-| P.8 · a path on the TEI cast list | Part 4: a prefix on every step |
-| P.9–P.10 · two written answers | Today's question; a tree compared with tables and a graph |
+| 2.5, 2.8–2.9, 3.10–3.12, 4.5–4.6 · the steps that the lecture asked about | the checks, the DTD, three films traps, RelaxNG |
+| P.1–P.8 · paths, written from the question | Part 3, with positions (`[1]`, `last()`) and two tests in one filter (`and`, `or`); a TEI path |
+| P.9–P.10 · an attribute in UBL; text in mixed content | Part 4: what takes a prefix, and what `text()` gives |
+| P.11–P.14 · well-formed? valid? XML as JSON | Parts 1, 2 and 4, on files you have not seen |
+| P.15–P.16 · two written answers | XML or JSON; a tree compared with tables and a graph |
 
 In the practice, each path is written from the question alone, as in the exam, and an Expected line tells you whether your path is right.
 

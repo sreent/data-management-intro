@@ -98,12 +98,14 @@ Elements nest, so the whole document is one tree under one **root** element, `In
     step("1.2", "The same invoice, as the network wants it",
          body="The invoice as the network finally accepted it, after the fixes that Parts 2 and 3 make, in "
               "today's shortened format. Find the same four lines and the totals, and compare them with 1.1. One "
-              "amount is different. Which line? Part 3 comes back to it."),
+              "amount is different. Which line? Part 3 comes back to it. The XML also has a `Supplier`: Kopi Tech "
+              "itself, whose details the export code adds."),
     code("!cat invoice.xml", label="1.2"),
     expect(f"The same invoice in {XML_LINES} lines of XML. The root, `Invoice`, holds `Supplier`, `Customer`, "
            "`InvoiceLines` with four `InvoiceLine` elements, `MonetaryTotal`, `PaymentMeans` and a `Note`. Each "
-           "amount has its currency as an attribute, `currencyID=\"SGD\"`. The technical support line says "
-           f"{STALE_XML} here and {STALE_JSON} in the JSON. Part 3 shows how the network found the {STALE_JSON}."),
+           "amount has its currency as an attribute, `currencyID=\"SGD\"`."),
+    answer(f"**The technical support line:** {STALE_XML} here, and {STALE_JSON} in the JSON. Part 3 shows how the "
+           f"network found the {STALE_JSON}."),
     md("The invoice as a tree, from the root down; the slides show it too. Part 3's paths follow these names.\n\n"
        "```\n" + TREE + "\n```"),
 
@@ -147,7 +149,7 @@ Elements nest, so the whole document is one tree under one **root** element, `In
 - **An XML document is one tree** under one root element. Elements nest, and the children of an element keep their order.
 - **Element, attribute, text.** An attribute is a name and a quoted value inside a start tag. An element cannot have the same attribute twice, and an attribute cannot hold elements.
 - **Well-formed** means the file parses: one root, every element closed and properly nested, end tags that match their start tags exactly, attribute values in quotes, and `&` and `<` written as `&amp;` and `&lt;` in text. If a file breaks a rule, there is no tree. Fix the mistake that the first message names, then check again: later messages can come from the same mistake.
-- **The same invoice in JSON and XML.** An attribute becomes a field, repeated elements become an array, and in XML every value is text until a schema says otherwise. That is Part 2.
+- **The same invoice in JSON and XML.** An attribute becomes a field, repeated elements become an array, and in XML every value is text until a schema says otherwise. That is Part 2. In an exam answer, keep the XML's names: `<Quantity>5</Quantity>` becomes `"Quantity": 5`.
 '''),
 ])
 
@@ -229,6 +231,7 @@ def p1_rules(C, O):
         ("Exact names", "</Note> closes <Note>, not <note>: names are case-sensitive"),
         ("Quoted values", 'currencyID="SGD", never currencyID=SGD'),
         ("Escaped text", "& is written &amp;, and < is written &lt;"),
+        ("Empty elements", "a start tag that closes itself, <Paid/>, needs no end tag"),
     ]
     trs = "".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td></tr>" for a, b in rules)
     body = f'''
@@ -238,14 +241,14 @@ def p1_rules(C, O):
 {panel_code(C["1.3"].split(chr(10)), lang="xpath")}
 {panel_out(O["1.3"], cls="fragment")}
 <p class="note fragment">Well-formed: the file parses. Valid (Part 2): it also meets a schema.</p>
-<p class="note">%xpath and a file name check the file. From Part 3, %%xpath runs the XPath written below it.</p>
+<p class="note">%xpath followed by a file name checks the file. From Part 3, %%xpath runs the XPath written below it.</p>
 </div>
 </div>'''
     return slide("p1-rules", eyebrow=P1, tags=[turn("1.3", "1.5"), run("1.3")],
                  title="The rules for well-formed XML", body=body, notes="""
-Your turn: 1.3 to 1.5, about seven minutes. 1.3 runs as it is. In 1.4, answer the question before running the cell. 1.5 has blanks.
+Your turn: 1.3 to 1.5, about seven minutes. 1.3 runs as it is. In 1.4, answer the question before running the cell. 1.5 has blanks. Before they start, ask slide 11’s question (three mistakes: how many messages will the parser print?) and take a few answers; reveal the output on slide 11 when the block ends.
 
-These rules are part of XML itself. They are the same for every document, whatever the schema. A parser that finds a break gives no tree: a file is XML or it is not. The past papers ask this: why is this fragment not well-formed?
+These rules are part of XML itself. They are the same for every document, whatever the schema. The films and the schemas use empty elements, such as <director … />, so the last row matters later. A parser that finds a break gives no tree: a file is XML or it is not. The past papers ask this: why is this fragment not well-formed?
 
 The magic says “Well-formed”, not “Valid”. Well-formed is the first check and valid is the second. Part 2 is about the second.""")
 
@@ -311,22 +314,24 @@ def p1_json(C, O):
     # Cards, not a table: a table cell cannot have a font of its own, so XML and JSON would lose
     # their monospace in the viewer
     rules = [
-        ("An element with text becomes a field", f"<ItemName>{FIRST_ITEM}</ItemName>", f'"item": "{FIRST_ITEM}"'),
-        ("An attribute also becomes a field", 'currencyID="SGD"', '"currency": "SGD"'),
-        ("Repeated elements become an array", "<InvoiceLine> … four times", '"lines": [ … ]'),
-        ("In XML, 5 is text; in JSON, 5 is a number", "<Quantity>5</Quantity>", '"qty": 5'),
+        ("An element with text becomes a field", f"<ItemName>{FIRST_ITEM}</ItemName>", f'"ItemName": "{FIRST_ITEM}"'),
+        ("An attribute also becomes a field", 'currencyID="SGD"', '"currencyID": "SGD"'),
+        ("Repeated elements become an array", "<InvoiceLine> … four times", '"InvoiceLine": [ … ]'),
+        ("In XML, 5 is text; in JSON, 5 is a number", "<Quantity>5</Quantity>", '"Quantity": 5'),
     ]
-    for _, x, j in rules:   # each pair as the two files write it
+    for _, x, j in rules:   # the XML as the file writes it; the JSON keeps its name
         assert x.split(" …")[0] in TEXT["invoice.xml"], x
-        assert j.split(" …")[0].rstrip(" [") in TEXT["invoice.json"], j
+        key = j.split('"')[1]
+        assert f"<{key}>" in x or f"{key}=" in x, (key, x)
     cards = "".join(
         f'<div class="card"><h3>{esc(rule)}</h3>'
         f'<p class="mono">{_highlight(x, "xml")}</p><p class="mono">{_highlight(j, "json")}</p></div>'
         for rule, x, j in rules)
     body = f'''
 <div class="cards two">{cards}</div>
-<p class="note">JSON has no attributes, and in JSON, quotes mark text: "5" is text, 5 is a number. In XML every value is text until a schema says it is a number or a date. That is Part 2.</p>'''
+<p class="note">JSON has no attributes, and in JSON, quotes mark text: "5" is text, 5 is a number. In XML every value is text until a schema says it is a number or a date. That is Part 2.</p>
+<p class="note">In an exam answer, keep the XML’s names. Kopi Tech’s own JSON (1.1) uses names of its own, and one currency for the whole invoice.</p>'''
     return slide("p1-json", eyebrow=P1, title="How XML maps to JSON", body=body, notes="""
-Kopi Tech’s export code has to get this mapping right, and the past papers ask for it: write this XML fragment as JSON. An element with text becomes a field. An attribute also becomes a field, by some convention, because JSON has no attributes; here the currency is one field of the whole invoice. Repeated elements become an array. And values: JSON tells a number from text by its quotes, but XML does not, so 5 is the text “5” until a schema says that Quantity is a positive whole number.
+Kopi Tech’s export code has to get this mapping right, and the past papers ask for it: the September 2021 paper, Q3(c)(i), for 5 marks, asked for an element of a music file as JSON. Its model answer keeps the names, makes the attributes properties, makes the repeated elements an array, and writes numbers without quotes; the cards do the same. An element with text becomes a field. An attribute also becomes a field, because JSON has no attributes. An element with both, such as LineAmount, becomes an object: "LineAmount": {"currencyID": "SGD", "value": 1200.00}. Repeated elements become an array. Kopi Tech’s own JSON, in 1.1, uses its own field names and one currency for the whole invoice: that is a business choice, not the plain mapping. And values: JSON tells a number from text by its quotes, but XML does not, so 5 is the text “5” until a schema says that Quantity is a positive whole number.
 
 The JSON and MongoDB code-along said that in XML every value is text, unless a schema, an XSD, says otherwise. Part 2 is that schema.""")
